@@ -1482,6 +1482,8 @@ button.msv{cursor:pointer}button.msv:focus-visible{outline:2px solid var(--accen
 .msmk{position:relative;display:inline-flex;align-items:center;gap:4px;font:inherit;font-size:var(--fs-s);font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;padding:4px 12px;border-radius:999px;border:1.5px solid var(--tab-line);background:var(--gold-soft);color:var(--ink);margin:0;line-height:1.4}
 /* ab 0.143: kleines Abzeichen (16 px) frei über der rechten oberen Ecke der Marke (bis 0.142 in der Marke, sie wurde breiter) */
 .msmk>.bf-h{position:absolute;top:-11px;right:-14px;margin:0}.msmk>.bf-h img.bfly{height:16px}
+/* Ab 0.209: Euro-Betrag einer Summen-Stufe in der Marke, nicht fett (msErrH) */
+.msmk>.mskE{font-weight:400}
 button.msmk{cursor:pointer}button.msmk:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media (hover:hover) and (pointer:fine){button.msmk:hover{text-decoration:underline}}
 #st-ms .msvh{margin-top:18px}
@@ -3949,6 +3951,7 @@ function easterSun(y){if(EASTER[y])return EASTER[y];const a=y%19,b=Math.floor(y/
   return EASTER[y]=`${y}-${String(mo).padStart(2,'0')}-${String(da).padStart(2,'0')}`}
 function ecbClosed(d){const md=d.slice(5);if(md==='01-01'||md==='05-01'||md==='12-25'||md==='12-26'||ECB_EXTRA.includes(d))return true;const E=easterSun(+d.slice(0,4));return d===addDays(E,-2)||d===addDays(E,1)}
 function rateFor(d,cur,t){if(cur==='EUR')return 1;const o=rateInfo(d,t);return o?o.v:null}
+/*CENT-START*/
 /* ---------------- Euro-Betrag einer Buchung (ab 0.208): eine Wurzel ----------------
    Florians Beschluss im Auftrag 0.208, Phase 3 (Rundung A, Antwort 5 zur Freigabe: A2): Jede Buchung wird beim Umrechnen in Euro auf den Cent gerundet,
    halbe Cent kaufmännisch (vom Nullpunkt weg). Gerechnet wird mit ganzen Zahlen: der Betrag in ganzen Cent, der Kurs (USD je EUR) mal 1.000.000
@@ -3956,9 +3959,35 @@ function rateFor(d,cur,t){if(cur==='EUR')return 1;const o=rateInfo(d,t);return o
    genau 0,375 €, also 0,38 €; die Division mit Kommazahlen ergäbe 0,37499999999999994 und damit 0,37 €. A2: eine Buchung, ein Euro-Betrag (enrich);
    die Karte „CFD“ teilt ihn in den gerundeten Gewinn und den Rest als Kosten (agg). Ohne Kurs NaN. Bis 0.207 wurde ungerundet umgerechnet (Betrag ÷ Kurs),
    gerundet erst beim Zeigen, und Summen kamen aus den ungerundeten Beträgen (Annas „CFD 2026“: Zeilen 345,52 €, Saldo 345,51 €). */
-function eurCent(usd,kurs){if(!(kurs>0)||!isFinite(usd))return NaN;const c=Math.round(Math.abs(usd)*100),k=Math.round(kurs*1e6),n=c*1e6;
+// Ab 0.209 (Florians Auftrag 0.209, Phase 5): der Betrag in Einheiten von 0,00000001 statt in ganzen Cent, damit eine Menge mit mehr Stellen (USDC aus der
+// Krypto-Rechnung, z. B. 4.500,123456) nicht zuerst auf den Cent und dann noch einmal gerundet wird. Für Beträge mit höchstens zwei Stellen (alle
+// Buchungen der MT5-Reports) ist das Ergebnis dasselbe wie bis 0.208 (dort n = Cent × 1.000.000, hier a = Betrag × 100.000.000, also gleich).
+// Cent = Betrag ÷ Kurs × 100 = a ÷ k; kaufmännisch: ⌊(2a + k) ÷ 2k⌋.
+function eurCent(usd,kurs){if(!(kurs>0)||!isFinite(usd))return NaN;const n=Math.round(Math.abs(usd)*1e8),k=Math.round(kurs*1e6);
   if(2*n+k>9e15){const v=Math.abs(usd)/kurs;return (usd<0?-1:1)*Math.floor(v*100+0.5)/100}
   const q=Math.floor((2*n+k)/(2*k));return (usd<0&&q?-q:q)/100}
+/* Ab 0.209 (Florians Auftrag 0.209, Rundung Teil 2): ein Betrag, der schon in Euro (oder in USD) ist, auf den Cent, nach derselben Regel wie eurCent:
+   halbe Cent kaufmännisch, vom Nullpunkt weg. Kommazahlen tragen Rechenrauschen (0,375 als 0,37499999999999994), deshalb zählen 12 gültige Stellen
+   (Beträge bis 100 Mio. behalten so mindestens zwei Stellen hinter dem Cent). Genutzt für die Investition je Einzahlung (Phase 2), den Einkaufswert
+   je Abgang und andere Euro-Werte der Krypto-Rechnung (Phase 5), die geschätzte PF der laufenden Woche (Phase 1). */
+function centRund(v){if(!isFinite(v))return v;const a=Math.round(+(Math.abs(v)*100).toPrecision(12));return (v<0&&a?-a:a)/100}
+/* Ab 0.209 (Florians Auftrag 0.209, Phase 1): einen Betrag nach Gewichten auf ganze Cent verteilen, die eine Wurzel für jede Verteilung auf den Cent.
+   Jeder Teil bekommt seinen Anteil abgerundet (bei einem negativen Anteil, z. B. der Gutschrift eines Verlust-Trades, zum größeren Betrag hin), die
+   übrigen Cent gehen an die Teile mit den größten Resten; bei gleichem Rest bekommt ihn der frühere Teil (Florians Antwort 1 zur Freigabe 0.209, wie
+   die Regel „Bei Gleichstand zeigt das Tool überall das erste.“). So ergeben die Teile genau den Betrag. Gewichte sind ganze Zahlen (Beträge in Cent,
+   Mengen mal 100.000.000), ihre Summe muss über 0 liegen, sonst bekommt jeder Teil 0. Gerechnet wird mit ganzen Zahlen, bei sehr großen Zahlen mit
+   BigInt, damit gleiche Reste wirklich gleich sind. Rückgabe: die Teile in Euro bzw. USD (Cent ÷ 100), in der Reihenfolge der Gewichte.
+   Genutzt von distPF (Performance Fee auf die Trades, USD und Euro) und in Deutschland von der Verteilung von Veräußerungspreis und Werbungskosten
+   auf die Posten eines Verkaufs (kxRun). */
+function centVerteilen(betrag,gew){const W=gew.map(w=>Math.round(w)),N=W.reduce((s,w)=>s+w,0),P=Math.round(betrag*100);
+  if(!(N>0)||!P)return W.map(()=>0);
+  let q,r;
+  if(Math.abs(P)*W.reduce((s,w)=>s+Math.abs(w),0)<9e15){q=W.map(w=>Math.floor(w*P/N));r=W.map((w,i)=>w*P-q[i]*N)}
+  else{const B=BigInt(P),M=BigInt(N);q=[];r=[];for(const w of W){const p=BigInt(w)*B;let x=p/M;if(p-x*M<0n)x-=1n;q.push(Number(x));r.push(p-x*M)}}
+  let k=P-q.reduce((s,x)=>s+x,0);const idx=W.map((w,i)=>i).sort((a,b)=>r[b]>r[a]?1:r[b]<r[a]?-1:a-b);
+  for(let j=0;j<k&&j<idx.length;j++)q[idx[j]]++;
+  return q.map(x=>x/100)}
+/*CENT-ENDE*/
 function rateDateFor(d,cur,t){if(cur==='EUR')return '';const o=rateInfo(d,t);return o?o.rd:''}
 // Ab 0.40 in österreichischer Zeit (tagAT): Datum tagD und Zeitpunkt tagT einer Tag-Zeile für Kurse, Steuerjahr und Reihenfolge
 const tagD=t=>tagAT(t).date,tagT=t=>{const a=tagAT(t);return a.time?a.date+' '+a.time:''};
@@ -4222,13 +4251,20 @@ function positions(rows,scope){ // gleiche Position auf mehreren Konten zusammen
 /* ---------------- Zusatz-Auswertung: PF auf Trades verteilen, Fee der laufenden Woche schätzen, Rendite je Trade ----------------
    Nur für die Auswertung. Steuer, Excel und Druck rechnen weiter mit enrich() und agg(), ohne Schätzung. */
 // Verteilt die Performance Fee einer Periode auf die Beträge ihrer Trades. Gibt {out, warn} zurück.
+// Ab 0.209 (Florians Auftrag 0.209, Phase 1): Der Anteil jedes Trades ist ganze Cent, verteilt mit centVerteilen nach den Beträgen der Trades in Cent
+// (größter Rest, bei gleichem Rest der frühere Trade). So ergeben Trades genau ihren Tag, Tage genau ihre Woche, Wochen genau ihren Monat, in USD
+// und in Euro. Bis 0.208 war der Anteil krumm (Betrag × PF ÷ Ergebnis der Periode): In s2r wichen in USD 4, in Euro 6 von 14 Wochen um einen Cent
+// von der Summe ihrer gezeigten Trades ab.
 function distPF(vals,pf){
   const net=vals.reduce((s,v)=>s+v,0);
   if(pf===0)return {out:vals,warn:false};
-  if(net>0)return {out:vals.map(v=>v*(1-pf/net)),warn:false};
+  // ganze Cent ohne Rechenrauschen (12,34 − 0,07 als 12,27, nicht 12,270000000000001); ein Betrag mit Bruchteilen eines Cents bleibt, wie er ist
+  const ab=(v,a)=>{const x=v-a,c=Math.round(x*100);return Math.abs(x*100-c)<1e-6?c/100:x};
+  const teil=(W,warn)=>{if(!(W.reduce((s,w)=>s+w,0)>0))return null;const A=centVerteilen(pf,W);return {out:vals.map((v,i)=>ab(v,A[i])),warn}};
+  if(net>0){const o=teil(vals.map(v=>Math.round(v*100)),false);if(o)return o;return {out:vals.map(v=>v*(1-pf/net)),warn:false}}
   if(pf>0){ // PF trotz Netto ≤ 0: anteilig nur auf die Gewinn-Trades
-    const pos=vals.reduce((s,v)=>s+(v>0?v:0),0);
-    if(pos>0)return {out:vals.map(v=>v>0?v-pf*v/pos:v),warn:true};
+    const o=teil(vals.map(v=>v>0?Math.round(v*100):0),true);
+    if(o)return o;
     return {out:vals,warn:true};
   }
   return {out:vals,warn:false};
@@ -4320,6 +4356,8 @@ function addAnalysis(rows){
       fee.pfPrev=null;
       if(fee.d.slice(5)<='01-15'){let pu=0,wk='';per.forEach((r,i)=>{if(r.y<fee.y){pu+=r.amt-U.out[i];wk=r.wk}});
         // Ab 0.208 (Rundung A2): der Anteil fürs Vorjahr in USD auf den Cent, in Euro über eurCent; der Rest der Buchung rechnet taxYR ebenso (je Teil eine Buchung)
+        // Ab 0.209: Die Anteile der Trades sind ganze Cent (distPF), pu ist damit die Summe der Cent-Anteile der Vorjahres-Trades (bis 0.208 die gerundete
+        // Summe der krummen Anteile; in allen Test-Sicherungen mit Jänner-Anteil gleich).
         if(pu>0.004&&isFinite(pu)){const u=-Math.round(pu*100)/100;fee.pfPrev={u,e:fee.rate?eurCent(u,fee.rate):NaN,wk}}}
       if(U.warn||E.warn)console.warn(`Performance Fee ${fee.x.t} (Konto ${a}): Netto der Periode ≤ 0, PF nur auf die Gewinn-Trades verteilt.`);
       const nu=per.reduce((s,r)=>s+r.amt,0);
@@ -4346,8 +4384,10 @@ function addAnalysis(rows){
     const per=open[a];if(!per.length)continue;
     if(!share[a])PF_SRC[a]=latest?latest.a:'';
     const sh=share[a]||latest||PF_FIX;
-    const nu=per.reduce((s,r)=>s+r.amt,0),pfU=nu>0?sh.u*nu:0,rate=per[per.length-1].rate;
+    const nu=per.reduce((s,r)=>s+r.amt,0),pfU=nu>0?centRund(sh.u*nu):0,rate=per[per.length-1].rate;
     // Ab 0.208 (Rundung A2): die geschätzte PF in Euro wie eine Buchung über eurCent (bis 0.207 pfU ÷ Kurs)
+    // Ab 0.209 (Florians Antwort 2 zur Freigabe 0.209): die geschätzte PF in USD zuerst kaufmännisch auf den Cent (centRund), verteilt wie eine gebuchte
+    // (distPF, ganze Cent); bis 0.208 ungerundet. Abrunden wie Tag ist nicht belegt: Tag rundet mal ab, mal auf (Kommentar zur Kontrollrechnung unten).
     put(per,distPF(per.map(r=>r.amt),pfU).out,distPF(per.map(r=>r.eur),pfU&&rate?eurCent(pfU,rate):0).out,true);
   }
   // Investition je Konto zum Zeitpunkt jedes Trades: (Einzahlungen − Kapitalabzüge bis dahin) ÷ Trading Benefit.
@@ -4360,13 +4400,19 @@ function addAnalysis(rows){
   for(const a of Object.keys(S.accounts)){
     // Ab 0.113: daneben dieselbe Summe in Euro (cumE): jede Ein- und Auszahlung zum EZB-Kurs ihres Tages (r.eur, ohne Kurs an dem Tag der
     // letzte verfügbare, wie bei den Trades). Fehlt ein Kurs, ist sie NaN (renderStats prüft die Kurse dieser Buchungen, CUR_MISS).
+    // Ab 0.209 (Florians Auftrag 0.209, Phase 2, und Antwort 3 zur Freigabe): je Einzahlung bzw. Kapitalabzug der Anteil in USD (Betrag ÷ Trading Benefit)
+    // auf den Cent (centRund), in Euro dieser Anteil zum EZB-Kurs seines Tages über eurCent, wie eine Buchung. So ist die Investition jedes Kontos ganze Cent,
+    // und die Konten ergeben zusammen genau „Gesamt“ (invSumme). Bis 0.208 in Euro der Euro-Betrag der MT5-Buchung ÷ Trading Benefit (210,42 € ÷ 24 =
+    // 8,7675 €): In s2r ergaben die Konten 11.859,56 €, „Gesamt“ zeigte 11.859,57 €. In USD sind MT5-Einzahlungen Vielfache des Trading Benefit, dort
+    // ändert sich nur, wo der Anteil krumm wäre (Test-Sicherung Rueckblick-7).
     const A=S.accounts[a],f=A.factor;let c=0,ce=0;const t=[],cum=[],cumE=[];
-    if(f>0)for(const r of (byAcc[a]||[])){if(r.cat==='einzahlung'||r.cat==='kapitalabzug'){c+=r.amt/f;ce+=r.eur/f;t.push(r.x.t);cum.push(c);cumE.push(ce)}}
+    if(f>0)for(const r of (byAcc[a]||[])){if(r.cat==='einzahlung'||r.cat==='kapitalabzug'){const u=centRund(r.amt/f);c+=u;ce+=r.rate?eurCent(u,r.rate):NaN;t.push(r.x.t);cum.push(c);cumE.push(ce)}}
     let base=0,st=f>0?'ok':'nofac';
     if(st==='ok'&&CHAIN[a]&&CHAIN[a].gaps.length)st='gap';
     else if(st==='ok'&&CHAIN[a]&&CHAIN[a].start){if(A.invNow==null)st='nostart';else{base=A.invNow-c;if(base<0&&base>-0.005)base=0;if(base<0)st='bad'}}
     // Notlösung in Euro: der Startwert (Einzahlungen vor dem Report) zum Kurs der ersten Buchung des Kontos (ihr Tag ist nicht bekannt)
-    const r0=(byAcc[a]||[])[0],baseE=base?(r0&&r0.rate?base/r0.rate:NaN):0;
+    // Ab 0.209: der Startwert in Euro über eurCent (bis 0.208 Startwert ÷ Kurs, ungerundet)
+    const r0=(byAcc[a]||[])[0],baseE=base?(r0&&r0.rate?eurCent(base,r0.rate):NaN):0;
     INV[a]=st;ev[a]={ok:st==='ok',t,cum,base,cumE,baseE};
   }
   const capAt=(a,tm)=>{const e=ev[a];if(!e||!e.ok)return null;let lo=0,hi=e.t.length-1,b=-1;while(lo<=hi){const m=(lo+hi)>>1;if(e.t[m]<=tm){b=m;lo=m+1}else hi=m-1}return b<0?e.base:e.base+e.cum[b]};
@@ -4380,7 +4426,10 @@ function addAnalysis(rows){
   }
 }
 /* Kontrollrechnung Performance Fee (Nachtrag 0.32). Einziger Zweck: erkennen, ob Tag einen Wochenverlust in die nächste Woche mitnimmt
-   (addAnalysis/distPF nehmen an: nein). Tag rundet die Fee auf den Cent ab, kleine Konten schwanken deshalb stark im Prozentsatz; das ist kein Fehler.
+   (addAnalysis/distPF nehmen an: nein). Tag rundet die Fee auf den Cent, kleine Konten schwanken deshalb stark im Prozentsatz; das ist kein Fehler.
+   Ab 0.209 richtiggestellt (Florians Antwort 2 zur Freigabe 0.209): Tag rundet nicht immer ab, sondern mal ab und mal auf (Test-Reports der Konten
+   90000201 und 90000211: 7,347 → 7,34 und 1,482 → 1,49); bis 0.208 stand hier „rundet die Fee auf den Cent ab“. Die Rechnungen A und B unten runden
+   weiter ab, wie seit 0.32; die Toleranzen (PF_TOL, PF_NONE) decken den Cent ab.
    - Geprüft wird nur die erste Fee nach einer Woche mit Verlust (gleiche Wochen-Abgrenzung wie distPF; mehrere Verlustwochen hintereinander zählen zusammen).
    - Satz: alle übrigen Fees aller Konten zusammen, gewichtet (Σ Fees ÷ Σ Gewinne ihrer Perioden), damit große Konten bestimmen.
    - A = Satz × Gewinn dieser Woche (Annahme des Tools), B = Satz × (Gewinn − Verlust davor), mindestens 0; beide auf den Cent abgerundet.
@@ -4605,7 +4654,11 @@ function gvZahl(P){let win=0,loss=0;for(const p of P){const v=gvVz(p);if(v>0)win
 // Handelstag d derselben Einheit und PF-Stellung, mit Vorzeichen sg (1 Gewinne, −1 Verluste). false = kein solcher Trade, null = kein Ø (oder
 // nicht über 0). Bis 0.160 stand die Formel dreimal: renderHL, xlsxAll (Excel „Kennzahlen“), jrCalc (Rückblick „Verhältnis“).
 const htgWert=(o,d,sg)=>!o?false:d==null||!(d>0)?null:sg*o.v/d;
-function extErst(l,f,dir){let b=null,bv=null;for(const x of l){const v=f(x);if(v==null||v!==v)continue;if(b===null||(dir>0?v>bv:v<bv)){b=x;bv=v}}return b?{o:b,v:bv}:null}
+// Ab 0.209 (Florians Beschluss im Auftrag 0.209, Phase 3): Einstellung w = wonach gewählt wird. Mit w wählt extErst das erste Element mit dem größten bzw.
+// kleinsten w(x) und gibt seinen Wert f(x) zurück ({o, v: f(o)}); ein Element ohne Wert f oder ohne Wahlwert w zählt nicht. So wählen Kacheln, „Hochs und
+// Tiefs“, Sprünge, „Pro Konto“ und Excel den besten und schwächsten Trade, Tag, die Woche und den Monat immer nach dem Betrag in USD (die Trades laufen in
+// USD) und zeigen in Euro dieselbe Auswahl mit ihrem Betrag in Euro (glKz). Ohne w wie bis 0.208 (Rendite, Grafiken, Wochentag im Rückblick).
+function extErst(l,f,dir,w){let b=null,bv=null;for(const x of l){const v=f(x);if(v==null||v!==v)continue;const u=w?w(x):v;if(u==null||u!==u)continue;if(b===null||(dir>0?u>bv:u<bv)){b=x;bv=u}}return b?{o:b,v:w?f(b):bv}:null}
 // Ab 0.165: tradeStats (Zählung und Extremwerte über die Zeilen) ist entfernt; sein letzter Aufruf war das Blatt „Konten“ der beiden Excel (Schritt 11c).
 
 /* ---------------- Durchschnitte, Gewinn und Verlust (Zählweise) ----------------
@@ -4694,7 +4747,8 @@ function periods(R,win,res,scope,cw){
   return [...ks].sort().map(k=>{const rr=g.get(k)||[];let full=true;
     if(res==='week')full=htGanz(k,addDays(k,6),win)&&k!==cw;else if(res==='month')full=htGanz(k+'-01',monthEnd(k),win)&&!(cw&&rr.some(r=>r.wk===cw));
     const ri=retSum(rr,scope,false),rx=retSum(rr,scope,true);
-    return {key:k,rows:rr,n:rr.length?positions(rr,scope).length:0,full,aI:sumTrades(rr,false).v,aX:sumTrades(rr,true).v,rI:ri.v,rX:rx.v}});
+    // Ab 0.209: uI und uX = Betrag in USD vor bzw. nach PF, für die Auswahl in USD (glKz)
+    return {key:k,rows:rr,n:rr.length?positions(rr,scope).length:0,full,aI:sumTrades(rr,false).v,aX:sumTrades(rr,true).v,uI:sumTrades(rr,false,true).v,uX:sumTrades(rr,true,true).v,rI:ri.v,rX:rx.v}});
 }
 // Köpfe der Spalten nach „Trades“ in „Pro Monat“ und „Pro Woche“, mit Begriffen. Ab 0.100: Netto-Gewinn, Rendite, Investition, Ergebnis vor PF,
 // Performance Fee, Max. Drawdown, Kumuliert. Alle Zeilen (Monat, Woche, Tag, Trade, Konto, Summen) folgen dieser Reihenfolge.
@@ -4734,10 +4788,11 @@ function avgKz(R,win,scope,zero,ress,cw){
 function glKz(R,scope,win,wks,o){
   const P=posFolge(positions(R,scope));
   const Dm=new Map();for(const r of R){if(!isTrade(r))continue;if(!Dm.has(r.d))Dm.set(r.d,[]);Dm.get(r.d).push(r)}
-  const D=[...Dm.keys()].sort().map(d=>{const rr=Dm.get(d);return {d,aI:sumTrades(rr,false).v,aX:sumTrades(rr,true).v,rI:retSum(rr,scope,false).v,rX:retSum(rr,scope,true).v}});
-  const W=(wks||[]).filter(p=>p.n).map(p=>({w:p.key,n:p.n,aI:p.aI,aX:p.aX,rI:p.rI,rX:p.rX}));
+  // Ab 0.209: uI und uX = Betrag in USD vor bzw. nach PF (Auswahl in USD, Florians Beschluss 0.209)
+  const D=[...Dm.keys()].sort().map(d=>{const rr=Dm.get(d);return {d,aI:sumTrades(rr,false).v,aX:sumTrades(rr,true).v,uI:sumTrades(rr,false,true).v,uX:sumTrades(rr,true,true).v,rI:retSum(rr,scope,false).v,rX:retSum(rr,scope,true).v}});
+  const W=(wks||[]).filter(p=>p.n).map(p=>({w:p.key,n:p.n,aI:p.aI,aX:p.aX,uI:p.uI,uX:p.uX,rI:p.rI,rX:p.rX}));
   // Ab 0.161 (Schritt 2): mit o.mos (ganze Monate, avgKz(...).month.ps) auch bester und schwächster Monat, nur Monate mit Trades (Karte, Rückblick)
-  const MO=(o&&o.mos||[]).filter(p=>p.n).map(p=>({m:p.key,n:p.n,aI:p.aI,aX:p.aX,rI:p.rI,rX:p.rX}));
+  const MO=(o&&o.mos||[]).filter(p=>p.n).map(p=>({m:p.key,n:p.n,aI:p.aI,aX:p.aX,uI:p.uI,uX:p.uX,rI:p.rI,rX:p.rX}));
   // Ab 0.161: die Suche aus der Wurzel extErst (bis 0.160 eine eigene Kopie hier)
   const ext=extErst;
   // Serien („Am Stück“, „Tage am Stück“): ab 0.160 aus der Wurzel (Block „Serien“, serStand). o.ser = die Elemente der gezählten Konten über
@@ -4748,17 +4803,19 @@ function glKz(R,scope,win,wks,o){
   // Gewinn- und Verlust-Trades nach dem Ergebnis vor PF in USD (ab 0.161, gvVz; bis 0.160 nach dem Betrag in der Währung der Zeilen)
   const PW=P.filter(p=>gvVz(p)>0),PL=P.filter(p=>gvVz(p)<0);
   const one=ex=>{
-    const a=p=>ex?p.exE:p.eur,r=p=>p.rMiss?null:(ex?p.rX:p.rI),pa=x=>ex?x.aX:x.aI,pr=x=>ex?x.rX:x.rI;
+    // Ab 0.209: Auswahl nach Betrag immer in USD (au: Trade, pu: Tag, Woche, Monat; Florians Beschluss im Auftrag 0.209, Phase 3), gezeigt wird der Betrag
+    // in der Währung der Zeilen (a, pa). In USD sind beide gleich. Die Rendite wählt wie bisher nach sich selbst.
+    const a=p=>ex?p.exE:p.eur,r=p=>p.rMiss?null:(ex?p.rX:p.rI),pa=x=>ex?x.aX:x.aI,pr=x=>ex?x.rX:x.rI,au=p=>ex?p.uX:p.u,pu=x=>ex?x.uX:x.uI;
     const avg=(l,f)=>meanOf(l.map(f).filter(v=>v!=null));
     const rr=P.map(r).filter(v=>v!=null),rW=rr.filter(v=>v>0),rL=rr.filter(v=>v<0),aa=P.map(a);
     return {avgW:{a:avg(PW,a),r:avg(PW,r)},avgL:{a:avg(PL,a),r:avg(PL,r)},
-      bigW:{a:ext(PW,a,1),r:ext(PW,r,1)},bigL:{a:ext(PL,a,-1),r:ext(PL,r,-1)},
-      bestD:{a:ext(D,pa,1),r:ext(D,pr,1)},worstD:{a:ext(D,pa,-1),r:ext(D,pr,-1)},
-      bestW:{a:ext(W,pa,1),r:ext(W,pr,1)},worstW:{a:ext(W,pa,-1),r:ext(W,pr,-1)},
+      bigW:{a:ext(PW,a,1,au),r:ext(PW,r,1)},bigL:{a:ext(PL,a,-1,au),r:ext(PL,r,-1)},
+      bestD:{a:ext(D,pa,1,pu),r:ext(D,pr,1)},worstD:{a:ext(D,pa,-1,pu),r:ext(D,pr,-1)},
+      bestW:{a:ext(W,pa,1,pu),r:ext(W,pr,1)},worstW:{a:ext(W,pa,-1,pu),r:ext(W,pr,-1)},
       // Ab 0.161 (Schritt 2): bester und schlechtester Trade über alle Trades (Kacheln, Rückblick: „Trade“; „Größter“ oben nur über die Gewinn-
       // bzw. Verlust-Trades), bester und schwächster Monat
-      bestT:{a:ext(P,a,1),r:ext(P,r,1)},worstT:{a:ext(P,a,-1),r:ext(P,r,-1)},
-      bestM:{a:ext(MO,pa,1),r:ext(MO,pr,1)},worstM:{a:ext(MO,pa,-1),r:ext(MO,pr,-1)},
+      bestT:{a:ext(P,a,1,au),r:ext(P,r,1)},worstT:{a:ext(P,a,-1,au),r:ext(P,r,-1)},
+      bestM:{a:ext(MO,pa,1,pu),r:ext(MO,pr,1)},worstM:{a:ext(MO,pa,-1,pu),r:ext(MO,pr,-1)},
       dayP:serStand(ex?SE.dN:SE.dV,1,zr),dayN:serStand(ex?SE.dN:SE.dV,-1,zr),
       // Profit-Faktor aus den Positions-Renditen (auch im Excel)
       pf:rL.length?sum(rW)/-sum(rL):null,dd:maxDD(R,scope,ex),
@@ -5378,6 +5435,11 @@ function msGesehen(e){const ms=msSync();if(!e||!ms.neu.includes(e.id))return;ms.
    (Regel 6, msAuto). „Schließen“, × und Esc: angesehen, das Herz im Reiter „Resonanz“ pulsiert einmal. „Ausblenden“: dazu verschwinden alle
    Schmetterlinge, bis ein neuer Anlass kommt. */
 const msMon=(v,c)=>c==='eur'?fE.format(v):usd(v);
+// Ab 0.209 (Florians Auftrag 0.209, Phase 4, und Antwort 7 zur Freigabe): Euro-Betrag einer Summen-Stufe („1.000 USD Netto-Gewinn“), nur bei Euro: die
+// Stufe zum EZB-Kurs des Tages, an dem sie erreicht wurde, über eurCent wie eine Buchung (ändert sich danach nicht mehr und passt zum Datum daneben).
+// Eine Stelle für „Erreicht“ und „Verlauf“ der Karte und das Blatt im Feier-Fenster (dort und im Bild mit „Betrag zeigen“); nicht in den Plaketten des
+// Rückblicks. Ohne Kurs null.
+const msStufeEur=(e,cur)=>{if(e.k!=='sn'||cur!=='eur')return null;const r=rateFor(e.d,'USD');return r?eurCent(e.n,r):null};
 // Ab 0.167: „zweimal“ … „zwölfmal“, ab 13 „13-mal“ (MS_TXT.zahl); gross = am Satzanfang groß, 2 dann „Doppelt“ (Titel bei 200 %)
 function msMal(n,gross){const Z=MS_TXT.zahl;if(gross&&n===2)return Z.doppelt;const t=n<=12?Z.mal.replace('{w}',Z.w[n]):Z.malZ.replace('{n}',fI.format(n));return gross?t[0].toUpperCase()+t.slice(1):t}
 // ab 0.167: Titel von 200 % und mehr mit Zahlwort („Doppelt so viel …“, „Dreimal so viel …“ … „Zwölfmal so viel …“, ab 13 „13-mal so viel …“)
@@ -5466,13 +5528,15 @@ function msErrH(M,L,nl){const K=MS_TXT.marke,top=k=>L.filter(e=>e.k===k).sort((a
   // ab 0.167 bei den Auszahlungen die höchste: 200 % und mehr (ex) vor 100 % (ee) vor „Erste Auszahlung“
   const ms=[top('sn'),M.miss?null:top('sr'),top('sg'),top('ex')||top('ee')||top('ea'),top('ja')].filter(Boolean);
   const lab=e=>(K[e.k]||'').replace('{n}',fI.format(e.n||0));
-  return ms.map(e=>`<button type="button" class="msmk" data-ms="${esc(e.id)}" data-msg="e">${esc(lab(e))}${nl.has(e.id)?`<span class="bfw bf-h${MS_FLASH.includes(e.id)?' fl':''} noprint">${bflyH(BF_H.h)}</span>`:''}</button>`).join('')}
+  // ab 0.209: bei Euro nach der Summen-Stufe nicht fett der Betrag in Euro (msStufeEur)
+  const eu=e=>{const v=msStufeEur(e,M.cur);return v==null?'':`<span class="mskE">· ${esc(fE.format(v))}</span>`};
+  return ms.map(e=>`<button type="button" class="msmk" data-ms="${esc(e.id)}" data-msg="e">${esc(lab(e))}${eu(e)}${nl.has(e.id)?`<span class="bfw bf-h${MS_FLASH.includes(e.id)?' fl':''} noprint">${bflyH(BF_H.h)}</span>`:''}</button>`).join('')}
 // Titel, Unterzeile und Wert einer Zeile im Verlauf
 function msVerlaufZ(e,cur){const U=MS_TXT.unter,R=MS_TXT.reihe;let t,w='',sub='';
   // ab 0.167: Plus-Wochen auf einer Stufe ab 52 Wochen mit dem Titel „1 Jahr im Plus“, „1½ Jahre im Plus“ … (msPlusJahre), der Wert bleibt in Wochen
   if(msIsSer(e.k)||msIsMw(e.k)){const J=msPlusJahre(e);t=(J?MS_TXT.jahre.im.replace('{z}',J.gross):U[e.k.replace(/^j(?=r|mw)/,'')])+(e.y?' '+e.y:'');w=fI.format(e.n);sub=msDate(e)}
   else if(msIsRek(e.k)){t=msTitle(e);w=fR.format(e.r);sub=e.a!=null?msMon(e.a,e.ac||cur):''}
-  else if(MS_STU.includes(e.k)){t=R[e.k];w=fI.format(e.n)+(e.k==='sn'?' USD':e.k==='sr'?' %':'')}
+  else if(MS_STU.includes(e.k)){t=R[e.k];w=fI.format(e.n)+(e.k==='sn'?' USD':e.k==='sr'?' %':'');const eu=msStufeEur(e,cur);if(eu!=null)sub=fE.format(eu)}
   else if(e.k==='ea'){t=msTitle(e);w=e.a!=null?msMon(e.a,e.ac||cur):''}
   else if(e.k==='ee'||e.k==='ex'){t=msTitle(e);w=e.k==='ex'?fI.format(e.n)+' %':'100 %';sub=e.a!=null?msMon(e.a,e.ac||cur):''}
   else if(e.k==='jr'){t=msTitle(e);w=e.st&&e.st.r!=null?fR.format(e.st.r):''}
@@ -5589,7 +5653,7 @@ function msBlatt(e,amt,cur){const B=MS_TXT.blatt,U=MS_TXT.unter,yj=t=>t.replace(
   // ab 0.167: Plus-Wochen auf einer Stufe ab 52 Wochen groß in Jahren, darunter „Plus-Wochen in Folge (52 Wochen)“ (msPlusJahre)
   if(msIsSer(e.k)){o.kat=isY?yj(B.jserie):B.serie;const J=msPlusJahre(e);if(J){o.gross=J.gross;o.unter=MS_TXT.jahre.unter.replace('{n}',fI.format(e.n))}else{o.gross=fI.format(e.n);o.unter=U[e.k.replace(/^j/,'')]}}
   else if(msIsMw(e.k)){o.kat=isY?yj(B.jrekord):B.rekord;o.gross=fI.format(e.n);o.unter=U.mw}
-  else if(MS_STU.includes(e.k)){o.kat=B.stufe;o.gross=fI.format(e.n)+(e.k==='sn'?' USD':e.k==='sr'?' %':'');o.unter=U[e.k]}
+  else if(MS_STU.includes(e.k)){o.kat=B.stufe;o.gross=fI.format(e.n)+(e.k==='sn'?' USD':e.k==='sr'?' %':'');o.unter=U[e.k];const eu=msStufeEur(e,cur);if(amt&&eu!=null)o.betragK=fE.format(eu)}
   else if(e.k==='ja'){o.kat=B.jahrestag;o.gross=fI.format(e.n);o.unter=U[e.n===1?'ja1':'ja']}
   else if(e.k==='ea'){o.kat=B.aus;if(amt&&e.a!=null){o.gross=msMon(e.a,e.ac||cur);o.unter=MS_TXT.titel.ea}else o.statt=MS_TXT.titel.ea}
   else if(e.k==='ee'){o.kat=B.aus;o.gross='100 %';o.unter=U.ee;if(amt&&e.a!=null)o.betragK=msMon(e.a,e.ac||cur)}
@@ -10536,7 +10600,10 @@ function kxFreiAb(kd){const [y,m,d]=kd.split('-').map(Number);const last=new Dat
 const kxGebUsd=c=>c.cur==='USD'||!!c.feeU;
 const kxDays=(a,b)=>Math.round((Date.UTC(+b.slice(0,4),+b.slice(5,7)-1,+b.slice(8,10))-Date.UTC(+a.slice(0,4),+a.slice(5,7)-1,+a.slice(8,10)))/864e5);
 // Euro-Wert eines eigenen Eintrags. Kauf und Verkauf in USD (ab 0.37): Betrag zum EZB-Kurs des Tages, ohne Kurs NaN.
-function kxEur(c,rf){if(c.cur!=='USD')return c.eur;const r=rf(c.date,'');return r?c.usd/r:NaN}
+// Ab 0.209 (Florians Auftrag 0.209, Phase 5, und Antwort 8 zur Freigabe): auf den Cent, in USD über eurCent wie eine Buchung, ein Wert in Euro über
+// centRund (gespeichert bleibt der Wert, wie er ist, z. B. aus einer Börsen-Datei mit mehr Stellen). Bis 0.208 ungerundet (Betrag ÷ Kurs).
+const kxCent=v=>typeof v==='number'?centRund(v):v;
+function kxEur(c,rf){if(c.cur!=='USD')return kxCent(c.eur);const r=rf(c.date,'');return r?eurCent(c.usd,r):NaN}
 // Vorgänge aus den Tag-Daten (tag = S.tag) und den eigenen Einträgen (cx = S.cx). Unvollständige Einträge zählen nirgends.
 // val = Euro-Wert (Zugang: Einkaufswert; Abgang: Erlös inklusive Gebühr), fee = Gebühr in Euro (wird abgezogen).
 // Ab 0.46: bo = offene Zugänge und Abgänge einer Börse (S.bxOpen). Nur Abgänge zählen (offenab), Zugänge erst nach der Antwort.
@@ -10559,11 +10626,13 @@ function kxEvents(tag,cx,rf,bo){
     const r=rf(t.date,t.time?t.date+' '+t.time:''),q=Math.abs(t.qty),b={d:t.date,tm:t.time||'',w:wq?'@'+wq+':'+t.id:t.wallet,coin:t.coin,q,src:'tag',id:t.id};
     // Ab 0.48 (1.4): Einkaufswert (gEur) und Kaufdatum (gd) der schenkenden Person wie beim Geschenk von Hand; ohne sie Tageswert und Geschenktag (geschätzt).
     // Ab 0.48 (1.1): aux = Hilfsschritt, zählt nicht in der Euro-Spalte der Liste (dort nur der Schritt der Tag-Zeile)
-    if(wq==='g'&&t.kind==='ein'){const gv=typeof t.gEur==='number'&&t.gEur>=0?t.gEur:null,gd=t.gd||'';ev.push(Object.assign({},b,{k:'eingang',aux:1,label:`Geschenk von ${t.pn||'jemandem'} (für die Einzahlung bei Tag ${t.id})`,val:gv!=null?gv:r?q/r:NaN,kd:gd||t.date,estD:!gd,noGd:false,est:gv==null}))}
+    if(wq==='g'&&t.kind==='ein'){const gv=typeof t.gEur==='number'&&t.gEur>=0?t.gEur:null,gd=t.gd||'';ev.push(Object.assign({},b,{k:'eingang',aux:1,label:`Geschenk von ${t.pn||'jemandem'} (für die Einzahlung bei Tag ${t.id})`,val:gv!=null?kxCent(gv):r?eurCent(q,r):NaN,kd:gd||t.date,estD:!gd,noGd:false,est:gv==null}))}
     // Einzahlung: Erlös = Wert der weggegangenen Menge, der Unterschied zum gebuchten Betrag ist die Gebühr. Ohne größere Menge: Erlös = Betrag.
-    if(t.kind==='ein'){const hi=q>t.usd;ev.push(Object.assign(b,{k:'tagein',label:`Einzahlung bei Tag (${t.id})`,usd:t.usd,val:r?(hi?q:t.usd)/r:NaN,fee:hi&&r?(q-t.usd)/r:0}))}
-    else ev.push(Object.assign(b,{k:'tagaus',label:`Auszahlung von Tag (${t.id})`,usd:t.usd,val:r?t.usd/r:NaN}));
-    if(wq==='g'&&t.kind==='aus')ev.push(Object.assign({},b,{k:'weg',src:'tag',aux:1,label:`Geschenk an ${t.pn||'jemanden'} (Auszahlung von Tag ${t.id})`,mv:r?q/r:NaN}));
+    // Ab 0.209 (Florians Auftrag 0.209, Phase 5): Euro der Tag-Zeile über eurCent wie in „Dein echtes Geld“ (geldZeilen), damit dieselbe Tag-Zeile überall
+    // denselben Betrag hat. Mit Gebühr (mehr Coins als USD bei Tag): Erlös = Menge über eurCent, Gebühr = Erlös minus Euro der Tag-Zeile.
+    if(t.kind==='ein'){const hi=q>t.usd,vv=r?eurCent(hi?q:t.usd,r):NaN;ev.push(Object.assign(b,{k:'tagein',label:`Einzahlung bei Tag (${t.id})`,usd:t.usd,val:vv,fee:hi&&r?vv-eurCent(t.usd,r):0}))}
+    else ev.push(Object.assign(b,{k:'tagaus',label:`Auszahlung von Tag (${t.id})`,usd:t.usd,val:r?eurCent(t.usd,r):NaN}));
+    if(wq==='g'&&t.kind==='aus')ev.push(Object.assign({},b,{k:'weg',src:'tag',aux:1,label:`Geschenk an ${t.pn||'jemanden'} (Auszahlung von Tag ${t.id})`,mv:r?eurCent(q,r):NaN}));
   }
   // Ab 0.44: Rückerstattungen je Zahlung (nur vollständige, im selben Jahr, nicht vor der Zahlung): RQ[Nummer der Zahlung] = erstattete Menge
   const RQ={},payOf=c=>{const j=cx.findIndex(x=>x.id===c.of),p=cx[j];return p&&p.kind==='bezahlung'&&!cxMissing(p).length&&p.date&&c.date.slice(0,4)===p.date.slice(0,4)&&c.date>=p.date?j:-1};
@@ -10572,18 +10641,20 @@ function kxEvents(tag,cx,rf,bo){
     // Ab 0.131: Rückbuchung von Hand in dieselbe Wallet (Übertrag der Wallet auf sich selbst, bis 0.130 ohne Wirkung) zählt in zwei Schritten
     if(!KX_ART[c.kind]||(cxMissing(c).length&&!(c.kind==='uebertrag'&&c.dxb&&dxB[c.id]&&c.to===c.wallet&&c.date&&c.qty>0)))return;
     const nt=c.note?': '+c.note:'',b={k:c.kind,d:c.date,tm:c.time||'',w:c.wallet,coin:c.coin,q:c.qty,cx:i,est:!!c.est};
-    const mv=()=>{const r=rf(c.date,'');return r?c.qty/r:NaN}; // Marktwert am Tag
+    // Marktwert am Tag (ab 0.209 auf den Cent über eurCent)
+    const mv=()=>{const r=rf(c.date,'');return r?eurCent(c.qty,r):NaN};
     // Ab 0.137: feeU = Gebühr in USD auch bei einem Wert in einer anderen Währung (Kartenzahlung, payFeeSync), zum EZB-Kurs des Tages in Euro
-    const fe=()=>{if(!(c.fee>0))return 0;if(!kxGebUsd(c))return c.fee;const r=rf(c.date,'');return r?c.fee/r:NaN};
+    // ab 0.209 auf den Cent (Euro über centRund, USD über eurCent)
+    const fe=()=>{if(!(c.fee>0))return 0;if(!kxGebUsd(c))return kxCent(c.fee);const r=rf(c.date,'');return r?eurCent(c.fee,r):NaN};
     const k=c.kind;
     // Ab 0.133: Kauf über DFX.swiss mit späterem Zugang: in der Wallet ab dem Zugang (d, tm), Kaufdatum für die Haltefrist bleibt der Tag des Kaufs (kd, kdx)
     if(k==='kauf'||k==='hatte'){const Bq=k==='kauf'&&DX.buy?DX.buy[c.id]:null;ev.push(Object.assign(b,{label:KIND[k]+nt,val:kxEur(c,rf)},Bq?{d:Bq.date,tm:Bq.time,kd:c.date,kdx:1,nm:Bq.nm}:{}))}
     // Ab 0.120: Bezahlung erhalten, Einkaufswert = Tageswert (Menge ÷ EZB-Kurs USD je EUR des Tages), bz = für die Jahressumme (bzSum)
     else if(k==='bzein')ev.push(Object.assign(b,{label:KIND[k]+nt,val:mv(),bz:1}));
     else if(k==='tauschein')ev.push(Object.assign(b,{label:`Getauscht aus ${c.other}`+nt,val:kxEur(c,rf)}));
-    else if(k==='eingang')ev.push(Object.assign(b,{label:KIND[k]+nt,val:c.eur,kd:c.gd||c.date,estD:!!c.estD,noGd:!c.gd}));
+    else if(k==='eingang')ev.push(Object.assign(b,{label:KIND[k]+nt,val:kxCent(c.eur),kd:c.gd||c.date,estD:!!c.estD,noGd:!c.gd}));
     else if(k==='verkauf'||k==='bezahlung'){const f=fe(),X=k==='verkauf'?dxS[c.id]:null;if(X)ev.push(dxOut(X,c.wallet,c.coin,c.qty,{t:'sold',d:c.date},{cxi:i}));
-      ev.push(Object.assign(b,{label:KIND[k]+nt,val:kxEur(c,rf)+f,fee:f},k==='verkauf'&&c.kest?{kest:true,kestEur:+c.kestEur||0}:{},RQ[i]?{rq:Math.min(RQ[i],c.qty)}:{},X?{from:'dx:'+X.k,outD:X.date,nm:X.nm}:{}))}
+      ev.push(Object.assign(b,{label:KIND[k]+nt,val:kxEur(c,rf)+f,fee:f},k==='verkauf'&&c.kest?{kest:true,kestEur:centRund(+c.kestEur||0)}:{},RQ[i]?{rq:Math.min(RQ[i],c.qty)}:{},X?{from:'dx:'+X.k,outD:X.date,nm:X.nm}:{}))}
     // Ab 0.44: Rückerstattung (of = Nummer der Zahlung im Durchlauf); im Folgejahr oder ohne gültige Zahlung ein Zugang zum Marktwert
     else if(k==='rueckerst'){const j=payOf(c);if(j>=0)ev.push(Object.assign(b,{label:'Rückerstattung zur Zahlung vom '+cx[j].date.split('-').reverse().join('.')+nt,of:j,val:mv()}));
       else ev.push(Object.assign(b,{k:'rueckerstx',label:'Rückerstattung (Zugang zum Marktwert)'+nt,val:mv()}))}
@@ -10595,14 +10666,14 @@ function kxEvents(tag,cx,rf,bo){
     else if(k==='uebertrag'&&c.dxb&&dxB[c.id]){const B=dxB[c.id],fq=c.qtyIn>0&&c.qtyIn<c.qty-1e-9?+(c.qty-c.qtyIn).toFixed(8):0;
       // Ab 0.131: Rückbuchung in zwei Schritten: Abgang in den Zwischentopf, der Fehlbetrag als Gebühr aus dem Zwischentopf am Tag des Abgangs, Rückkehr am Tag der Rückkehr
       ev.push(dxOut(B,c.wallet,c.coin,c.qty,{t:'back',d:B.rd},{cx:i}));
-      if(fq)ev.push({k:'gebuehr',d:c.date,tm:c.time||'',w:c.wallet,coin:c.coin,q:fq,cx:i,est:false,label:`Gebühr beim Übertrag nach ${c.to}`,val:(r=>r?fq/r:NaN)(rf(c.date,'')),xfee:true,from:'dx:'+B.k,fromEnd:1,nm:B.nm,outD:B.date});
+      if(fq)ev.push({k:'gebuehr',d:c.date,tm:c.time||'',w:c.wallet,coin:c.coin,q:fq,cx:i,est:false,label:`Gebühr beim Übertrag nach ${c.to}`,val:(r=>r?eurCent(fq,r):NaN)(rf(c.date,'')),xfee:true,from:'dx:'+B.k,fromEnd:1,nm:B.nm,outD:B.date});
       ev.push({k:'dxrueck',d:B.rd,tm:B.rtm||'',w:c.to,coin:c.coin,q:B.qin,cxi:i,from:'dx:'+B.k,outD:B.date,nm:B.nm,label:`Rückbuchung von ${B.nm}`+nt})}
     else if(k==='uebertrag'){const qi=c.qtyIn>0&&c.qtyIn<c.qty-1e-9?c.qtyIn:0;
       ev.push(Object.assign(b,{label:(c.dxb?'Rückbuchung von DFX.swiss'+(c.to!==c.wallet?` nach ${c.to}`:''):`Übertrag nach ${c.to}`)+nt,to:c.to},qi?{q:qi,qOut:c.qty}:{}));
-      if(qi){const fq=+(c.qty-qi).toFixed(8);ev.push({k:'gebuehr',d:c.date,tm:c.time||'',w:c.wallet,coin:c.coin,q:fq,cx:i,est:false,label:`Gebühr beim Übertrag nach ${c.to}`,val:(r=>r?fq/r:NaN)(rf(c.date,'')),xfee:true})}}
+      if(qi){const fq=+(c.qty-qi).toFixed(8);ev.push({k:'gebuehr',d:c.date,tm:c.time||'',w:c.wallet,coin:c.coin,q:fq,cx:i,est:false,label:`Gebühr beim Übertrag nach ${c.to}`,val:(r=>r?eurCent(fq,r):NaN)(rf(c.date,'')),xfee:true})}}
     // Ab 0.44: Tausch mit Ziel-Wallet (to), die neuen Coins kommen dort an
     else if(k==='tausch')ev.push(Object.assign(b,{label:`Tausch in ${c.coin2}`+(c.to&&c.to!==c.wallet?` (nach ${c.to})`:'')+nt,coin2:c.coin2,q2:c.qty2,val:mv()},c.to&&c.to!==c.wallet?{to2:c.to}:{}));
-    else if(k==='tauschaus')ev.push(Object.assign(b,{label:`Getauscht in ${c.other}`+nt,other:c.other,nft:!!c.nft,val:c.eur>0?c.eur:mv(),own:c.eur>0}));
+    else if(k==='tauschaus')ev.push(Object.assign(b,{label:`Getauscht in ${c.other}`+nt,other:c.other,nft:!!c.nft,val:c.eur>0?kxCent(c.eur):mv(),own:c.eur>0}));
   });
   return ev;
 }
@@ -10662,9 +10733,11 @@ function kxRun(L,evs,until){
     if(DE){let j=p.lots.length;while(j&&p.lots[j-1].kd>kd)j--;p.lots.splice(j,0,Object.assign({kd,q,ak},nd?{nanD:nd}:{}))}};
   // Abgang: verbrauchte Teile [{kd, q, ak}] und was fehlt. AT ein Teil zum Ø-Preis, DE die ältesten Posten zuerst.
   const take=(p,need)=>{const parts=[];let rest=need;
-    if(DE){while(rest>1e-12&&p.lots.length){const l=p.lots[0],x=Math.min(rest,l.q),a=l.q>0?l.ak*x/l.q:0;parts.push({kd:l.kd,q:x,ak:a});l.q-=x;l.ak-=a;rest-=x;if(l.q<1e-9)p.lots.shift()}
+    // Ab 0.209 (Florians Auftrag 0.209, Phase 5): Einkaufswert je Teil auf den Cent (centRund); wer einen Posten bzw. Topf leert, nimmt den Rest, so bleibt
+    // der Einkaufswert im Topf ganze Cent und Zeilen und Summen der Karte „Krypto“ passen. Bis 0.208 ungerundet (Anteil bzw. Ø-Preis × Menge).
+    if(DE){while(rest>1e-12&&p.lots.length){const l=p.lots[0],x=Math.min(rest,l.q),a=l.q>0?(x>=l.q-1e-12?l.ak:centRund(l.ak*x/l.q)):0;parts.push({kd:l.kd,q:x,ak:a});l.q-=x;l.ak-=a;rest-=x;if(l.q<1e-9)p.lots.shift()}
       p.q=0;p.ak=0;for(const l of p.lots){p.q+=l.q;p.ak+=l.ak}const nl=p.lots.find(l=>l.nanD);if(nl)p.nanD=nl.nanD;else delete p.nanD}
-    else{const x=Math.min(rest,p.q),avg=p.q>1e-9?p.ak/p.q:0;if(x>0)parts.push({kd:null,q:x,ak:x*avg});p.q-=x;p.ak-=x*avg;rest-=x;if(p.q<1e-9){p.q=0;p.ak=0;delete p.nanD;delete p.estV}}
+    else{const x=Math.min(rest,p.q),avg=p.q>1e-9?p.ak/p.q:0,ax=x>=p.q-1e-12?p.ak:centRund(x*avg);if(x>0)parts.push({kd:null,q:x,ak:ax});p.q-=x;p.ak-=ax;rest-=x;if(p.q<1e-9){p.q=0;p.ak=0;delete p.nanD;delete p.estV}}
     return {parts,miss:rest>1e-12?rest:0}};
   const flow=[],short=[],byY={},byM={},sales=[],fees=[];
   // Ab 0.131: Zwischentöpfe bei DFX.swiss (ZT[Schlüssel], gebaut wie ein Topf). Der Abgang (o mit st) legt seine Teile hinein, ein Verkauf, eine Gebühr
@@ -10679,7 +10752,7 @@ function kxRun(L,evs,until){
     // Ab 0.44: Rückerstattung legt ihren Anteil der Teile zurück, die die Zahlung verbraucht hat (DE mit deren Kaufdatum). Lief die Zahlung
     // nicht (z. B. ohne Kurs), ein Zugang zum Marktwert.
     if(e.t==='r'){const R=RF[e.of];let ak=0;
-      if(R&&R.q>0){const sc=e.q/R.q;for(const x of R.parts){const q=x.q*sc,a=x.ak*sc;add(p,q,a,DE?x.kd:null);ak+=a}estAdd(p,R.pe)}else{ak=e.val;add(p,e.q,e.val,e.d)}
+      if(R&&R.q>0){const sc=e.q/R.q;for(const x of R.parts){const q=x.q*sc,a=centRund(x.ak*sc);add(p,q,a,DE?x.kd:null);ak+=a}estAdd(p,R.pe)}else{ak=e.val;add(p,e.q,e.val,e.d)}
       flow.push(Object.assign({},e,{eur:null,ak,gain:null,kd:e.d,bef,move:'refund'},st(p)));continue}
     const rv=DE&&e.fromEnd&&p.lots.length>1;if(rv)p.lots.reverse();
     const pe=p.estV,need=e.q,T=take(p,need),m0=T.miss,missF=m0>0.01,got=need-m0,akT=T.parts.reduce((s,x)=>s+x.ak,0);
@@ -10710,19 +10783,22 @@ function kxRun(L,evs,until){
     // den Rest legt die Rückerstattung später mit seinem Einkaufswert zurück (RF). Ganz erstattet: kein Verkauf.
     let G=1;
     if(e.rq>0&&need>0){const f=Math.min(1,e.rq/need);G=1-f;
-      RF[e.cx]={q:need*f,pe,parts:T.parts.map(x=>({kd:x.kd,q:x.q*f,ak:x.ak*f})).concat(m0>0?[{kd:e.d,q:m0*f,ak:0}]:[])};
-      T.parts=T.parts.map(x=>Object.assign({},x,{q:x.q*G,ak:x.ak*G}));
+      // ab 0.209 je Teil auf den Cent: der Verkauf nimmt den gerundeten Anteil, die Rückerstattung den Rest
+      RF[e.cx]={q:need*f,pe,parts:T.parts.map(x=>({kd:x.kd,q:x.q*f,ak:x.ak-centRund(x.ak*G)})).concat(m0>0?[{kd:e.d,q:m0*f,ak:0}]:[])};
+      T.parts=T.parts.map(x=>Object.assign({},x,{q:x.q*G,ak:centRund(x.ak*G)}));
       if(G<1e-9){flow.push(Object.assign({},e,out,{eur:0,fee:0,ak:0,gain:0,storno:1},st(p)));continue}}
     const nd=need*G,m1=m0*G,akG=akT*G;
-    const erl=e.val*G,fee=(e.fee||0)*G,y=e.d.slice(0,4),ym=e.d.slice(0,7),Yy=Y(y);let ak,gain,parts=null,gT=0;
-    if(!DE){ak=akG+(missF?m1*((erl-fee)/nd):0);gain=erl-fee-ak;
+    const erl=G===1?e.val:centRund(e.val*G),fee=G===1?(e.fee||0):centRund((e.fee||0)*G),y=e.d.slice(0,4),ym=e.d.slice(0,7),Yy=Y(y);let ak,gain,parts=null,gT=0;
+    if(!DE){ak=akG+(missF?centRund(m1*((erl-fee)/nd)):0);gain=erl-fee-ak;
       Yy.n++;if(gain>=0)Yy.gain+=gain;else Yy.loss+=gain;Yy.fee+=fee;
       if(e.kest){Yy.nK++;if(gain>=0)Yy.gainK+=gain;else Yy.lossK+=gain;Yy.kest+=e.kestEur||0}
       byM[ym]=(byM[ym]||0)+gain}
     else{
-      const sh=x=>nd?x/nd:0;
-      parts=T.parts.map(x=>{const vp=erl*sh(x.q),wk=fee*sh(x.q),fa=kxFreiAb(x.kd);return {kd:x.kd,q:x.q,ak:x.ak,vp,wk,gain:vp-x.ak-wk,days:kxDays(x.kd,e.d),frei:fa,tax:e.d<fa}});
-      if(m1>0){const vp=erl*sh(m1),wk=fee*sh(m1);parts.push(missF?{kd:null,q:m1,vp,wk,ak:vp-wk,gain:0,tax:null,miss:true}:{kd:e.d,q:m1,vp,wk,ak:0,gain:vp-wk,days:0,frei:kxFreiAb(e.d),tax:true})}
+      // Ab 0.209 (Florians Auftrag 0.209, Phase 5): Veräußerungspreis und Werbungskosten je Posten auf ganze Cent, verteilt nach der Menge (centVerteilen,
+      // Mengen mal 100.000.000); zusammen genau Erlös und Gebühr. Bis 0.208 krumm (Erlös × Menge ÷ Menge des Verkaufs).
+      const QS=[...T.parts.map(x=>x.q),...(m1>0?[m1]:[])].map(x=>Math.round(x*1e8)),VP=centVerteilen(erl,QS),WK=centVerteilen(fee,QS);
+      parts=T.parts.map((x,i)=>{const vp=VP[i],wk=WK[i],fa=kxFreiAb(x.kd);return {kd:x.kd,q:x.q,ak:x.ak,vp,wk,gain:vp-x.ak-wk,days:kxDays(x.kd,e.d),frei:fa,tax:e.d<fa}});
+      if(m1>0){const vp=VP[T.parts.length],wk=WK[T.parts.length];parts.push(missF?{kd:null,q:m1,vp,wk,ak:vp-wk,gain:0,tax:null,miss:true}:{kd:e.d,q:m1,vp,wk,ak:0,gain:vp-wk,days:0,frei:kxFreiAb(e.d),tax:true})}
       ak=parts.reduce((s,x)=>s+x.ak,0);gain=erl-fee-ak;
       Yy.n++;let anyT=false,anyF=false;
       for(const x of parts){if(x.tax===true){anyT=true;Yy.vp+=x.vp;Yy.ak+=x.ak;Yy.wk+=x.wk;gT+=x.gain;if(x.gain>=0)Yy.gain+=x.gain;else Yy.loss+=x.gain}else if(x.tax===false){anyF=true;Yy.free+=x.gain}}
@@ -10836,7 +10912,9 @@ function tagBankEur(t,ecb){if(!ecb&&t.eurBank>0)return t.eurBank;const r=rateFor
    - geldSumme(L, von, bis): Summen je Art in USD (ein, aus, fremd) und Euro (einE, ausE, fremdE), n = Zahl der Zeilen; von und bis = Tage
      (null: ohne Grenze). */
 function geldZeilen(tags){const out=[];for(const t of tags||[]){if(t.status!=='ok')continue;const d=tagD(t),ri=rateInfo(d,tagT(t));
-    out.push({t,d,tm:tagT(t)||d,art:t.kind==='ein'?(t.own?'ein':'fremd'):'aus',usd:t.usd,eur:ri?t.usd/ri.v:NaN})}return out}
+    // Ab 0.209 (Florians Auftrag 0.209, Phase 5): Euro je Tag-Zeile über eurCent wie in der Krypto-Rechnung (kxEvents), so passt die Summe genau zu den
+    // gezeigten Zeilen (KENNZAHLEN: 271,57 € + 90,91 € = 362,48 €; bis 0.208 ungerundet, Summe 271,58 €)
+    out.push({t,d,tm:tagT(t)||d,art:t.kind==='ein'?(t.own?'ein':'fremd'):'aus',usd:t.usd,eur:ri?eurCent(t.usd,ri.v):NaN})}return out}
 function geldSumme(L,von,bis){const z={ein:0,aus:0,fremd:0,einE:0,ausE:0,fremdE:0,n:0};
   for(const x of L){const d=String(x.d);if((von&&d<von)||(bis&&d>bis))continue;z.n++;z[x.art]+=x.usd;z[x.art+'E']+=x.eur}return z}
 function realMoney(){return geldSumme(geldZeilen(Object.values(S.tag)))}
@@ -14070,7 +14148,8 @@ function xlsxAll(rows,o){
   const IV=rows.filter(r=>r.cat==='einzahlung'||r.cat==='kapitalabzug').sort((p,q)=>p.a<q.a?-1:p.a>q.a?1:p.x.t<q.x.t?-1:1);
   const inv=xSheet('Investition',[{h:'Datum',w:11,c:r=>X.D(r.d)},{h:'Zeit im MT5-Report',w:19,c:r=>xDT(r.x.t)},{h:'Konto',w:10,c:r=>r.a},{h:'Art',w:13,c:r=>CATN[r.cat]},
     {h:'Betrag laut MT5',w:14,k:'b',c:r=>X.N(r.amt)},{h:'Trading Benefit',w:10,k:'f',c:r=>{const f=S.accounts[r.a].factor;return f>0?f:''}},
-    {h:'Betrag ÷ Benefit (USD)',w:15,k:'q',c:(r,n,L)=>{const f=S.accounts[r.a].factor;return f>0?X.F(`${L.b}${n}/${L.f}${n}`,r.amt/f,5):''}},
+    // Ab 0.209 (Florians Antwort 3 zur Freigabe 0.209): auf den Cent wie die Investition im Tool (centRund), Formel ROUND(Betrag/Benefit;2); bis 0.208 ohne ROUND
+    {h:'Betrag ÷ Benefit (USD)',w:15,k:'q',c:(r,n,L)=>{const f=S.accounts[r.a].factor;return f>0?X.F(`ROUND(${L.b}${n}/${L.f}${n},2)`,centRund(r.amt/f),5):''}},
     // Investition unbekannt (fehlender Anfang ohne Notlösung): leer wie ohne Trading Benefit. Mit Notlösung beginnt die erste Zeile des Kontos beim Startwert.
     {h:'Investition danach (USD)',w:16,c:(r,n,L)=>{const f=S.accounts[r.a].factor;if(!(f>0)||INV[r.a]!=='ok')return '';const i=IV.indexOf(r),same=i>0&&IV[i-1].a===r.a,b0=CAP(r.a,'0');return X.F(same?`${colL(7)}${n-1}+${L.q}${n}`:b0?`${Math.round(b0*1e5)/1e5}+${L.q}${n}`:`${L.q}${n}`,CAP(r.a,r.x.t),5)}},
     // Ab 0.114: daneben in Euro (CAPE: jede Ein- und Auszahlung zum EZB-Kurs ihres Tages), als Wert ohne Formel, leer ohne Kurs
@@ -14649,7 +14728,8 @@ const CH_OPEN=new Set(); // offene „Notlösung“ je Konto, bleibt beim Neuzei
 const CHR_OPEN=new Set(); // Ab 0.58 (6): offenes „Du bist sicher, dass nichts fehlt?“ je Konto
 let CH_NOTE=''; // Bestätigung nach „Übernehmen“, einmal gezeigt
 // Summe (Einzahlungen − Kapitalabzüge) eines Kontos in Kontowährung, wie sie MT5 bucht (vervielfacht)
-function capSum(a){let s=0;for(const x of Object.values(S.deals))if(x.a===a){const c=catOf(x);if(c==='einzahlung'||c==='kapitalabzug')s+=x.prof}return s}
+// Ab 0.209: f = Trading Benefit; dann die Summe der Anteile je Buchung auf den Cent (centRund), wie die Investition in addAnalysis (bis 0.208 nur die Summe)
+function capSum(a,f){let s=0;for(const x of Object.values(S.deals))if(x.a===a){const c=catOf(x);if(c==='einzahlung'||c==='kapitalabzug')s+=f?centRund(x.prof/f):x.prof}return s}
 function renderChain(){
   let h=CH_NOTE?`<div class="msg ok">${CH_NOTE}</div>`:'';CH_NOTE='';
   const hb='<button type="button" class="btn" data-chh>So lädst du die ganze Historie</button>';
@@ -14690,7 +14770,7 @@ function applyInvNow(a){
   const say=t=>{m.innerHTML=`<p class="small" style="color:var(--neg);margin:6px 0 0">${t}</p>`};
   if(!(v>=0))return say('Das ist keine gültige Zahl. Schreibe dein Invested in USD, z. B. 1250,00.');
   if(!(A.factor>0))return say('Wähle zuerst unten in „Deine Konten“ den Trading Benefit dieses Kontos.');
-  const s=capSum(a)/A.factor,start=v-s;
+  const s=capSum(a,A.factor),start=v-s;
   if(start<-0.005)return say(`Das passt nicht zusammen: Mit Trading Benefit ${facT(A.factor)} ergeben die Einzahlungen in diesem Report schon ${usd(s)}, mehr als dein Invested. Prüfe den Wert und den Trading Benefit. Nichts übernommen.`);
   A.invNow=v;CH_OPEN.delete(a);save();
   CH_NOTE=`Konto ${a}: Investition aus deinem Invested zurückgerechnet. Am Anfang des Reports waren ${usd(Math.max(0,start))} investiert.`;
@@ -15139,7 +15219,8 @@ function buildFpanel(which){
       <button type="button" class="flink" id="f-pfwhy" aria-expanded="false" aria-controls="fpf-txt">Was heißt das?</button><div id="fpf-txt" hidden>${PF_WHY}</div></div>${FDONE}`;
   }else if(which==='cur'){
     // Fehlen Kurse (CUR_MISS), ist Euro nicht wählbar; darunter der Grund und „Kurse laden“ (Meldung in #fcur-rlm, bleibt bis zum Schließen)
-    $('fp-cur').innerHTML=`<div class="fgrp">${[['eur','EUR (zum EZB-Kurs des jeweiligen Tages)'],['usd','USD (wie im MT5-Report)']].map(([v,l])=>`<label class="fopt"><input type="radio" name="fcur" value="${v}"><span>${l}</span></label>`).join('')}<p class="fhint">Prozentwerte werden immer aus den USD-Werten des MT5-Reports berechnet und sind in beiden Ansichten gleich.</p><div id="fcur-miss"></div><div id="fcur-rlm"></div></div>${FDONE}`;
+    // Ab 0.209 (Florians Auftrag 0.209, Phase 3, Wortlaut; Ort: Antwort 6 zur Freigabe): zweiter grauer Hinweis zur Auswahl in USD (glKz, extErst mit Wahl)
+    $('fp-cur').innerHTML=`<div class="fgrp">${[['eur','EUR (zum EZB-Kurs des jeweiligen Tages)'],['usd','USD (wie im MT5-Report)']].map(([v,l])=>`<label class="fopt"><input type="radio" name="fcur" value="${v}"><span>${l}</span></label>`).join('')}<p class="fhint">Prozentwerte werden immer aus den USD-Werten des MT5-Reports berechnet und sind in beiden Ansichten gleich.</p><p class="fhint">Welcher Trade, Tag, welche Woche oder welcher Monat am besten ist, rechnet das Tool immer in USD, weil deine Trades in USD laufen. In Euro siehst du denselben Trade mit seinem Betrag in Euro.</p><div id="fcur-miss"></div><div id="fcur-rlm"></div></div>${FDONE}`;
   }else if(UNIT_DD.includes(which)){
     // Schalter Rendite/Betrag (Überblick, „Hochs und Tiefs“, „Pro Konto“): ein Zustand, drei Knöpfe
     $('fp-'+which).innerHTML=`<div class="fgrp">${[['pct','Rendite in %'],['amt','Betrag']].map(([v,l])=>`<label class="fopt"><input type="radio" name="funit-${which}" value="${v}"><span>${l}</span></label>`).join('')}</div>`;
@@ -16562,6 +16643,8 @@ function renderGrafChart(points,opts,tgt){
     // (Platz über bzw. unter allen Balken); reicht auch das nicht, die Stelle mit der kleinsten Überdeckung (data-lage="notfall").
     if(opts.ext){
       // Ab 0.158: nur Zeiträume mit Trades (p.leer aus periodPoints zählt nicht); bei Gleichstand der erste
+      // Ab 0.209 bewusst nicht in USD (Florians Antwort 4 zur Freigabe 0.209, KENNZAHLEN B9): Die Beschriftung zeigt den gezeichnet höchsten bzw. tiefsten
+      // Balken in der gewählten Währung. Das ist keine Auswahl eines besten Werts, sondern eine Beschriftung der Zeichnung.
       let iMax=-1,iMin=-1;points.forEach((p,i)=>{if(p.leer)return;if(iMax<0||p.v>points[iMax].v)iMax=i;if(iMin<0||p.v<points[iMin].v)iMin=i});
       const L=iMax<0?[]:[{i:iMax,hi:true}];if(iMin>=0&&iMin!==iMax)L.push({i:iMin,hi:false});
       const isL=opts.kind==='line',R=Math.min(3.5,Math.max(1.5,bw*0.45));
@@ -17660,7 +17743,7 @@ $('btn-boot-wipe').onclick=()=>$('btn-wipe').onclick();
 // Ein Klick daneben schließt die Rückfrage wieder wie „Abbrechen“, auch aus dem Hinweis beim Start.
 $('btn-wipe').onclick=async()=>{if(!(await askBox({title:'Alles löschen',text:'Wirklich alle Daten aus diesem Browser löschen?',ok:'Alles löschen',danger:true,more:ASK_BK})))return;BOOT_BAD=false;S=blank();S.ui.tab='reports';save(true);try{sessionStorage.setItem(KEY+'-wiped','1')}catch(e){}location.reload()};
 // Version und Datum: bei der Weitergabe auf 1.0 und den Tag der Weitergabe setzen
-const VERSION='0.208',VDATE='28.11.2026',DL_URL='https://trading-bilanz.github.io';
+const VERSION='0.209',VDATE='28.11.2026',DL_URL='https://trading-bilanz.github.io';
 /* ================= TEXTE ZUM TAUSCHEN (ab 0.134) =================
    KOMMT: Punkte der Karte „Was vielleicht noch kommt“ im Reiter „Resonanz“, je Punkt ein Text in Anführungszeichen, getrennt mit Komma,
    z. B. const KOMMT=['Erster Punkt','Zweiter Punkt']. Solange die Liste leer ist, ist die ganze Karte unsichtbar.
