@@ -818,6 +818,9 @@ h2.wdet{font-size:20px;margin:30px 0 2px}
 .tdc{border-left:3px solid var(--sig-g);padding:4px 0 4px 14px;margin:4px 0 14px}
 .tdc.tdi-r{border-left-color:var(--sig-r)}.tdc.tdi-y{border-left-color:var(--sig-y)}
 .tdc .msg{background:none;color:inherit;padding:0;margin:6px 0}
+/* Ab 0.214: „betrifft ca.“ unter dem Titel; Kartenzahlung: „selbst eintragen ▸“ und die kleinen Knöpfe */
+.tdc .tdeur{margin:0 0 6px;color:var(--ink2)}.tdc .tdcp .tdeur{margin:0}
+.tdself{margin:8px 0 4px}.tdselfb[hidden]{display:none}
 .tdc>.wtd:first-of-type{border-top:0}
 .tdch{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;color:var(--muted)}
 .tdcs{font-size:1.15rem;font-weight:600;margin:4px 0 2px;color:var(--ink)}
@@ -852,6 +855,25 @@ h2.wdet{font-size:20px;margin:30px 0 2px}
 input.pct{width:7ch;text-align:right}
 .feep{display:inline-flex;gap:6px;align-items:center;white-space:nowrap}
 .tdrund{margin:8px 0}.tdrund ul{list-style:none;margin:2px 0;padding:0}
+/* Ab 0.214 (Florians Auftrag 0.214, A2): Rundherum und „Letzte Bewegungen“ als Kasten, Kopf zum Aufklappen (Datum rechts), Zeilen am PC in Spalten
+   (Zeit, Art, Menge, von → nach, Abstand), am Handy in zwei Zeilen (.tr1, .tr2) */
+.tdrund{border:1px solid var(--line);border-radius:var(--radius);padding:8px 12px}
+.tdrund .trk{display:flex;align-items:baseline;gap:4px 8px;flex-wrap:wrap}.tdrund .trk .trd{margin-left:auto;color:var(--muted)}
+.tdrund .trk .trt{font-size:inherit}.tdrund .trk .trt b{font-weight:600}
+.tdrund>p{margin:4px 0 0}.tdrund .trl{margin:6px 0 0}
+.tdar.trr>.tr1,.tdar.trr>.tr2{display:block}.tdar.trr .tr1>span+span{margin-left:6px}
+.tdar.trr .trz,.tdar.trr .trv,.tdar.trr .trg{color:var(--muted)}.tdar.trr .trm{white-space:nowrap}
+.tdar.trr .tr2:empty,.tdar.trr .tr2 .trv:empty+.trg:empty{display:none}.tdar.trr .tr2 .trv:not(:empty)+.trg:not(:empty)::before{content:'\00a0· '}
+/* Florians Korrektur K1 zur Freigabe 0.214: Spalten nur, wo das Raster über alle Zeilen geht (subgrid) und die Karte breit genug ist; Zellen eines Rasters
+   überlappen nie, die Art darf umbrechen, Menge und Abstand nicht. Sonst (schmal oder ohne subgrid) die zwei Zeilen wie am Handy. */
+@supports (grid-template-columns:subgrid){@media(min-width:701px){
+  .tdrund .trl{display:grid;grid-template-columns:auto minmax(0,auto) auto minmax(7rem,1fr) auto;column-gap:12px}
+  .tdrund .trl>li{display:grid;grid-column:1/-1;grid-template-columns:subgrid}
+  .tdrund .trl .tdar.trr,.tdrund li.tdcur>.tdar.trr{display:grid;grid-column:1/-1;grid-template-columns:subgrid;align-items:baseline;row-gap:2px}
+  .tdar.trr>.tr1,.tdar.trr>.tr2{display:contents}.tdar.trr .tr1>span+span{margin-left:0}
+  .tdar.trr .tra{min-width:0;overflow-wrap:anywhere}.tdar.trr .trm{text-align:right}.tdar.trr .trg{text-align:right;white-space:nowrap}
+  .tdar.trr .tr2 .trv:not(:empty)+.trg:not(:empty)::before{content:none}.tdar.trr .tr2:empty{display:contents}}}
+/* (Handy: die Grundform in zwei Zeilen oben) */
 button.tdar{all:unset;cursor:pointer;display:block;padding:3px 6px;border-radius:6px;font-size:var(--fs-s)}
 /* Ab 0.207 Nachtrag (Florians Antwort N3): bei offenem Formular ist die Zeile in „Letzte Bewegungen“ kein Knopf, nur ihr Datum (data-tdday); gleicher Platz wie button.tdar */
 .tdrund li>span.tdar{display:block;padding:3px 6px;border-radius:6px;font-size:var(--fs-s)}
@@ -1066,11 +1088,29 @@ details.dhc{margin:4px 0}details.dhc summary{cursor:pointer;color:var(--accent);
 #wl-modal .tscroll td{vertical-align:top;white-space:normal}
 #wl-modal .tscroll td:first-child{white-space:normal;overflow-wrap:anywhere}
 #wl-modal .tscroll td .small{display:block}
+/* Florians Korrektur K2 zur Freigabe 0.214: in der Tabelle „Token“ Wörter nicht trennen („Unified USD“ brach bis 0.213 am Handy als „Unified U SD“) */
+#wl-modal #t-tok td:first-child{overflow-wrap:normal;word-break:normal}
 #wl-modal td.abt{white-space:nowrap;width:1%}
 #wl-modal td.aqn{width:1%}
 #wl-modal .tscroll td .wkm{display:none}
 #wl-modal .wlh{margin:16px 0 8px}
 @media(max-width:700px){#wl-modal .wkc,#wl-modal .hcopy .wkc{display:none}#wl-modal .tscroll td .wkm{display:block}}
+/* Ab 0.214 (Florians Auftrag 0.214, A4): „Andere Adressen“ am Handy als Blöcke (Gruppen getrennt wie bisher): Name und ✎ oben, Adresse · Netz · Bewegungen,
+   klein der letzte Vorgang und „zuordnen“; ohne Spaltenkopf. Am PC unverändert (.aln, .als als display:contents, .amw versteckt). */
+#wl-groups .wla .aln,#wl-groups .wla .als{display:contents}#wl-groups .wla .amw{display:none}
+@media(max-width:500px){
+  #wl-groups .wlc .hclip,#wl-groups .wla tr:first-child:has(th){display:none}
+  #wl-groups .wla,#wl-groups .wla tbody{display:block;width:100%!important;table-layout:auto!important}
+  #wl-groups .wla tr{display:flex;flex-wrap:wrap;align-items:center;gap:3px 8px;padding:10px 0;border-top:1px solid var(--line)}
+  #wl-groups .wla td{display:block;padding:0;border:0;text-align:left;min-width:0!important;max-width:none!important;width:auto!important}
+  #wl-groups .wla td.l:not([colspan]){display:contents}#wl-groups .wla td[colspan]{flex:1 1 100%;width:100%!important}
+  #wl-groups .wla .aln{display:block;order:1;flex:1 1 calc(100% - 64px);min-width:0;overflow-wrap:anywhere}
+  #wl-groups .wla td.abt{order:2;margin-left:auto}
+  #wl-groups .wla td.aqn{order:3;display:inline-flex;flex-wrap:wrap;align-items:center;gap:0 6px}#wl-groups .wla td.aqn>.small{display:inline}#wl-groups .wla td.aqn>.small::before{content:'· '}
+  #wl-groups .wla td.amv{order:4;font-size:var(--fs-s);white-space:nowrap}#wl-groups .wla td.amv::before{content:'· '}#wl-groups .wla .amw{display:inline}
+  #wl-groups .wla .als{display:block;order:5;flex:1 1 100%;min-width:0}#wl-groups .wla .als>.small{display:inline}#wl-groups .wla .als>.small+.small::before,#wl-groups .wla .als>.azu::before{content:'\00a0· '}#wl-groups .wla td.l .als>.zlink.azu{display:inline;margin:0}
+  #wl-groups .wla .amz{display:none}
+}
 @media(max-width:500px){#wl-modal .box{padding-left:12px;padding-right:12px}#wl-modal .box>h2.sah{margin:-22px -12px 10px;padding:22px 48px 10px 12px}#wl-modal .box>.mx{margin-right:-4px}#wl-modal .box>.mft{margin-left:-12px;margin-right:-12px;padding-left:12px;padding-right:12px}
   #wl-modal .card{padding:10px 8px 4px}#wl-modal .tscroll th,#wl-modal .tscroll td,#wl-modal .hcopy th{padding-left:4px;padding-right:4px}}
 #wl-modal .wla td.l .zlink{display:inline-block;margin-top:2px}
@@ -2103,6 +2143,7 @@ tr.fxd>td{background:var(--sub-bg);text-align:left!important;white-space:normal}
 /* Ab 0.43: Formular als Raster (gleiche Abstände, Geschenk: Preis und Kaufdatum nebeneinander, „Weiß ich nicht“ je darunter) */
 #cx-form>*{min-width:0}#cx-form select{max-width:100%}
 /* Ab 0.211 (Florians Auftrag 0.211, Phase 4c): „gehört zu Zahlung“ (Rückerstattung) so breit wie das Formular, damit der Text der Zahlung nie abgeschnitten ist */
+#cx-form>#cx-ofall-l{display:none}#cx-ofall-l{flex:1 0 100%;margin:0}
 #cx-form>#cx-of-l{grid-column:1/-1}#cx-form #cx-of{width:100%;box-sizing:border-box}#cx-of-h{display:block;margin-top:4px}#cx-of-h:empty{display:none}
 #cx-eur-l{font-size:var(--fs-s);color:var(--ink2)}
 .cxv{display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center}
@@ -2119,6 +2160,21 @@ tr.fxd>td{background:var(--sub-bg);text-align:left!important;white-space:normal}
 #cx-form .cxgw,#cx-form .gbs{display:contents}
 #cx-form .gbs [hidden]{display:none}
 #cx-geur:disabled,.gbs input:disabled{opacity:.6}
+/* Ab 0.214 (Florians Auftrag 0.214, A3): Fenster der Tag-Zeile als Karte (.tgc, Zeilen wie im Formular „Neuer Eintrag“), Baustein „Geschenk“ in Zeilen
+   („Von wem?“, darunter der graue Block); in „Noch offen“ und in der Vorschau der Tag-Daten dieselben Zeilen, dort Name über dem Feld */
+#tg-modal{--cxfw:20rem}
+#tg-form.tgf{display:flex;flex-direction:column;align-items:stretch;gap:12px;margin:10px 0 4px}
+.tgc .swf>select,.tgc .swf>input[type=text]{width:100%;max-width:100%}.tgc .mc>input[type=text]{width:13ch;flex:1 1 auto}.tgc .mc>select{width:auto;flex:none}.tgc .bw>input[type=text]{width:11ch}
+.tgc .mc>input[hidden]{display:none}.tgc .mc>input[hidden]+select{border-left:1px solid var(--line);border-radius:6px}
+.tagwk [hidden]{display:none!important}.tagwf.tagwk,.tagwf.tagwk .gbs{display:block}.tagwk>.swr,.tagwk .gbs>.swr{border-top:1px solid var(--line)}
+.tagwk .gbs>.fnwb{margin:0 16px 14px}
+.tglk{margin:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;padding:8px 12px;border-radius:var(--radius);background:var(--bg)}.tglk:empty{display:none}
+.tglk .tgok{color:var(--pos);font-weight:700}.tglk .tglkb{margin-left:auto}
+.gbs .fnwb [hidden],.gbs [hidden]{display:none!important}
+.tagwf:not(.tagwk) .gbs,.tpg .gbs{display:block}
+.tagwf:not(.tagwk) .gbs>.swr,.tpg .gbs>.swr{grid-template-columns:minmax(0,1fr);padding:4px 0}
+.tagwf:not(.tagwk) .gbs>.fnwb,.tpg .gbs>.fnwb{margin-top:6px}
+.tpg .gbs .fnwr{grid-template-columns:minmax(0,1fr)}
 /* Ab 0.55 (1, 2): Woher/Wohin mit den Feldern darunter (Fenster der Tag-Zeile, Tag-Zeile in „Noch offen“): Geschenk in eigener Zeile wie bisher */
 .tgwf{grid-column:1/-1}
 .tagwf{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px 16px;align-items:end}
@@ -2191,6 +2247,15 @@ tr.fxd>td{background:var(--sub-bg);text-align:left!important;white-space:normal}
 .fngeb{font-size:var(--fs-s);color:var(--ink2);white-space:nowrap}
 #cx-form.fn #cx-feep-w{white-space:nowrap;display:inline-flex;align-items:center;gap:4px}
 #cx-form .fnf input[type=date]{width:16ch;max-width:100%;box-sizing:border-box}
+/* Ab 0.214 (Florians Auftrag 0.214, A1): Baustein „Kartenzahlung“ (kzH) im Formular und in „Noch offen“: Karte (.swc) und Block (.fnwb) wie bei den anderen
+   Arten, „Kartengebühr“ [%] % = [Betrag | USD] bzw. in „Noch offen“ [%] % = Gebühr, „Ich habe einen Beleg mit dem Kaufpreis ▸“ über die ganze Breite */
+.kzbs{--cxfw:20rem;display:flex;flex-direction:column;gap:10px;margin:2px 0}
+.kzbs>p{margin:0}.kzbs>.row{margin:0}
+.kzgl{color:var(--ink2)}
+.fnwr.kzbt>.fnf{grid-column:1/-1}.fnwr.kzbr[hidden]{display:none!important}
+.fnwr.kzbt,.fnwr.kzbr{border-top:1px dashed var(--line)}
+.kzbad{color:var(--sig-r);font-weight:400;white-space:normal}
+#cx-form.fn #cx-kzg #cx-feep-w{white-space:nowrap;display:inline-flex;align-items:center;gap:4px}
 .fnvn{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:end;gap:6px 14px;padding:12px 16px;border:1px solid var(--line);border-radius:var(--radius);background:var(--card)}
 .fnvn label{font-size:var(--fs-s);color:var(--ink2)}.fnvn select{width:100%;box-sizing:border-box}
 .fnvn .fnp{padding-bottom:7px;color:var(--ink2);font-size:18px}.fnvn .fnpd{display:none}
@@ -2968,7 +3033,7 @@ tr.wk.open .wl{display:block;height:0;overflow:hidden;visibility:hidden}
     <label id="cx-qty2-l" style="display:none">Menge erhalten<br><input type="text" class="n" id="cx-qty2"></label>
     <!-- Ab 0.44: Rückerstattung gehört zu einer Zahlung -->
     <!-- Ab 0.211 (Phase 4c): über die ganze Breite; passt der Text der gewählten Zahlung trotzdem nicht, steht er ganz darunter (cxOfFit) -->
-    <label id="cx-of-l" style="display:none">gehört zu Zahlung<br><select id="cx-of"></select><span class="small" id="cx-of-h"></span></label>
+    <label id="cx-of-l" style="display:none">gehört zu Zahlung<br><select id="cx-of"></select><span class="small" id="cx-of-h"></span></label><label class="cxu" id="cx-ofall-l"><input type="checkbox" id="cx-ofall"> alle zeigen</label>
     <label id="cx-other-l" style="display:none"><span id="cx-other-t">in</span><br><input type="text" id="cx-other" placeholder="z. B. BTC" style="width:10ch"></label>
     <!-- Ab 0.74 (2.2): „Aus anderem Coin getauscht“: Menge des anderen Coins, freiwillig -->
     <label id="cx-otherq-l" style="display:none">Menge hergegeben<br><input type="text" class="n" id="cx-otherq" placeholder="optional"></label>
@@ -3005,16 +3070,20 @@ tr.wk.open .wl{display:block;height:0;overflow:hidden;visibility:hidden}
 <div class="modal noprint" id="tg-modal"><div class="box hx" role="dialog" aria-modal="true" aria-labelledby="tg-t"><button type="button" class="mx" aria-label="Schließen">×</button>
   <h2 id="tg-t">Ein- oder Auszahlung bei Tag</h2>
   <p id="tg-info"></p>
+  <!-- Ab 0.214 (Florians Auftrag 0.214, A3, Vorlage Eingang/Vorschau-Formulare/TagZeile.dc.html): eine Karte mit Art, Menge [Menge | Coin] und „Woher kamen
+       die Coins?“ (bzw. „Wohin gingen die Coins?“, darunter je nach Wahl „Euro laut Kontoauszug“ oder der Baustein „Geschenk“), darunter die Zeile „✓ Verknüpft
+       mit einer Bewegung …“ (#tg-link), „Mein Geld“ und „Diese Zeile kommt aus den Tag-Daten.“ (#tg-delhint). Die Kennungen bleiben. -->
   <div id="tg-form" class="tgf">
-    <label>Art<br><select id="tg-kind"><option value="ein">Einzahlung</option><option value="aus">Auszahlung</option></select></label>
-    <label id="tg-coin-l">Coin<br><select id="tg-coin"><option>USDC</option><option>USDT</option></select></label>
-    <label id="tg-qty-l">Menge<br><input type="text" class="n" id="tg-qty"></label>
-    <!-- Ab 0.55 (1, 2): Woher/Wohin mit den Feldern, die von der Wahl abhängen (tagWFields: „Euro laut Kontoauszug“ bei Bank, Baustein „Geschenk“),
-         derselbe Baustein wie an der Tag-Zeile in „Noch offen“ -->
-    <div id="tg-wf" class="tgwf"></div>
+    <div class="swc tgc">
+      <div class="swr"><label class="swl" for="tg-kind">Art</label><span class="swf"><select id="tg-kind"><option value="ein">Einzahlung</option><option value="aus">Auszahlung</option></select></span></div>
+      <div class="swr" id="tg-qty-l"><label class="swl" for="tg-qty" id="tg-qty-t">Menge</label><span class="swf"><span class="mc" id="tg-coin-l"><input type="text" class="n" id="tg-qty" placeholder="Menge"><select id="tg-coin" class="mcc" aria-label="Coin"><option>USDC</option><option>USDT</option></select></span></span></div>
+      <!-- Ab 0.55 (1, 2): Woher/Wohin mit den Feldern, die von der Wahl abhängen (tagWFields: „Euro laut Kontoauszug“ bei Bank, Baustein „Geschenk“),
+           derselbe Baustein wie an der Tag-Zeile in „Noch offen“; ab 0.214 hier als Zeilen der Karte -->
+      <div id="tg-wf" class="tgwf"></div>
+    </div>
+    <p class="small tglk" id="tg-link"></p>
     <label class="cxu" id="tg-own-l"><input type="checkbox" id="tg-own"> <span class="gl" data-gl="meingeld" tabindex="0" role="button" aria-expanded="false" aria-controls="glpop">Mein Geld</span></label>
   </div>
-  <p class="small" id="tg-link"></p>
   <div id="tg-na"></div>
   <div id="tgmsg"></div>
   <p class="small" id="tg-delhint"></p>
@@ -4177,9 +4246,11 @@ function missingRates(o){o=o||{};let n=0,provRd='';const days=new Set(),prov=new
     // Ab 0.49 (5.1): auch die Tageswerte der Krypto-Rechnung (nur vollständige Einträge, nur wenn Krypto in der Abrechnung zählt): Gebühr in Coins,
     // Gebühr eines Übertrags („Menge angekommen“ kleiner), Rückerstattung zum Marktwert (ohne Zahlung im selben Jahr), „In anderen Coin getauscht“
     // ohne eigenen Wert, Tausch nur in Deutschland. Zahlungen in USD prüft schon die Zeile davor.
-    if(S.ui.cxIncl!==false&&!taxOff())for(const c of S.cx){if(!c.date||cxMissing(c).length)continue;const k=c.kind;
-      const p=k==='rueckerst'?S.cx.find(x=>x.id===c.of):null,storno=!!p&&p.kind==='bezahlung'&&!cxMissing(p).length&&!!p.date&&p.date.slice(0,4)===c.date.slice(0,4)&&c.date>=p.date;
-      if(k==='gebuehr'||(k==='rueckerst'&&!storno)||(k==='uebertrag'&&c.qtyIn>0&&c.qtyIn<c.qty-1e-9)||(k==='tauschaus'&&!(c.eur>0))||(k==='tausch'&&cxLand()==='DE'))chk(c.date,'',1)}}
+    // Ab 0.214: ob eine Rückerstattung ganz Storno ist, sagt die Wurzel kxRueck (auch der Teil über der Zahlung braucht den Kurs)
+    const RT=S.ui.cxIncl!==false&&!taxOff()?kxRueck(S.cx):null;
+    if(RT)S.cx.forEach((c,i)=>{if(!c.date||cxMissing(c).length)return;const k=c.kind;
+      const storno=k==='rueckerst'&&!!RT.t[i]&&!(RT.t[i].ex>0);
+      if(k==='gebuehr'||(k==='rueckerst'&&!storno)||(k==='uebertrag'&&c.qtyIn>0&&c.qtyIn<c.qty-1e-9)||(k==='tauschaus'&&!(c.eur>0))||(k==='tausch'&&cxLand()==='DE'))chk(c.date,'',1)})}
   return {n,days:[...days].sort(),prov:[...prov].sort(),provRd}}
 const localDay=x=>`${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`;
 // Eine Adresse abfragen, Antwort als Text. Wartet höchstens RATE_WAIT ms (auch auf den Inhalt), damit bei einem hängenden Dienst der nächste drankommt.
@@ -7070,7 +7141,11 @@ function payBulk(S,keys,pct,ok){const out=[],CA=wCardSet(S);
 // Als function (nicht const), weil fixState sie schon beim Laden braucht.
 // Ab 0.138 (Florians Entscheidung): Auch der Wert ist auf Cent gerundet (cent), nicht nur die Gebühr. Wert plus Gebühr kann dadurch bis zu einem halben
 // Cent über dem abgebuchten Betrag liegen (Spielraum PAY_TOL).
-function cardFeeOf(q,p){const fee=Math.max(0,Math.round(q*p+1e-7)/100);return {usd:Math.max(0,cent(q-fee)),fee}}
+function cardFeeOf(q,p){const fee=Math.max(0,Math.round(q*p+1e-7)/100);return {usd:Math.max(0,kzWert(q,fee).usd),fee}}
+// Ab 0.214 (Florians Auftrag 0.214, A1): Wert einer Kartenzahlung aus abgebuchtem Betrag q und Kartengebühr fee (in USD), die eine Wurzel für den Baustein
+// „Kartenzahlung“ (Formular „Neuer Eintrag“ beim Tippen und „Noch offen“) und für cardFeeOf. Gebühr auf Cent, Wert = q minus Gebühr, auf Cent (wie bis 0.213
+// „Berechnen“). bad = die Gebühr ist nicht kleiner als der abgebuchte Betrag.
+function kzWert(q,fee){const fc=Math.max(0,Math.round((+fee||0)*100+1e-7)/100);return {fee:fc,usd:cent(q-fc),bad:!(fc<q)}}
 // Ab 0.138: Betrag auf Cent, kaufmännisch (0,005 aufgerundet); PAY_TOL = Spielraum für „Wert = Menge minus Gebühr“ nach dem Runden (wie die 0,006 in fixState ab 0.137)
 function cent(x){return Math.round(+(+x).toFixed(8)*100+1e-7)/100}
 const PAY_TOL=0.006;
@@ -9755,7 +9830,7 @@ function addrGroups(){const G={own:[],card:[],ex:[],pay:[],br:[],tag:[],fr:[],un
   const one=e=>`${esc(kindL(e)||'')} am ${dS(e.date)}${e.qty>0?' · '+agAmt(e.qty,e.coin):''}`;
   const src=L=>{const u=[...L].sort((x,y)=>((y.date||'')+(y.time||'')).localeCompare((x.date||'')+(x.time||'')));return !u.length?'':u.length===1?one(u[0]):`${fI.format(u.length)} Einträge, zuletzt ${one(u[0])}`};
   const mv1=m=>`${own(m.to)?'Eingang':'Ausgang'} am ${dS(m.date)} · ${agAmt(m.qty,wCoinT(m))}`;
-  const msrc=L=>{const u=[...L].sort((x,y)=>y.ts-x.ts);return !u.length?'':u.length===1?mv1(u[0]):`${fI.format(u.length)} Bewegungen, zuletzt ${mv1(u[0])}`};
+  const msrc=L=>{const u=[...L].sort((x,y)=>y.ts-x.ts);return !u.length?'':u.length===1?mv1(u[0]):`<span class="amz">${fI.format(u.length)} Bewegungen, </span>zuletzt ${mv1(u[0])}`};
   const ents=a=>E[a]?[...E[a].values()]:[];
   for(const [a,x] of Object.entries(S.addr)){seen.add(a);
     if(x.fr)G.fr.push([a,x.name||'Fremd',src(ents(a)),{}]);else if(x.tag)G.tag.push([a,'Tag',esc(tagDirTxt(x)),{}]);else if(x.pay)G.pay.push([a,'Kartenzahlungen (Abrechnung)',x.auto?'automatisch erkannt':'',{}]);
@@ -9804,10 +9879,13 @@ function renderAddr(){
     if(x&&(x.fr||x.br))return `<button type="button" class="ainb" data-ain="${A}" aria-label="Name ${esc(n)} von ${s} ändern">${esc(n)}</button>`;
     return `<b>${esc(n)}</b>`};
   // Ab 0.54 (5): sub ist HTML (Betrag mit nw). zero = Nulladresse ohne „zuordnen“, rm = von dir entfernt
-  const row=k=>([a,n,sub,o])=>{const A=esc(a),s=esc(wShort(a));return `<tr><td class="l">${nm(a,n,o)}${sub?`<span class="small">${sub}</span>`:''}${o.ex?'<span class="small">vielleicht eine Börse oder eine eigene Wallet</span>':''}${
+  // Ab 0.214 (Florians Auftrag 0.214, A4, Vorlage Eingang/Vorschau-Formulare/AdressenHandy.dc.html): am Handy (bis 500 px) je Adresse ein Block statt Spalten:
+  // oben Name und ✎, darunter Adresse mit ⧉, Netz und Zahl der Bewegungen, ganz unten klein der letzte Vorgang und „zuordnen“. Der Inhalt steht einmal im
+  // HTML (Hüllen .aln, .als, .amw), die Anordnung macht nur das CSS; am PC bleibt die Tabelle.
+  const row=k=>([a,n,sub,o])=>{const A=esc(a),s=esc(wShort(a)),nb=wNMoves(a);return `<tr><td class="l"><span class="aln">${nm(a,n,o)}</span><span class="als">${sub?`<span class="small">${sub}</span>`:''}${o.ex?'<span class="small">vielleicht eine Börse oder eine eigene Wallet</span>':''}${
     o.zero?'<span class="small">Nulladresse: Coins, die beim Umtausch vernichtet werden. Sie gehört niemandem.</span>':''}${o.rm?'<span class="small">Von dir entfernt. Das Tool erkennt sie nicht mehr von selbst.</span>':''}${
-    k==='unk'&&!o.zero?`<button type="button" class="zlink small azu" data-ap="${A}" data-apk="${esc(mv1(a))}" aria-expanded="false" aria-label="Adresse ${s} zuordnen">zuordnen</button>`:''}${addrNaH(a)}</td>`+
-    `<td class="aqn"><span class="nw">${wAdr(a)}${cpBtn(a)}</span><span class="small">${esc(apNets(a).map(wNet).join(', '))}</span></td><td>${fI.format(wNMoves(a))}</td>`+
+    k==='unk'&&!o.zero?`<button type="button" class="zlink small azu" data-ap="${A}" data-apk="${esc(mv1(a))}" aria-expanded="false" aria-label="Adresse ${s} zuordnen">zuordnen</button>`:''}${addrNaH(a)}</span></td>`+
+    `<td class="aqn"><span class="nw">${wAdr(a)}${cpBtn(a)}</span><span class="small">${esc(apNets(a).map(wNet).join(', '))}</span></td><td class="amv">${fI.format(nb)}<span class="amw"> ${nb===1?'Bewegung':'Bewegungen'}</span></td>`+
     `<td class="abt"><button type="button" class="btn sm" data-ape="${A}" aria-expanded="false" aria-label="Adresse ${s}: ${S.addr[a]&&(S.addr[a].br||S.addr[a].fr)?'Name ändern, ':''}in der Liste zeigen oder entfernen">✎</button></td></tr>`};
   const hd='<tr><th class="l">Name</th><th>Adresse</th><th>Bewe&shy;gungen</th><th aria-label="Knöpfe"></th></tr>';
   for(const [k,t] of ADDR_O){const c=$('wl-'+k),F=G[k].filter(([a,n,sub])=>aMatch(a,n,String(sub||'').replace(/<[^>]*>/g,'')));
@@ -10412,14 +10490,25 @@ function tagSameTxt(ids){const L=ids.map(id=>S.tag[id]).filter(Boolean),n=L.leng
 function payPct(w){const e=$('wtodo').querySelector(`[data-paypct="${CSS.escape(w)}"]`),s=e?String(e.value).trim():'';if(!s)return 3;const v=parseDe(s.replace('.',','));return v>=0&&v<=50?v:NaN}
 // Ab 0.47 (2.5): Prozentfeld der Kartengebühr je Zahlung (gemerkt je Wallet in S.cardFee), „Übernehmen“ legt diese eine Zahlung an
 const payMsg=(el,t)=>{const b=el.closest('.tdsug');const m=b&&b.querySelector('.wpaymsg');if(m)m.innerHTML=t?`<div class="msg warn">${t}</div>`:''};
+// Ab 0.214 (Florians Auftrag 0.214, A1): Baustein „Kartenzahlung“ in „Noch offen“: jede Eingabe rechnet Gebühr und Wert neu (kzNoZeig)
+$('wtodo').addEventListener('input',e=>{const b=e.target.closest&&e.target.closest('.kzbs');if(b)kzNoZeig(b)});
+// Beleg auf- und zuklappen: im Formular „Neuer Eintrag“ (Kennung cx) rechnet cxHelp danach den Wert, in „Noch offen“ kzNoZeig; aufgeklappt Fokus ins Feld
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-kzbt]');if(!t)return;kzBeleg(t);const p=t.dataset.kzbt,r=document.getElementById(p+'-kzbr'),auf=r&&!r.hidden;
+  if(p==='cx')cxKzBeleg(auf);else{const b=t.closest('.kzbs');if(b)kzNoZeig(b)}if(auf){const f=r.querySelector('input');if(f)f.focus()}});
 $('wtodo').addEventListener('change',e=>{
+  {const b=e.target.closest&&e.target.closest('.kzbs');if(b)kzNoZeig(b)}
   const p=e.target.closest('[data-paypct]');if(p){const w=p.dataset.paypct,v=payPct(w);
     if(isNaN(v)){payMsg(p,'Kartengebühr: Schreibe eine Zahl von 0 bis 50, z. B. 3 oder 1,5.');return}payMsg(p,'')}});
 $('wtodo').addEventListener('click',e=>{
   const p1=e.target.closest('[data-payone1]');if(p1){const k=p1.dataset.payone1,m=S.wtx[k];if(!m)return;const w=m.wFrom,v=payPct(w);
     // Ab 0.51 (2): Der Satz bleibt, das Prozentfeld wird zusätzlich markiert
     if(isNaN(v)){payMsg(p1,'Kartengebühr: Schreibe eine Zahl von 0 bis 50, z. B. 3 oder 1,5.');const f=$('wtodo').querySelector(`[data-paypct="${CSS.escape(w)}"]`);if(f)needMark(p1.closest('.tdsug')||$('wtodo'),[[f,'']]);return}
-    const L=payBulk(S,[k],v,true);wSync();save();render();toast(L.length?`Zahlung angelegt, Kartengebühr ${plainDe(v)} %.`:'Nichts angelegt.',3500);return}
+    // Ab 0.214 (Florians Auftrag 0.214, A1): mit „Kaufpreis laut Beleg“ (aufgeklappt und ausgefüllt) gilt der Beleg als Wert der Zahlung (Weg 2, GESTALTUNG
+    // Abschnitt 23), die Kartengebühr aus dem Prozentfeld bleibt (in USD, feeU)
+    const kb=p1.closest('.kzbs'),E=kb&&!kb.querySelector('.kzbr').hidden?kb.querySelector('[data-kzbe]'):null,bt=E?E.value.trim():'',b=bt?betragLies(E):NaN,bc=kb&&kb.querySelector('.kzbr select');
+    if(bt&&!(b>0)){payMsg(p1,'Kaufpreis laut Beleg: Das ist keine gültige Zahl. Schreibe z. B. 11,50 oder lass das Feld leer.');needMark(kb,[[E,'']]);return}
+    const L=payBulk(S,[k],v,true);if(b>0)for(const x of L){if(bc&&bc.value==='USD'){x.cur='USD';x.usd=b;x.eur=null}else{delete x.cur;x.usd=null;x.eur=b}}
+    wSync();save();render();toast(L.length?(b>0?'Zahlung angelegt, Wert laut Beleg.':`Zahlung angelegt, Kartengebühr ${plainDe(v)} %.`):'Nichts angelegt.',3500);return}
   // Ab 0.133: „Nein“ zum Vorschlag „Kartenzahlung?“ (gespeicherte Antwort, mit „Wieder einschalten“ an der Bewegung)
   const pn=e.target.closest('[data-payno]');if(pn){const m=S.wtx[pn.dataset.payno];if(m){naRec(S,'sug','Kartenzahlung',()=>m.noAsk.push('pay'));save();render()}return}
   const n=e.target.closest('[data-tgn]');if(n){S.tagSame[n.dataset.tgn]='n';save();render();return}
@@ -10840,6 +10929,16 @@ function kxEur(c,rf){if(c.cur!=='USD')return kxCent(c.eur);const r=rf(c.date,'')
 // Vorgänge aus den Tag-Daten (tag = S.tag) und den eigenen Einträgen (cx = S.cx). Unvollständige Einträge zählen nirgends.
 // val = Euro-Wert (Zugang: Einkaufswert; Abgang: Erlös inklusive Gebühr), fee = Gebühr in Euro (wird abgezogen).
 // Ab 0.46: bo = offene Zugänge und Abgänge einer Börse (S.bxOpen). Nur Abgänge zählen (offenab), Zugänge erst nach der Antwort.
+// Ab 0.214 (Florians Antwort 1 zur Freigabe 0.214, Variante c): die eine Wurzel, welcher Teil einer Rückerstattung ihre Zahlung zurücknimmt. Es zählt nur eine
+// vollständige Rückerstattung zu einer vollständigen Zahlung im selben Jahr, nicht vor ihr (wie seit 0.44). Je Zahlung nach Datum und Uhrzeit: st = Teil bis zum
+// Rest der Zahlung (Storno), ex = Teil darüber (Zugang zum Marktwert). Rückgabe {rq: {Nummer der Zahlung: Summe st}, t: {Nummer der Rückerstattung: {j, st, ex}}};
+// ohne passende Zahlung fehlt t (ganz Zugang zum Marktwert).
+function kxRueck(cx){const rq={},t={},L=[];
+  cx.forEach((c,i)=>{if(c.kind!=='rueckerst'||cxMissing(c).length)return;const j=cx.findIndex(x=>x.id===c.of),p=cx[j];
+    if(p&&p.kind==='bezahlung'&&!cxMissing(p).length&&p.date&&c.date.slice(0,4)===p.date.slice(0,4)&&c.date>=p.date)L.push({i,j,k:c.date+' '+(c.time||'')})});
+  L.sort((a,b)=>a.k<b.k?-1:a.k>b.k?1:a.i-b.i);
+  for(const x of L){const q=cx[x.i].qty,rest=Math.max(0,cx[x.j].qty-(rq[x.j]||0)),st=q<=rest+1e-9?q:rest;t[x.i]={j:x.j,st,ex:st===q?0:+(q-st).toFixed(8)};if(st>0)rq[x.j]=(rq[x.j]||0)+st}
+  return {rq,t}}
 function kxEvents(tag,cx,rf,bo){
   const ev=[];
   for(const [id,o] of Object.entries(bo||{}))if(o.dir==='aus'&&o.qty>0&&o.date)ev.push(Object.assign({k:'offenab',d:o.date,tm:o.time||'',w:o.w,coin:o.coin,q:o.qty,bo:id,label:o.dx?`Ausstehend bei ${o.nm||'DFX.swiss'}`:`Auszahlung von ${o.w}, Ziel offen`},o.dx?{dx:1,st:id,nm:o.nm||'DFX.swiss'}:{}));
@@ -10868,8 +10967,8 @@ function kxEvents(tag,cx,rf,bo){
     if(wq==='g'&&t.kind==='aus')ev.push(Object.assign({},b,{k:'weg',src:'tag',aux:1,label:`Geschenk an ${t.pn||'jemanden'} (Auszahlung von Tag ${t.id})`,mv:r?eurCent(q,r):NaN}));
   }
   // Ab 0.44: Rückerstattungen je Zahlung (nur vollständige, im selben Jahr, nicht vor der Zahlung): RQ[Nummer der Zahlung] = erstattete Menge
-  const RQ={},payOf=c=>{const j=cx.findIndex(x=>x.id===c.of),p=cx[j];return p&&p.kind==='bezahlung'&&!cxMissing(p).length&&p.date&&c.date.slice(0,4)===p.date.slice(0,4)&&c.date>=p.date?j:-1};
-  cx.forEach(c=>{if(c.kind==='rueckerst'&&!cxMissing(c).length){const j=payOf(c);if(j>=0)RQ[j]=(RQ[j]||0)+c.qty}});
+  // Ab 0.214 (Florians Antwort 1 zur Freigabe 0.214, Variante c): aus der Wurzel kxRueck; RQ zählt nur den Teil bis zur Menge der Zahlung
+  const RT=kxRueck(cx),RQ=RT.rq;
   cx.forEach((c,i)=>{
     // Ab 0.131: Rückbuchung von Hand in dieselbe Wallet (Übertrag der Wallet auf sich selbst, bis 0.130 ohne Wirkung) zählt in zwei Schritten
     if(!KX_ART[c.kind]||(cxMissing(c).length&&!(c.kind==='uebertrag'&&c.dxb&&dxB[c.id]&&c.to===c.wallet&&c.date&&c.qty>0)))return;
@@ -10889,8 +10988,11 @@ function kxEvents(tag,cx,rf,bo){
     else if(k==='verkauf'||k==='bezahlung'){const f=fe(),X=k==='verkauf'?dxS[c.id]:null;if(X)ev.push(dxOut(X,c.wallet,c.coin,c.qty,{t:'sold',d:c.date},{cxi:i}));
       ev.push(Object.assign(b,{label:KIND[k]+nt,val:kxEur(c,rf)+f,fee:f},k==='verkauf'&&c.kest?{kest:true,kestEur:centRund(+c.kestEur||0)}:{},RQ[i]?{rq:Math.min(RQ[i],c.qty)}:{},X?{from:'dx:'+X.k,outD:X.date,nm:X.nm}:{}))}
     // Ab 0.44: Rückerstattung (of = Nummer der Zahlung im Durchlauf); im Folgejahr oder ohne gültige Zahlung ein Zugang zum Marktwert
-    else if(k==='rueckerst'){const j=payOf(c);if(j>=0)ev.push(Object.assign(b,{label:'Rückerstattung zur Zahlung vom '+cx[j].date.split('-').reverse().join('.')+nt,of:j,val:mv()}));
-      else ev.push(Object.assign(b,{k:'rueckerstx',label:'Rückerstattung (Zugang zum Marktwert)'+nt,val:mv()}))}
+    // Ab 0.214 (Florians Antwort 1 zur Freigabe 0.214, Variante c): der Teil bis zum Rest der Zahlung (st) zählt als Rückerstattung, der Teil darüber (ex)
+    // als Zugang zum Marktwert wie eine Erstattung im nächsten Jahr; bis 0.213 bekam der ganze Betrag die Teile der Zahlung (hochgerechnet)
+    else if(k==='rueckerst'){const T=RT.t[i];
+      if(T&&T.st>0)ev.push(Object.assign({},b,{q:T.st,label:'Rückerstattung zur Zahlung vom '+cx[T.j].date.split('-').reverse().join('.')+nt,of:T.j,val:T.ex>0?kxMarkt(T.st,c.date,rf):mv()}));
+      if(!T||T.ex>0)ev.push(Object.assign({},b,{k:'rueckerstx',q:T?T.ex:c.qty,label:'Rückerstattung (Zugang zum Marktwert)'+nt,val:T?kxMarkt(T.ex,c.date,rf):mv()}))}
     else if(k==='gebuehr')ev.push(Object.assign(b,{label:'Gebühr in Coins'+nt,val:mv()},dxF[c.id]?{from:dxF[c.id],fromEnd:1,nm:dxNm[dxF[c.id]],outD:dxAt[dxF[c.id]]}:{}));
     // Ab 0.117: „Nicht zurückerhalten“ (dxNo, DFX.swiss) rechnet wie „Verloren oder gestohlen“
     else if(k==='weg'||k==='verloren')ev.push(Object.assign(b,{label:(c.dxNo?'Nicht zurückerhalten':KIND[k])+nt,mv:mv()}));
@@ -11746,7 +11848,12 @@ function vgCxEuro(c){const money=v=>c.cur==='USD'?usd(v):fE.format(v),feeM=v=>kx
 function giveTeile(f,c,DEw){const g=f.give;if(!g)return '';
   if(!DEw)return `${fmtNum(g.q)} ${c.coin} mit Ø-Preis ${fmtDec(g.avg,4)} € je Coin, Einkaufswert ${fE.format(g.q*g.avg)}.`;
   return `${g.map(x=>`${fmtNum(x.q)} ${c.coin} gekauft am ${fD(x.kd)}, Einkaufswert ${fE.format(x.ak)}`).join('; ')}.`}
-function giveText(f,c,DEw){const t=giveTeile(f,c,DEw);return t?`Zum Weitergeben an die beschenkte Person: ${t}`:''}
+// Ab 0.214 (Florians Auftrag 0.214, B3): der eine Satz zu „Zum Weitergeben“ für das Formular „Geschenk gemacht“ (cxWgZeig) und den aufgeklappten Vorgang
+// (giveText): ohne Bestand an diesem Tag nur „Für die {Coin} fehlt im Tool der Einkauf, siehe „Noch offen“.“ (bis 0.213 im Vorgang 0,00 mit Ø-Preis 0,0000 €),
+// fehlt nur für einen Teil der Einkauf, nach den Teilen der Satz dazu
+function giveSatz(f,c,DEw){const co=c.coin;if(f.miss&&!(f.bef&&f.bef.q>1e-9))return `Für die ${co} fehlt im Tool der Einkauf, siehe „Noch offen“.`;
+  return (giveTeile(f,c,DEw)||'–')+(f.miss?` Für einen Teil der ${co} fehlt im Tool der Einkauf, siehe „Noch offen“.`:'')}
+function giveText(f,c,DEw){return f.give?`Zum Weitergeben an die beschenkte Person: ${giveSatz(f,c,DEw)}`:''}
 function vgCxH(id,DEw,F){const c=cxById(id);if(!c)return '';const f=(F['c:'+id]||[]).find(f=>f.move!=='in'),ms=cxMissing(c),cf=cxCalcFee(c);
   // Ab 0.47 (1.2): Einträge aus der Börsen-Datei (bv) heißen überall so
   // Ab 0.48 (3.2): Herkunft mit Namen wie in der Liste
@@ -12020,7 +12127,8 @@ function openTg(id){const t=S.tag[id];if(!t)return;if(t.hand){openCxTag(id);retu
   // Ab 0.202 (Florians Auftrag 0.202, Teil 2.4, Antwort 6 zur Freigabe): die Methode als blauer Textknopf, nur wenn sie in der Liste
   // „Per Bank oder mit Krypto?“ steht (S.tagMeth); ein Klick öffnet die Liste bei dieser Methode (tmGo)
   const tmL=t.meth&&S.tagMeth[t.meth]?` · Methode <button type="button" class="zlink" data-tmgo="${esc(t.meth)}" aria-label="„${esc(t.meth)}“: ${TM_ART.bank} oder ${TM_ART.crypto}">${esc(t.meth)}</button>`:'';
-  $('tg-info').innerHTML=`Tag-ID ${esc(t.id)} · ${tagDT(t,a)} · ${gl('tagbetrag','Betrag')} ${usd(t.usd)}${tmL}${t.status!=='ok'?' · <span class="small">nicht durchgeführt</span>':''}`;
+  // Ab 0.214 (Vorlage TagZeile.dc.html): „Betrag laut Tag“ wie im Formular „Neuer Eintrag“ (bis 0.213 „Betrag“; derselbe Begriff)
+  $('tg-info').innerHTML=`Tag-ID ${esc(t.id)} · ${tagDT(t,a)} · ${gl('tagbetrag','Betrag laut Tag')} ${usd(t.usd)}${tmL}${t.status!=='ok'?' · <span class="small">nicht durchgeführt</span>':''}`;
   // Ab 0.200 (Florians Auftrag 0.200, Teil C): auch „Anderer Coin“, außer die Zeile ist mit einer Bewegung aus einer Wallet-Datei verknüpft (die Datei
   // zeigt USDC oder USDT)
   $('tg-coin').innerHTML='<option>USDC</option><option>USDT</option>'+(m?'':`<option value="${TAG_OC}">Anderer Coin</option>`);
@@ -12030,10 +12138,11 @@ function openTg(id){const t=S.tag[id];if(!t)return;if(t.hand){openCxTag(id);retu
   // Ab 0.51: mit mehr als 2 Nachkommastellen genau (sonst übernahm „Speichern“ die gerundete Menge als von Hand geändert)
   {const qv=t.fiat?(t.qPre>0?t.qPre:t.usd):t.qty;$('tg-qty').value=numFeld(qv)}
   // Ab 0.55 (1, 2): Woher/Wohin samt „Euro laut Kontoauszug“ und Baustein „Geschenk“ (tagWFields, wie an der Tag-Zeile in „Noch offen“)
-  $('tg-wf').innerHTML=tagWFields(t,'tg',t.kind,tagWCur(t));tagWFill($('tg-wf'),t);
+  $('tg-wf').innerHTML=tagWFields(t,'tg',t.kind,tagWCur(t),'',1);tagWFill($('tg-wf'),t);
   $('tg-own').checked=!!t.own;$('tg-own-l').style.display=t.kind==='ein'?'':'none';tgUI();
   // Ab 0.45 (4.10): was Löschen bei einer Tag-Zeile bewirkt
-  if($('tg-delhint'))$('tg-delhint').textContent='Kommt aus den Tag-Daten. Entfernen geht, aber fügst du die Tag-Daten später wieder ein, ist die Zeile wieder da. War eine Einzahlung nicht dein Geld, nimm lieber das Häkchen bei „Mein Geld“ weg.';
+  // Ab 0.214 (Florians Auftrag 0.214, A3): nur „Diese Zeile kommt aus den Tag-Daten.“, der Rest im Begriff „Tag-Daten“ (bis 0.213 der ganze Absatz)
+  if($('tg-delhint'))$('tg-delhint').innerHTML=`Diese Zeile kommt aus den ${glH(gl('tagdatenz','Tag-Daten'),'Entfernen geht, aber fügst du die Tag-Daten später wieder ein, ist die Zeile wieder da.'+(t.kind==='ein'?' War eine Einzahlung nicht dein Geld, nimm lieber das Häkchen bei „Mein Geld“ weg.':''))}.`;
   $('tg-na').innerHTML=tagNaH(t);
   msg('tgmsg','','');openModal('tg-modal')}
 // Ab 0.48 (1.4): Felder zum Geschenk nur bei einer Einzahlung „Geschenk von jemandem“; „unbekannt“ sperrt das Feld daneben.
@@ -12042,9 +12151,14 @@ function openTg(id){const t=S.tag[id];if(!t)return;if(t.hand){openCxTag(id);retu
 // Ab 0.55 (1, 2): Woher/Wohin und die abhängigen Felder zeigt tagWUI (Baustein), hier nur Coin, Menge und der Satz darunter
 // Ab 0.200 (Teil C): „Anderer Coin“ (oc) blendet Menge und Woher/Wohin aus, wie Bank keine Krypto-Rechnung und keine Wallet
 function tgUI(){const t=S.tag[TG_ID],R=$('tg-wf'),v=R.querySelector('[data-tw="w"]').value,b=v==='~b',m=t&&t.wk&&S.wtx[t.wk],oc=!b&&$('tg-coin').value===TAG_OC;tagWUI(R);
-  $('tg-coin-l').style.display=b?'none':'';$('tg-qty-l').style.display=b||oc?'none':'';R.style.display=oc?'none':'';if(!t)return;
-  $('tg-link').innerHTML=oc?'Anderer Coin: keine Krypto-Rechnung, keine Wallet. Zählt für „Dein echtes Geld“.':b?`${tmArtG('bank')}: keine Krypto-Steuer, keine Wallet. Zählt für „Dein echtes Geld“. ${(e=>e?`Ohne Angabe rechnet das Tool mit dem EZB-Kurs: ${fE.format(e)} (geschätzt).`:'Ohne Angabe rechnet das Tool mit dem EZB-Kurs, sobald er da ist.')(tagBankEur(t,true))}`:
-    m?`Verknüpft mit der Bewegung aus der Wallet-Datei vom ${dm(m.date)} ${m.time.slice(0,5)}. Menge und Coin kommen von dort, außer du änderst sie hier. Die Wallet kommt aus dem Adressbuch.`:''}
+  // Ab 0.214 (Florians Auftrag 0.214, A3): Menge [Menge | Coin] in einer Zeile; bei Bank ohne diese Zeile, bei „Anderer Coin“ nur der Coin (Zeile „Coin“)
+  $('tg-qty-l').style.display=b?'none':'';$('tg-qty').hidden=oc;$('tg-qty-t').textContent=oc?'Coin':'Menge';$('tg-qty-t').htmlFor=oc?'tg-coin':'tg-qty';R.style.display=oc?'none':'';if(!t)return;
+  // „✓ Verknüpft mit einer Bewegung …“ mit dem Begriff „Verknüpft“ und „In der Liste zeigen ›“ (die Absätze bis 0.213 stehen im Begriff)
+  const be=R.querySelector('[data-tw="eur"]'),es=$('tg-eurs');if(es)es.textContent=b?(e=>e?`ohne Angabe ${fE.format(e)} (EZB-Kurs, geschätzt)`:'ohne Angabe zum EZB-Kurs')(tagBankEur(t,true)):'';
+  $('tg-link').innerHTML=oc?'Anderer Coin: keine Krypto-Rechnung, keine Wallet. Zählt für „Dein echtes Geld“.':b?`${tmArtG('bank')}: keine Krypto-Steuer, keine Wallet. Zählt für „Dein echtes Geld“.`:
+    m&&tagWAddr(t)?`<span class="tgok" aria-hidden="true">✓</span> <span>${glH(gl('verkn','Verknüpft'),'Menge und Coin kommen aus der Bewegung, außer du änderst sie hier. Die Wallet kommt aus dem Adressbuch.\n<b>Stimmt die Verknüpfung nicht?</b> Öffne die Bewegung und wähle „Verknüpfung lösen“. Dann sind alle Wahlen wieder da.')} mit einer Bewegung aus der Wallet-Datei vom ${dm(m.date)} ${m.time.slice(0,5)}</span> <button type="button" class="zlink tglkb" data-tgmv="${esc(t.wk)}">In der Liste zeigen&nbsp;›</button>`:''}
+// Menge mit Coin für den Titel des Geschenk-Blocks im Fenster der Tag-Zeile
+function tgMengeT(){const q=parseDe($('tg-qty').value),c=$('tg-coin').value;return q>0?`${fmtNum(q)}&nbsp;${esc(c)}`:''}
 $('tg-form').addEventListener('change',e=>{if(e.target.matches('[data-tw="w"],#tg-kind,#tg-coin'))tgUI()});
 // Ab 0.56 (1): „In der Liste zeigen“ unter Woher/Wohin einer verknüpften Zeile: Fenster zu, Bewegung aufgeklappt in „Alle Vorgänge“
 $('tg-modal').addEventListener('click',e=>{const j=e.target.closest('[data-tgmv]');if(!j)return;const k=j.dataset.tgmv;closeModal();wJump(k)});
@@ -12063,7 +12177,7 @@ function tgSave(go,z0){const t=S.tag[TG_ID];if(!t)return;const R=$('tg-wf'),k=$(
   if(!b&&$('tg-coin').value===TAG_OC){delete t.nw;const man=t.man=t.man||{};if(k!==t.kind)man.k=1;t.kind=k;if(t.coin!==TAG_OC){t.coin=TAG_OC;man.c=1}
     t.wallet='';delete t.wq;delete t.wok;delete t.gEur;delete t.gd;delete t.gEurU;delete t.gdU;if(man.w)delete man.w;
     if(t.kind==='ein')t.own=$('tg-own').checked;t.chk=1;wSync();save();closeModal();render();toast('Gespeichert.');return}
-  if(!askDots(b?[[R.querySelector('[data-tw="eur"]'),'Euro laut Kontoauszug']]:[[$('tg-qty'),'Menge'],[giftEl(giftOf(R),'eur'),GIFT_T.eur]],$('tgmsg'),()=>tgSave(go)))return;
+  if(!askDots(b?[[R.querySelector('[data-tw="eur"]'),'Euro laut Kontoauszug']]:[[$('tg-qty'),'Menge'],[giftEl(giftOf(R),'eur'),giftNm(giftEl(giftOf(R),'pn').value).eur]],$('tgmsg'),()=>tgSave(go)))return;
   // Ab 0.51 (2): Der Satz darunter (tgmsg) bleibt, das Feld wird zusätzlich markiert; bei „+ Neue Wallet …“ ohne OK das Namensfeld
   const V=tagWCheck(t,R,k,'tgmsg');if(!V)return;
   // Ab 0.120: Kaufpreis 0 € beim Geschenk fragt vorher nach (z0 = schon bestätigt, gilt auch für die Rückfragen danach)
@@ -12095,7 +12209,7 @@ $('btn-tgdel').onclick=()=>{const id=TG_ID;if(!S.tag[id]||!askOk('tgdel:'+id,tag
 // Ab 0.55 (1, 2): Woher/Wohin neu für die andere Art, Wahl, „Euro laut Kontoauszug“ und Angaben zum Geschenk bleiben (auch der gemerkte Stand v0)
 $('tg-kind').addEventListener('change',()=>{const k=$('tg-kind').value,R=$('tg-wf'),t=S.tag[TG_ID];if(!t)return;$('tg-own-l').style.display=k==='ein'?'':'none';
   const v=R.querySelector('[data-tw="w"]').value,e=R.querySelector('[data-tw="eur"]').value,G0=giftOf(R),gv=giftRead(G0),v0=G0.dataset.v0;
-  R.innerHTML=tagWFields(t,'tg',k,v);R.querySelector('[data-tw="eur"]').value=e;const G=giftOf(R);giftFill(G,gv);G.dataset.v0=v0;tgUI()});
+  R.innerHTML=tagWFields(t,'tg',k,v,'',1);R.querySelector('[data-tw="eur"]').value=e;const G=giftOf(R);giftFill(G,gv);G.dataset.v0=v0;tgUI()});
 // Ab 0.43: „+ Neue Wallet …“ in jeder Wallet-Auswahl (select[data-wnew]): Daneben erscheint ein Feld für den Namen, OK legt die Wallet an und wählt
 // sie aus.
 // Ab 0.51 (2): ohne Namen kein Toast mehr, das Feld wird markiert (needMark)
@@ -12310,7 +12424,8 @@ function sugH(s,inCard){const I=esc(s.id),x=sugInfo(s);if(!x)return '';
   const ex=i=>{const d=s.ty==='pair'?dupAfter(S2=>wSugDo(S2,s,i)):'',n=naT(i);return (d?`. <span class="sgna">${d}</span>`:'')+(n?`<span class="small sgna">${n}</span>`:'')};
   const btns=multi?sugChH(x.ch,i=>ja('Übernehmen',i,1),no('Keiner davon'),x.chOrd,ex):(naT(0)?`<p class="small sgna">${naT(0)}</p>`:'')+(x.btns?x.btns(ja,no):`<div class="row">${ja('Übernehmen',0,1)}${no()}</div>`);
   const what=x.k?`<div class="small"><button type="button" class="zlink" data-wjm="${esc(x.k)}">in der Liste zeigen</button></div>`:x.tid?`<div class="small"><button type="button" class="zlink" data-wjt="${esc(x.tid)}">in der Liste zeigen</button></div>`:'';
-  return sugBox({I,frage:x.frage,fq:!inCard,multi,name:x.name,kurz:x.kurz,warum:x.warum,wenn:x.wenn,pre:x.pre,btns,more:what,cls:x.cls})}
+  // Ab 0.214 (Florians Korrektur K3 zur Freigabe 0.214): in der Karte von „Noch offen“ nur der Knopf „In der Liste zeigen“ der Karte, kein zweiter Link hier
+  return sugBox({I,frage:x.frage,fq:!inCard,multi,name:x.name,kurz:x.kurz,warum:x.warum,wenn:x.wenn,pre:x.pre,btns,more:inCard?'':what,cls:x.cls})}
 // Ab 0.50 (3.3): ein Vorschlag als Text für das Fenster „Alle Vorschläge ansehen und übernehmen“: Datum, großer Satz, Vorschlag in Worten, kurz „Warum“.
 // Ab 0.50 Nachtrag 1 (4.4): gekürzte Adressen (Knopf .adb) bleiben als Text stehen, nur ⧉ fällt weg
 const plainH=h=>{const d=document.createElement('div');d.innerHTML=h;for(const x of d.querySelectorAll('.cpb'))x.remove();for(const x of d.querySelectorAll('button'))x.replaceWith(document.createTextNode(x.textContent));return d.textContent.replace(/\s+/g,' ').trim()};
@@ -12398,17 +12513,34 @@ function rhZeig(s,r,was){if(!s)return;s.className='rhs';s.removeAttribute('title
 function unkPair(cb,f,src){if(src&&src!==cb){if(cb.checked&&String(f.value).trim()){cb.checked=false;return true}return false}if(cb.checked)f.value='';return false}
 for(const ev of ['input','change'])document.addEventListener(ev,e=>{const t=e.target;if(!t||!t.dataset||!t.dataset.unk)return;const o=document.getElementById(t.dataset.unk);if(!o)return;
   const cb=t.type==='checkbox'?t:o,f=t===cb?o:t;if(unkPair(cb,f,t))cb.dispatchEvent(new Event('change',{bubbles:true}));needClear(f)},true);
-const GIFT_T={ein:'Von wem?',aus:'An wen?',eur:'Was hat die schenkende Person bezahlt? (€)',gd:'Wann hat sie gekauft?',unk:'Weiß ich nicht'};
-function giftH(p,dir){const g=(k,t)=>`<span class="gl" data-gl="${k}" tabindex="0" role="button" aria-expanded="false" aria-controls="glpop">${t}</span>`,aus=dir==='aus';
-  return `<div class="gbs" data-gdir="${aus?'aus':'ein'}" data-gp="${p}"><div class="cxf ggeur" id="${p}-geur-l"${aus?' hidden':''}><label for="${p}-geur">${GIFT_T.eur}</label><br><input type="text" class="n" id="${p}-geur" data-g="eur" data-unk="${p}-unkp" placeholder="Betrag"><label class="cxu"><input type="checkbox" id="${p}-unkp" data-g="unkp" data-unk="${p}-geur"> ${g('geschgp',GIFT_T.unk)}</label></div>`+
-    `<div class="cxf gggd" id="${p}-gd-l"${aus?' hidden':''}><label for="${p}-gd">${GIFT_T.gd}</label><br><input type="date" id="${p}-gd" data-g="gd" data-unk="${p}-unkd"><label class="cxu"><input type="checkbox" id="${p}-unkd" data-g="unkd" data-unk="${p}-gd"> ${g('geschgd',GIFT_T.unk)}</label></div>`+
-    `<div class="cxf ggpn" id="${p}-pn-l"><label for="${p}-pn" id="${p}-pn-t">${aus?GIFT_T.aus:GIFT_T.ein}</label><br><input type="text" id="${p}-pn" data-g="pn" list="pn-list" autocomplete="off"></div></div>`}
+const GIFT_T={ein:'Von wem?',aus:'An wen?',eur:'Was die schenkende Person dafür bezahlt hat',gd:'Wann die schenkende Person sie gekauft hat',unk:'Weiß ich nicht'};
+// Ab 0.214 (Florians Auftrag 0.214, A3, „Baustein „Geschenk“ an der Tag-Zeile“): die Namen der Felder wie im Formular „Neuer Eintrag“ ab 0.213 (Florians
+// Korrektur K3), eine Wurzel für das Formular (cxKaText), das Fenster der Tag-Zeile, „Noch offen“ und die Vorschau der Tag-Daten. pn = Name aus „Von wem?“
+// (leer: „die schenkende Person“). h = als HTML (Name maskiert), sonst Text für Meldungen.
+function giftNm(pn,h){const n=String(pn||'').trim(),P=n?(h?esc(n):n):'die schenkende Person';
+  return {eur:`Was ${P} dafür bezahlt hat`,gd:`Wann ${P} sie gekauft hat`,von:n?(h?esc(n):n):'der schenkenden Person',dgE:'dann gilt: der Wert am Geschenk-Tag',dgD:'dann gilt: der Geschenk-Tag'}}
+// Ab 0.214: „Von wem?“ bzw. „An wen?“ zuerst, darunter im grauen Block „Einkaufswert der Coins (übernommen von …)“ mit den beiden Zeilen, je mit „Weiß ich nicht“
+// und „dann gilt: …“ (bis 0.213: „Was hat die schenkende Person bezahlt? (€)“, „Wann hat sie gekauft?“, der Name zuletzt). Die Kennungen bleiben.
+function giftH(p,dir){const g=(k,t)=>`<span class="gl" data-gl="${k}" tabindex="0" role="button" aria-expanded="false" aria-controls="glpop">${t}</span>`,aus=dir==='aus',N=giftNm('',1);
+  return `<div class="gbs" data-gdir="${aus?'aus':'ein'}" data-gp="${p}"><div class="swr ggpn" id="${p}-pn-l"><label class="swl" for="${p}-pn" id="${p}-pn-t">${aus?GIFT_T.aus:GIFT_T.ein}</label><span class="swf"><input type="text" id="${p}-pn" data-g="pn" list="pn-list" autocomplete="off" placeholder="optional"></span></div>`+
+    `<div class="fnwb ggb"${aus?' hidden':''}><div class="fnwr fnwt"><span class="swl" id="${p}-gt">Einkaufswert der Coins <span class="small">(übernommen von ${N.von})</span></span></div>`+
+    `<div class="fnwr ggeur" id="${p}-geur-l"><label class="swl" for="${p}-geur" id="${p}-geur-t">${N.eur}</label><span class="fnf"><span class="bw"><input type="text" class="n" id="${p}-geur" data-g="eur" data-unk="${p}-unkp" placeholder="Betrag"><span class="bwc" aria-hidden="true">EUR</span></span>`+
+      `<span class="fnunk"><label class="cxu"><input type="checkbox" id="${p}-unkp" data-g="unkp" data-unk="${p}-geur"> ${g('geschgp',GIFT_T.unk)}</label><span class="fndg">${N.dgE}</span></span></span></div>`+
+    `<div class="fnwr gggd" id="${p}-gd-l"><label class="swl" for="${p}-gd" id="${p}-gd-t">${N.gd}</label><span class="fnf"><input type="date" id="${p}-gd" data-g="gd" data-unk="${p}-unkd">`+
+      `<span class="fnunk"><label class="cxu"><input type="checkbox" id="${p}-unkd" data-g="unkd" data-unk="${p}-gd"> ${g('geschgd',GIFT_T.unk)}</label><span class="fndg">${N.dgD}</span></span></span></div></div></div>`}
+// Namen nach dem Namen aus „Von wem?“ (bei jeder Eingabe, außer im Formular „Neuer Eintrag“, das cxKaText hat); qs = Menge mit Coin für den Titel, wenn bekannt
+function giftNmSetz(G,qs){if(!G||G.dataset.gp==='cx')return;const p=G.dataset.gp,N=giftNm(giftEl(G,'pn').value,1),set=(id,h)=>{const e=document.getElementById(p+'-'+id);if(e)e.innerHTML=h};
+  set('geur-t',N.eur);set('gd-t',N.gd);set('gt',`Einkaufswert der ${qs||'Coins'} <span class="small">(übernommen von ${N.von})</span>`)}
+document.addEventListener('input',e=>{const t=e.target;if(!t||!t.matches)return;
+  if(t.matches('.gbs [data-g="pn"]')){const q=t.closest('[data-tq]');giftNmSetz(t.closest('.gbs'),t.closest('#tg-modal')?tgMengeT():q?tagGiftQs(q,S.tag[q.dataset.tq]):'')}
+  // Fenster der Tag-Zeile: Menge oder Coin geändert, der Titel des Geschenk-Blocks folgt
+  else if(t.matches('#tg-qty,#tg-coin')){const G=giftOf($('tg-wf'));if(G)giftNmSetz(G,tgMengeT())}});
 const giftOf=r=>!r?null:r.matches&&r.matches('.gbs')?r:r.querySelector('.gbs');
 // Ab 0.213: im Formular „Neuer Eintrag“ hängen die Felder in Karte und Block (cxKaSetz), dann über ihre Kennung (Vorsilbe data-gp)
 const GIFT_ID={eur:'geur',unkp:'unkp',gd:'gd',unkd:'unkd',pn:'pn'};
 const giftEl=(G,k)=>G.querySelector(`[data-g="${k}"]`)||(G.dataset&&G.dataset.gp?document.getElementById(G.dataset.gp+'-'+GIFT_ID[k]):null);
 // Richtung umstellen (Geschenk erhalten bzw. gemacht)
-function giftDir(G,dir){const aus=dir==='aus';G.dataset.gdir=aus?'aus':'ein';G.querySelector('.ggeur').hidden=aus;G.querySelector('.gggd').hidden=aus;G.querySelector('.ggpn label').textContent=aus?GIFT_T.aus:GIFT_T.ein;giftUI(G)}
+function giftDir(G,dir){const aus=dir==='aus';G.dataset.gdir=aus?'aus':'ein';G.querySelector('.ggb').hidden=aus;G.querySelector('.ggpn label').textContent=aus?GIFT_T.aus:GIFT_T.ein;giftUI(G)}
 function giftUI(G){unkPair(giftEl(G,'unkp'),giftEl(G,'eur'));unkPair(giftEl(G,'unkd'),giftEl(G,'gd'))}
 const giftRead=G=>({pn:giftEl(G,'pn').value.trim(),eur:giftEl(G,'eur').value.trim(),unkp:giftEl(G,'unkp').checked,gd:giftEl(G,'gd').value,unkd:giftEl(G,'unkd').checked});
 // Füllen; v0 merkt den Stand, damit Speichern ohne Änderung nichts schreibt (giftChanged ohne den Namen)
@@ -12418,8 +12550,10 @@ const giftChanged=G=>JSON.stringify(Object.assign(giftRead(G),{pn:''}))!==G.data
 // Prüfen wie im Formular „Neuer Eintrag“: Wert (Zahl ab 0) oder „Weiß ich nicht“, Kaufdatum oder „Weiß ich nicht“, Kaufdatum nicht nach dem
 // Geschenk (day). fix = Geschenktag steht fest (Tag-Zeile). Rückgabe {miss: [[Feld, Name]], bad: {msg, el} | null, eur, gd}
 function giftCheck(G,day,fix){const v=giftRead(G),R={miss:[],bad:null,eur:null,gd:''};if(G.dataset.gdir==='aus')return R;
-  if(!v.unkp){const a=v.eur?betragLies(giftEl(G,'eur')):NaN;if(!(a>=0))R.miss.push([giftEl(G,'eur'),GIFT_T.eur]);else R.eur=a}
-  if(!v.unkd){if(!v.gd)R.miss.push([giftEl(G,'gd'),GIFT_T.gd]);else if(day&&v.gd>day)R.bad={msg:'Das Kaufdatum der schenkenden Person liegt nach dem Geschenk. '+(fix?'Prüfe das Kaufdatum.':'Prüfe die beiden Daten.'),el:giftEl(G,'gd')};else R.gd=v.gd}
+  // Ab 0.214: Meldungen mit den Namen der Felder (giftNm, wie im Formular)
+  const N=giftNm(v.pn);
+  if(!v.unkp){const a=v.eur?betragLies(giftEl(G,'eur')):NaN;if(!(a>=0))R.miss.push([giftEl(G,'eur'),N.eur]);else R.eur=a}
+  if(!v.unkd){if(!v.gd)R.miss.push([giftEl(G,'gd'),N.gd]);else if(day&&v.gd>day)R.bad={msg:'Das Kaufdatum der schenkenden Person liegt nach dem Geschenk. '+(fix?'Prüfe das Kaufdatum.':'Prüfe die beiden Daten.'),el:giftEl(G,'gd')};else R.gd=v.gd}
   return R}
 // Satz zu fehlenden Feldern (wie im Formular „Neuer Eintrag“); endet ein Name mit „?“, folgt kein Punkt
 const GIFT_MISS=L=>('Es fehlt: '+L.join(', ')+'. Trage es ein oder setze „Weiß ich nicht“.').replace('?. ','? ');
@@ -12435,12 +12569,18 @@ function giftPutTag(t,G,C){if(!giftChanged(G))return;const v=giftRead(G);
    Attribute der Auswahl (data-tqw in „Noch offen“). */
 // Ab 0.56 (1): Ist die Zeile mit einer Bewegung verknüpft, kommt ihre Wallet aus dem Adressbuch: nur Wallets, „+ Neue Wallet …“ und „Bank“, darunter
 // der Satz zum Lösen der Verknüpfung mit „In der Liste zeigen“ (öffnet die Bewegung aufgeklappt; in „Noch offen“ über data-tdshow)
-function tagWFields(t,p,kind,cur,attr){const ein=kind==='ein',lk=!!tagWAddr(t);
+// Ab 0.214 (Florians Auftrag 0.214, A3): karte = Fenster der Tag-Zeile: Zeilen der Karte (Name links, Feld rechts), „Euro laut Kontoauszug“ [Betrag | EUR];
+// die Verknüpfung steht dort in der Zeile „✓ Verknüpft …“ (tgUI), nicht hier
+function tagWFields(t,p,kind,cur,attr,karte){const ein=kind==='ein',lk=!!tagWAddr(t),q=ein?'Woher kamen die Coins?':'Wohin gingen die Coins?';
+  if(karte)return `<div class="tagwf tagwk" data-twk="${ein?'ein':'aus'}"><div class="swr twl"><label class="swl" for="${p}-w">${q}</label><span class="swf">${tagWSel(kind,`id="${p}-w" data-tw="w"${attr?' '+attr:''}`,cur,lk)}</span></div>`+
+    `<div class="swr twe" hidden><label class="swl" for="${p}-eur">Euro laut Kontoauszug</label><span class="swf"><span class="bw"><input type="text" class="n" id="${p}-eur" data-tw="eur" placeholder="optional"><span class="bwc" aria-hidden="true">EUR</span></span><span class="small" id="${p}-eurs"></span></span></div><div class="twg" hidden>${giftH(p,kind)}</div></div>`;
   const lkH=lk?`<p class="small twlk">Stimmt die Verknüpfung nicht? In der Bewegung „Verknüpfung lösen“, dann sind alle Wahlen wieder da. <button type="button" class="btn sm golist" ${p==='tq'?`data-tdshow="m:${esc(t.wk)}"`:`data-tgmv="${esc(t.wk)}"`}>In der Liste zeigen</button></p>`:'';
   return `<div class="tagwf" data-twk="${ein?'ein':'aus'}"><label class="twl"><span>${ein?'Woher kamen die Coins?':'Wohin gingen die Coins?'}</span><br>${tagWSel(kind,`id="${p}-w" data-tw="w"${attr?' '+attr:''}`,cur,lk)}</label>${lkH}`+
     `<label class="twe" hidden>Euro laut Kontoauszug<br><input type="text" class="n" id="${p}-eur" data-tw="eur" placeholder="optional"></label><div class="twg" hidden>${giftH(p,kind)}</div></div>`}
 function tagWUI(R){const v=R.querySelector('[data-tw="w"]').value,g=v==='~g';R.querySelector('.twe').hidden=v!=='~b';R.querySelector('.twg').hidden=!g;if(g)pnFill()}
-function tagWFill(R,t){betragFeld(R.querySelector('[data-tw="eur"]'),t.eurBank>0?t.eurBank:null);giftFillTag(giftOf(R),t);tagWUI(R)}
+// Ab 0.214: nach dem Füllen die Namen des Geschenks mit dem Namen aus „Von wem?“ und der Menge im Titel (Fenster: Feld „Menge“, „Noch offen“: die Zeile)
+function tagWFill(R,t){betragFeld(R.querySelector('[data-tw="eur"]'),t.eurBank>0?t.eurBank:null);giftFillTag(giftOf(R),t);tagWUI(R);giftNmSetz(giftOf(R),tagGiftQs(R,t))}
+const tagGiftQs=(R,t)=>R&&R.closest&&R.closest('#tg-modal')?tgMengeT():t&&!t.fiat&&t.qty?`${fmtNum(Math.abs(t.qty))}&nbsp;${esc(t.coin)}`:'';
 // Prüfen (Regel 14). mid = Meldung unter dem Formular (Fenster der Tag-Zeile), ohne mid steht der Satz am ersten Feld (Karte in „Noch offen“).
 // Rückgabe null (Feld markiert) oder {w, b, eB, G, C, gift, pn}
 function tagWCheck(t,R,kind,mid){const s=R.querySelector('[data-tw="w"]'),w=s.value,b=w==='~b',E=R.querySelector('[data-tw="eur"]');
@@ -12491,7 +12631,7 @@ function tagQParts(t,silent){const ein=t.kind==='ein',T=esc(t.id),q=`${fmtNum(Ma
   return {big:head,why,body:`<div class="tqrow" data-tq="${T}">${tagWFields(t,'tq',t.kind,tagWCur(t),'data-tqw')}<div class="tqmsg"></div><div class="row"><button type="button" class="btn primary" data-tqset="${T}">Übernehmen</button>${silent?`<button type="button" class="btn" data-tqok="${T}">So lassen</button>`:''}</div></div>`}}
 // Ab 0.55 (2): Tag-Zeile in „Noch offen“ speichern (Knopf „Übernehmen“ und Speichern beim Verlassen der Karte). Promise: true = gespeichert
 function tqSave(R){const t=S.tag[R.dataset.tq];if(!t)return Promise.resolve(true);
-  if(!askDots([[R.querySelector('[data-tw="eur"]'),'Euro laut Kontoauszug'],[giftEl(giftOf(R),'eur'),GIFT_T.eur]],R.querySelector('.tqmsg'),()=>tqSave(R)))return Promise.resolve(false);
+  if(!askDots([[R.querySelector('[data-tw="eur"]'),'Euro laut Kontoauszug'],[giftEl(giftOf(R),'eur'),giftNm(giftEl(giftOf(R),'pn').value).eur]],R.querySelector('.tqmsg'),()=>tqSave(R)))return Promise.resolve(false);
   const V=tagWCheck(t,R,t.kind,'');if(!V)return Promise.resolve(false);
   // Ab 0.120: Kaufpreis 0 € beim Geschenk fragt vorher nach (tagZeroAsk), dann die Rückfrage zum Adressbuch
   // Ab 0.56 (1): andere Wallet an einer verknüpften Zeile: zuerst die Rückfrage zum Adressbuch (tagWAssign)
@@ -12550,7 +12690,35 @@ function tdPrevDo(k,all,box){const P=tdPrevAns(S,k);if(!P)return;const m=S.wtx[k
   fin()}
 // Ab 0.49 (1.1): Frage nach der Kartengebühr. Feld „Gebühr“ in % (vorbelegt 3 bzw. die letzte Antwort derselben Wallet, cardPrev), daneben was das
 // heißt, darunter alle offenen Kartenzahlungen (Häkchen vorab gesetzt, diese markiert), „Für alle n übernehmen“ · „Nur diese“ · „Später“.
-const cardFeeTxt=(c,p)=>{if(!(p>=0&&p<=50))return '';const x=cardFeeOf(c.qty,p);return `= ${fmtNum(x.fee)} ${c.coin}, Wert der Zahlung ${usd(x.usd)}`};
+// Ab 0.214 (Florians Korrektur K4 zur Freigabe 0.214): die Kartengebühr überall in USD wie im Formular (GESTALTUNG Abschnitt 23: „Die Gebühr einer Kartenzahlung
+// steht immer in USD“), bis 0.213 hier im Coin („0,37 USDC“)
+const cardFeeTxt=(c,p)=>{if(!(p>=0&&p<=50))return '';const x=cardFeeOf(c.qty,p);return `= ${usd(x.fee)}, Wert der Zahlung ${usd(x.usd)}`};
+// Ab 0.214 (Florians Auftrag 0.214, A1, und OFFEN „Zahlung mit Karte im Formular „Neuer Eintrag““, Variante b; Vorlage Eingang/Vorschau-Formulare/Karte.dc.html):
+// Baustein „Kartenzahlung“, derselbe in „Noch offen“ (kzNoH) und im Formular „Neuer Eintrag“ (cxKaSetz). Zeilen für die Karte (k: „Abgebucht“, „Kartengebühr“)
+// und den Block (b: „Wert der Zahlung“, rechnet sich beim Tippen aus kzWert; „Ich habe einen Beleg mit dem Kaufpreis ▸“ klappt „Kaufpreis laut Beleg“ auf).
+// p = Präfix der Kennungen, ab/geb/beleg = Inhalt der Felder als HTML (leer: das Formular hängt seine eigenen Felder hinein), offen = Beleg aufgeklappt.
+function kzH(p,o){const F=o.fuer||{},z=(id,name,inh,cls)=>{const t=F[id]?'label':'span';return `<div class="${cls||'swr'}"><${t} class="swl" id="${p}-${id}l"${F[id]?` for="${F[id]}"`:''}>${name}</${t}><span class="${cls?'fnf':'swf'}" id="${p}-${id}">${inh||''}</span></div>`},of=!!o.offen;
+  return {k:z('kza',gl('fkabgk','Abgebucht'),o.ab)+z('kzg',gl('fkkgeb','Kartengebühr'),o.geb),
+    b:z('kzw',gl('fkwdz','Wert der Zahlung'),`<b class="fnwv" id="${p}-kzv">–</b>`,'fnwr')+
+      `<div class="fnwr kzbt"><span class="fnf"><button type="button" class="zlink" data-kzbt="${p}" aria-expanded="${of}" aria-controls="${p}-kzbr">Ich habe einen Beleg mit dem Kaufpreis&nbsp;<span aria-hidden="true">${of?'▾':'▸'}</span></button></span></div>`+
+      `<div class="fnwr kzbr" id="${p}-kzbr"${of?'':' hidden'}><label class="swl" id="${p}-kzbl" for="${F.kzbf||p+'-kzbe'}">${gl('fkkpbk','Kaufpreis laut Beleg')}</label><span class="fnf" id="${p}-kzbf">${o.beleg||''}</span><p class="fns small">Mit Beleg gilt der Kaufpreis als Wert der Zahlung, nicht die Rechnung mit der Kartengebühr.</p></div>`}}
+// Beleg auf- oder zuklappen (beide Orte); im Formular rechnet danach cxHelp den Wert, in „Noch offen“ kzNoZeig
+function kzBeleg(btn,auf){const p=btn.dataset.kzbt,r=document.getElementById(p+'-kzbr');if(!r)return;if(auf==null)auf=r.hidden;r.hidden=!auf;btn.setAttribute('aria-expanded',String(auf));btn.querySelector('span').textContent=auf?'▾':'▸'}
+// Text im Block „Wert der Zahlung“: mit Kaufpreis laut Beleg dieser („43,00 € laut Beleg“), sonst abgebucht minus Kartengebühr (kzWert)
+function kzWertT(q,fee,beleg,cur){if(beleg>0)return `${cur==='USD'?usd(beleg):fE.format(beleg)} <span class="small">laut Beleg</span>`;if(!(q>0))return '–';
+  const x=kzWert(q,fee);return x.bad?'<span class="kzbad">Die Kartengebühr ist nicht kleiner als „Abgebucht“.</span>':usd(x.usd)}
+// „Noch offen“, Punkt „Kartenzahlung ohne Eintrag“ bzw. Vorschlag „Kartenzahlung?“: Karte und Block mit dem Prozentfeld (vorbelegt 3 %) und „Übernehmen“
+function kzNoH(m,gelb){const K=esc(m.k),w=m.wFrom,p='kz'+String(m.k).replace(/[^a-z0-9]/gi,'').slice(-12),X=kzH(p,{
+    ab:`<span class="nw"><b>${fmtNum(m.qty)}</b> ${esc(wCoinT(m))}</span>`,
+    geb:`<span class="nw">${pctIn(`data-paypct="${esc(w)}" data-kzp="${p}"`,3,'Kartengebühr in Prozent')} %</span> <span class="small" id="${p}-kzf"></span>`,
+    beleg:bwH({id:p+'-kzbe',cur:'sel',cid:p+'-kzbc',ph:'Betrag',aria:'Kaufpreis laut Beleg',attr:`data-kzbe="${p}"`})});
+  return `<div class="kzbs" data-kz="${p}" data-kzq="${m.qty}" data-kzc="${esc(wCoinT(m))}"><p class="kzt"><b>${gelb?'Kartenzahlung?':'Als Zahlung anlegen'}</b></p><div class="swc">${X.k}</div><div class="fnwb">${X.b}</div>`+
+    (gelb?'<p class="small">Wenn du übernimmst: Das Tool merkt sich die Adresse für Kartenzahlungen.</p>':'')+
+    `<div class="row"><button type="button" class="btn primary" data-payone1="${K}">Übernehmen</button>${gelb?`<button type="button" class="btn" data-payno="${K}">Nein</button>`:''}</div><div class="wpaymsg"></div></div>`}
+// Anzeige in „Noch offen“ nach jeder Eingabe: Gebühr zum Prozentsatz („= 0,37 USDC“, wie cardFeeTxt) und der Wert der Zahlung
+function kzNoZeig(box){const p=box.dataset.kz,q=+box.dataset.kzq,c=box.dataset.kzc,P=box.querySelector('[data-kzp]'),pv=P?String(P.value).trim():'',pc=pv===''?3:parseDe(pv.replace('.',',')),ok=pc>=0&&pc<=50;
+  const f=ok?cardFeeOf(q,pc).fee:NaN,E=box.querySelector('[data-kzbe]'),open=!box.querySelector('.kzbr').hidden,b=open&&E&&E.value.trim()?betragLies(E):NaN,C=box.querySelector('.kzbr select');
+  const t=document.getElementById(p+'-kzf');if(t)t.textContent=ok?`= ${usd(f)}`:'';const v=document.getElementById(p+'-kzv');if(v)v.innerHTML=ok?kzWertT(q,f,b,C&&C.value):'–'}
 // Ab 0.50 (3.4): ein Hauptknopf „Übernehmen (n)“ (die Zahl folgt den Häkchen); „Nur diese“ und „Später“ gibt es nicht mehr.
 // Ab 0.132 (Florians Auftrag): alle offenen Kartenzahlungen in einem Punkt (bis 0.131 je Zahlung ein Punkt mit derselben Tabelle). Je Zahlung eine Zeile
 // mit Häkchen, Datum, Menge, eigenem Feld „Gebühr %“ (vorbelegt 3 bzw. die letzte Antwort derselben Wallet, cardPrev), daneben was das heißt, und ✎
@@ -12649,14 +12817,15 @@ function todoItems(C){
   // Ab 0.133 (Florians Auftrag): Kartenguthaben an eine Adresse, die das Tool nicht als Abrechnung der Karte kennt (nicht W_CARD_PAY, nicht in der Gruppe
   // „Kartenzahlungen“): gelber Vorschlag „Kartenzahlung?“ mit „Übernehmen“ (merkt die Adresse) und „Nein“ (danach ein offener Abgang).
   for(const m of PY){const w=m.wFrom,K=esc(m.k),pct=3,sure=wPaySure(S,S.wtx[m.k]);
-    const an=`<p>Als Zahlung anlegen. Wert: abgebuchter Betrag ohne Kartengebühr von ${pctIn(`data-paypct="${esc(w)}"`,pct,'Kartengebühr in Prozent')} %.</p>`;
+    // Ab 0.214 (Florians Auftrag 0.214, A1): der Baustein „Kartenzahlung“ (kzNoH) statt des Satzes „Als Zahlung anlegen. Wert: abgebuchter Betrag ohne
+    // Kartengebühr von [3] %.“; kz = Karte mit eigener Reihenfolge (tdCard: „Es war etwas anderes: selbst eintragen ▸“, die übrigen Knöpfe klein in einer Reihe)
     I.push(sure?{id:'m:'+m.k,mv:m.k,lv:'r',kind:'pay',t:mt(m),eur:tdEur(m.qty,m.date),ref:'m:'+m.k,form:{pre:tdPre(m.k)},
       why:'Kartenzahlung ohne Eintrag. Ohne Eintrag fehlt sie in der Steuer.',
-      sug2:`${an}<div class="row"><button type="button" class="btn primary" data-payone1="${K}">Übernehmen</button></div><div class="wpaymsg"></div>`,
+      sug2:kzNoH(m,false),kz:1,
       li:{d:m.date,w:w||'',what:'Kartenzahlung ohne Eintrag',q:mq(m)}}:
      {id:'m:'+m.k,mv:m.k,lv:'y',tax:1,kind:'pay',t:mt(m),eur:tdEur(m.qty,m.date),ref:'m:'+m.k,form:{pre:tdPre(m.k)},
       why:PAY_Q_WHY,
-      sug2:`<p><b>Kartenzahlung?</b></p>${an}<p class="small">Wenn du übernimmst: Das Tool merkt sich die Adresse für Kartenzahlungen.</p><div class="row"><button type="button" class="btn primary" data-payone1="${K}">Übernehmen</button><button type="button" class="btn" data-payno="${K}">Nein</button></div><div class="wpaymsg"></div>`,
+      sug2:kzNoH(m,true),kz:1,
       li:{d:m.date,w:w||'',what:'Vorschlag: Kartenzahlung',q:mq(m)}})}
   // Ab 0.49 (1.1): Kartenzahlung mit geschätzter Kartengebühr: gelbe Frage „Gab es eine Kartengebühr?“ (cardQH)
   // Ab 0.132: ein Punkt für alle offenen Kartenzahlungen (id 'cf'). Bei genau einer Zahlung der große Satz wie bis 0.131.
@@ -12929,27 +13098,47 @@ const tdAgo=dt=>{const a=Math.abs(dt);if(a<1)return 'gleichzeitig';const n=a<60?
 // Ab 0.207 (Florians Freigabe 0.207, Zusatz): o.last = {w, c, d, n, coin} macht daraus die Liste „Letzte Bewegungen in {Wallet}“ am Punkt „Bestand passt nicht“:
 // die letzten n Vorgänge dieser Wallet und dieses Coins bis zum Tag d, egal wie alt, gleich aussehend (dieselbe Zeile), ohne „(dieser)“ und ohne Abstand;
 // coin = den Coin im Kopf nennen (der Punkt hat mehrere Coins). Darunter „Alle in der Liste zeigen ›“ („Alle Vorgänge“ nur mit dieser Wallet, vgWallet).
+// Ab 0.214 (Florians Auftrag 0.214, A2, Vorlage Eingang/Vorschau-Formulare/Karte.dc.html): zugeklappt „Rundherum in deinen Wallets (n) ▸“ (n = die anderen
+// Vorgänge, ohne „(dieser)“, Florians Antwort 3; mit o.w „Rundherum in {Wallet}“), offen, wenn ein Eintrag passt („passt“) oder du es aufgeklappt hast (TD_RUND, nur solange das Tool
+// offen ist). Aufgeklappt die vier Einträge nächst dem Punkt mit „(dieser)“, dann „n weitere zeigen ▸“. Jede Zeile: Uhrzeit (an einem anderen Tag mit
+// Datum), Art, Menge mit Coin, von → nach, Abstand; am PC in Spalten, am Handy in zwei kurzen Zeilen (CSS .trr). „Letzte Bewegungen in {Wallet}“ ebenso
+// zugeklappt, mit Datum statt Uhrzeit und ohne Abstand. Gibt es außer dem Punkt nichts, bleibt der eine Satz (GESTALTUNG Abschnitt 4, Ausnahme).
+const TD_RUND={},TD_SELBST={};
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-tdself]');if(!t)return;const k=t.dataset.tdself;TD_SELBST[k]=t.getAttribute('aria-expanded')!=='true';render();
+  const n=document.querySelector(`[data-tdself="${CSS.escape(k)}"]`);if(n)n.focus({preventScroll:true})});
 function tdAround(o){const V=vgBuild(S),WS=new Set(S.wallets),mine=v=>WS.has(v.from)||WS.has(v.to),tv=v=>wSec(v.d,v.tm||'12:00:00'),la=o.last;
   const L=la?V.filter(v=>v.d&&v.d<=la.d&&(v.from===la.w||v.to===la.w)&&v.coin===la.c).map(v=>({v,dt:tv(v)})).sort((a,b)=>a.dt-b.dt||(a.v.id<b.v.id?-1:1)).slice(-la.n):
     V.filter(v=>v.d&&v.id!==o.self&&mine(v)&&(!o.w||v.from===o.w||v.to===o.w)).map(v=>({v,dt:tv(v)-o.t})).filter(x=>Math.abs(x.dt)<=86400).sort((a,b)=>a.dt-b.dt||(a.v.id<b.v.id?-1:1));
   const near=L.filter(x=>Math.abs(x.dt)<=7200),bef=L.filter(x=>x.dt<-7200).slice(-3),aft=L.filter(x=>x.dt>7200).slice(0,3);
-  const P=o.P||new Set(),me=V.find(v=>v.id===o.self);
-  // Ab 0.47 (2.4): die markierte Zeile „(dieser)“ ist ein Link in die Liste
-  const row=x=>{if(x.cur){const t=`<span class="small">${me?dm(me.d)+(me.tm?' '+me.tm.slice(0,5):''):''}</span> ${esc(o.label||(me?vgWas(me):''))} <span class="small">(dieser)</span>`;
-      return `<li class="tdcur">${o.self?`<button type="button" class="tdar" data-tdshow="${esc(o.self)}">${t}</button>`:`<span class="tdar">${t}</span>`}</li>`}
+  const P=o.P||new Set(),me=V.find(v=>v.id===o.self),tag=la?'':me?me.d:new Date(o.t*1000).toISOString().slice(0,10);
+  const key=la?'la:'+la.w+'|'+la.c:'r:'+(o.self||o.t+'|'+(o.w||''));
+  // Zeile: Zeit (Datum davor, wenn der Tag ein anderer ist), Art, Menge, von → nach, Abstand bzw. „passt“
+  const zt=v=>(la?fD(v.d)+' ':v.d!==tag?dm(v.d)+' ':'')+(v.tm?v.tm.slice(0,5):'');
+  const row=x=>{if(x.cur){const art=me?vgWas(me):o.label||'',cq=o.q>0?o.q:me?(me.k==='uebertrag'||VG_IN.includes(me.k)?me.qIn:me.qOut):0,mq=cq>0?`<b>${fmtNum(cq)} ${esc(o.coin||(me?me.coin:''))}</b>`:'';
+      const t=`<span class="tr1"><span class="trz small">${me&&me.tm?me.tm.slice(0,5):''}</span><span class="tra">${esc(art)} <span class="small">(dieser)</span></span><span class="trm">${mq}</span></span><span class="tr2"><span class="trv small"></span><span class="trg small"></span></span>`;
+      return `<li class="tdcur">${o.self?`<button type="button" class="tdar trr" data-tdshow="${esc(o.self)}">${t}</button>`:`<span class="tdar trr">${t}</span>`}</li>`}
     const v=x.v,ok=v.mv.some(k=>P.has(k)),ft=[v.from,v.to].filter(Boolean),q=la&&v.k==='uebertrag'&&v.from===la.w?v.qOut:v.k==='uebertrag'||VG_IN.includes(v.k)?v.qIn:v.qOut;
     // Ab 0.207 Nachtrag (Florians Antworten N1 bis N3): Mit offenem Formular „Eintrag nachtragen“ (la.pick) ist nur das Datum ein Knopf (data-tdday, übernimmt
     // den Tag ins Feld „Datum“, nicht die Uhrzeit); der Rest der Zeile springt dann nicht in die Liste, damit nichts Getipptes verloren geht.
-    const pk=la&&la.pick,dt=la?fD(v.d):dm(v.d),dd=pk?`<button type="button" class="zlink" data-tdday="${esc(v.d)}" aria-label="${esc(dt)} ins Feld „Datum“ übernehmen">${dt}</button>`:dt;
-    const inner=`<span class="small">${dd}${v.tm?' '+v.tm.slice(0,5):''}</span> <span class="nw k-${vgKc(v)}">${vgIcoA(v)}${esc(vgWas(v))}</span> <b>${fmtNum(q)} ${esc(v.coin)}</b>${ft.length?' '+esc(ft.join(' → ')):''}${la?'':` <span class="small tdago">· ${v.tm?tdAgo(x.dt):Math.abs(x.dt)<43200?'am selben Tag':tdAgo(x.dt)}</span>`}${ok?' <span class="tdpass">passt</span>':''}`;
-    return `<li class="${ok?'tdok':''}">${pk?`<span class="tdar">${inner}</span>`:`<button type="button" class="tdar" data-tdshow="${esc(v.id)}">${inner}</button>`}</li>`};
-  if(la){const hd=`<p class="small"><b>Letzte Bewegungen in ${esc(la.w)}${la.coin?' ('+esc(la.c)+')':''}</b></p>`,all=`<p class="small"><button type="button" class="zlink" data-vgwall="${esc(la.w)}">Alle in der Liste zeigen&nbsp;›</button></p>`;
-    return `<div class="tdrund tdlast">${hd}${L.length?`<ul>${L.map(row).join('')}</ul>`:`<p class="small">Bis zum ${fD(la.d)} gab es in ${esc(la.w)} keine Bewegung mit ${esc(la.c)}.</p>`}${all}</div>`}
-  const R=[...bef,...near.filter(x=>x.dt<0),{cur:1},...near.filter(x=>x.dt>=0),...aft];
+    const pk=la&&la.pick,dt=zt(v),dd=pk?`<button type="button" class="zlink" data-tdday="${esc(v.d)}" aria-label="${esc(fD(v.d))} ins Feld „Datum“ übernehmen">${fD(v.d)}</button>${v.tm?' '+v.tm.slice(0,5):''}`:dt;
+    const inner=`<span class="tr1"><span class="trz small">${dd}</span><span class="tra k-${vgKc(v)}">${vgIcoA(v)}${esc(vgWas(v))}</span><span class="trm"><b>${fmtNum(q)} ${esc(v.coin)}</b></span></span><span class="tr2"><span class="trv small">${ft.length?esc(ft.join(' → ')):''}</span><span class="trg small">${la?'':`<span class="tdago">${v.tm?tdAgo(x.dt):Math.abs(x.dt)<43200?'am selben Tag':tdAgo(x.dt)}</span>`}${ok?' <span class="tdpass">passt</span>':''}</span></span>`;
+    return `<li class="${ok?'tdok':''}">${pk?`<span class="tdar trr">${inner}</span>`:`<button type="button" class="tdar trr" data-tdshow="${esc(v.id)}">${inner}</button>`}</li>`};
+  const st=TD_RUND[key],passt=L.some(x=>x.v.mv.some(k=>P.has(k))),auf=st!=null?st>0:!la&&passt,alle=st===2;
+  const kopf=(t,n)=>`<div class="trk"><button type="button" class="zlink trt" data-trt="${esc(key)}" aria-expanded="${auf}"><b>${t}</b>${n!=null?` (${fI.format(n)})`:''}&nbsp;<span aria-hidden="true">${auf?'▾':'▸'}</span></button>`+
+    `${la?'':' <button type="button" class="ib" data-gl="k-rund" aria-expanded="false" aria-controls="glpop" aria-label="Erklärung zu Rundherum">i</button>'}${tag?`<span class="small trd">${fD(tag)}</span>`:''}</div>`;
+  if(la){const all=`<p class="small"><button type="button" class="zlink" data-vgwall="${esc(la.w)}">Alle in der Liste zeigen&nbsp;›</button></p>`;
+    return `<div class="tdrund tdlast">${kopf(`Letzte Bewegungen in ${esc(la.w)}${la.coin?' ('+esc(la.c)+')':''}`)}${auf?(L.length?`<ul class="trl trdat">${L.map(row).join('')}</ul>`:`<p class="small">Bis zum ${fD(la.d)} gab es in ${esc(la.w)} keine Bewegung mit ${esc(la.c)}.</p>`)+all:''}</div>`}
+  const R=[...bef,...near.filter(x=>x.dt<0),{cur:1},...near.filter(x=>x.dt>=0),...aft],W=o.w?'Rundherum in '+esc(o.w):'Rundherum in deinen Wallets';
   // Ab 0.48 (2.4): die Erklärung steht im (i); ohne andere Vorgänge nur ein Satz, keine Liste mit „(dieser)“
-  const hd=`<p class="small"><b>Rundherum</b>${o.w?' in '+esc(o.w):''} <button type="button" class="ib" data-gl="k-rund" aria-expanded="false" aria-controls="glpop" aria-label="Erklärung zu Rundherum">i</button></p>`;
-  if(!L.length)return `<div class="tdrund">${hd}<p class="small">In dieser Zeit gab es in deinen Wallets nichts anderes.</p></div>`;
-  return `<div class="tdrund">${hd}<ul>${R.map(row).join('')}</ul></div>`}
+  if(!L.length)return `<div class="tdrund"><div class="trk"><b>${W}</b> <button type="button" class="ib" data-gl="k-rund" aria-expanded="false" aria-controls="glpop" aria-label="Erklärung zu Rundherum">i</button></div><p class="small">In dieser Zeit gab es in deinen Wallets nichts anderes.</p></div>`;
+  // vier Zeilen: „(dieser)“ und die drei nächsten (nach dem Abstand), in der Reihenfolge der Zeit
+  const ci=R.findIndex(x=>x.cur),nah=new Set(R.map((x,i)=>[i,x.cur?-1:Math.abs(x.dt)]).sort((a,b)=>a[1]-b[1]).slice(0,4).map(a=>a[0])),Z=alle?R:R.filter((x,i)=>nah.has(i)||i===ci),mehr=R.length-Z.length;
+  const dat=R.some(x=>!x.cur&&x.v.d!==tag);
+  // Florians Antwort 3 zur Freigabe 0.214: die Zahl zählt „(dieser)“ nicht mit
+  return `<div class="tdrund">${kopf(W,R.length-1)}${auf?`<ul class="trl${dat?' trdat':''}">${Z.map(row).join('')}</ul>${mehr>0?`<p class="small trmore"><button type="button" class="zlink" data-trm="${esc(key)}">${fI.format(mehr)}&nbsp;weitere zeigen&nbsp;<span aria-hidden="true">▸</span></button></p>`:''}`:''}</div>`}
+// Auf- und zuklappen bzw. alle zeigen: gemerkt je Punkt, dann neu zeichnen (renderTodo über render, Fokus bleibt am Knopf)
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-trt],[data-trm]');if(!t)return;const k=t.dataset.trt||t.dataset.trm;
+  TD_RUND[k]=t.dataset.trm?2:t.getAttribute('aria-expanded')==='true'?0:1;render();const n=document.querySelector(`[data-trt="${CSS.escape(k)}"]`);if(n)n.focus({preventScroll:true})});
 // Ab 0.46 (4.4): ein Satz unter dem Kopf statt „Warum fragt das Tool?“ (die Liste dazu steht jetzt in „Rundherum“)
 function tdWhy(k){const W=wWhat(S,k);if(!W)return '';const a=W.a,x=a?S.addr[a]:null;let t='';
   if(a&&!x)t=W.hist.length?`Das Tool kennt diese Adresse nicht. Mit ihr gab es vorher schon Bewegungen, zuletzt am ${dm(W.hist[0].m.date)}`:'Das Tool kennt diese Adresse nicht. Mit ihr gab es vorher nichts.';
@@ -12998,7 +13187,7 @@ function tdMvParts(x,nsug){const k=x.mv,m=S.wtx[k],M=wMv(k),s=M.side||'in',K=esc
   if(m.sus){o.alt=`<button type="button" class="btn primary" data-wa="ign" data-k="${K}">Verstanden</button>`;return o}
   const P=new Set(wViaFor(S,k).map(c=>c.ko===k?c.ki:c.ko));for(const c of wPairCands(S))if(c.ko===k)P.add(c.ki);else if(c.ki===k)P.add(c.ko);
   const self=(vgBuild(S).find(v=>v.mv.includes(k))||{}).id||'';
-  o.ar=tdAround({t:wSec(m.date,m.time),self,P,label:`${s==='in'?'Eingang':s==='out'?'Ausgang':'Bewegung'} ${fmtNum(m.qty)} ${wCoinT(m)}`});
+  o.ar=tdAround({t:wSec(m.date,m.time),self,P,label:s==='in'?'Eingang':s==='out'?'Ausgang':'Bewegung',q:m.qty,coin:wCoinT(m)});
   if(TD_KIND==='pairs'){const pl=s==='zw'?'':wPairsList(k,M);o.slot=`<div class="tdslot">${pl.includes('<div class="wfc">')?`<p class="small">${gl('tdpairs','Gehört das zu einem dieser Einträge?')}</p>`+pl:'<p class="small">Keine Tag-Zeile und kein Eintrag ohne Verknüpfung in 7 Tagen davor oder danach.</p>'}</div>`}
   else if(TD_KIND==='ign')o.slot=`<div class="tdslot"><p class="small">Die Bewegung zählt dann nicht. ${IGN_BACK}</p><div class="row"><button type="button" class="btn primary" data-wa="ign" data-k="${K}">Ignorieren</button></div></div>`;
   else o.slot=`${o.sug||nsug?'<p class="tdq small">Oder trage selbst ein, was es war:</p>':''}<div class="tdslot" id="td-slot"></div>`;
@@ -13013,17 +13202,28 @@ function tdCard(x){const P=x.mv&&S.wtx[x.mv]?tdMvParts(x,x.sug2):null;
   const hd=x.hdS||(x.hk&&S.wtx[x.hk]?tdHdL(S.wtx[x.hk].date,S.wtx[x.hk].time,wNet(S.wtx[x.hk].net)):'');
   const head0=P?tdHead(x.mv,x.lv):`<div class="tdch"><span class="small">${[tdLvH(x.lv),hd].filter(Boolean).join(' · ')}</span></div>${x.big?`<p class="tdcs">${x.big}</p>`:''}${x.why?`<p class="small tdwhy">${x.why}</p>`:''}${x.fp||''}`;
   // Ab 0.55 (5): „Diese Wallet-Datei gehört zu:“ ganz oben, direkt unter dem großen Satz
-  const pv=tdProvH(x),i0=head0.indexOf('<p class="tdcs">'),i1=i0<0?head0.indexOf('</div>')+6:head0.indexOf('</p>',i0)+4,head=pv?head0.slice(0,i1)+pv+head0.slice(i1):head0;
+  const pv=tdProvH(x),i0=head0.indexOf('<p class="tdcs">'),i1=i0<0?head0.indexOf('</div>')+6:head0.indexOf('</p>',i0)+4,head1=pv?head0.slice(0,i1)+pv+head0.slice(i1):head0;
+  const eurV=(x.lv==='r'||x.tax)&&x.eur>=0.005?`${gl('tdeur','betrifft ca.')} ${fE.format(x.eur)}`:'',ic=head1.indexOf('<p class="small tdcp">'),
+    head=!eurV?head1:ic>=0?(j=>head1.slice(0,j)+` <span class="tdeur nw">· ${eurV}</span>`+head1.slice(j))(head1.indexOf('</p>',ic)):i0>=0?head1.slice(0,i1)+`<p class="small tdeur">${eurV}</p>`+head1.slice(i1):head1+`<p class="small tdeur">${eurV}</p>`;
   const why=P&&x.why?`<p class="small tdwhy">${x.why}</p>`:'';
   const sug=(x.sug2||(P?P.sug:x.sugH)||'');
   const show=x.ref?`<div class="row tdshowr"><button type="button" class="btn golist tdshow" data-tdshow="${esc(x.ref)}">In der Liste zeigen</button></div>`:'';
   const slot=P?P.slot:x.form&&!TD_KIND?'<div class="tdslot" id="td-slot"></div>':'';
   const alt=P?P.alt+(x.alt||''):(x.alt||'');
   // Ab 0.53 (B1): auch gelbe Vorschläge, die für die Steuer zählen (tax, z. B. Tag-Zeile mit Vorschlag)
-  const eurT=(x.lv==='r'||x.tax)&&x.eur>=0.005?`<p class="small tdeur">${gl('tdeur','betrifft ca.')} ${fE.format(x.eur)}</p>`:'';
+  // Ab 0.214 (Florians Auftrag 0.214, A2): „betrifft ca.“ in der Kopfzeile unter dem Titel: am Ende der Zeile „an …“ bzw. „von …“, sonst eine eigene Zeile
+  // direkt unter dem Titel (bis 0.213 grau unten in der Karte)
+  const eurT='';
   const ar=P?P.ar:x.ar?[].concat(x.ar).map(tdAround).join(''):'',body=x.body!=null?x.body:!x.big&&!P?(x.h||''):'';
   // Ab 0.50 (3.1): ein späterer Punkt hat einen Vorschlag zur selben Bewegung oder zum selben Vorgang (sugAt aus renderTodo)
   const sga=x.sugAt>=0?`<p class="small tdsga">Dazu gibt es einen Vorschlag bei <button type="button" class="zlink" data-tdsg="${x.sugAt}">Punkt ${fI.format(x.sugAt+1)}</button>.</p>`:'';
+  // Ab 0.214 (Florians Auftrag 0.214, A1, Vorlage Karte.dc.html): Kartenzahlung: Baustein „Kartenzahlung“, dann „Es war etwas anderes: selbst eintragen ▸“
+  // (zugeklappt, TD_SELBST), die übrigen Knöpfe klein in einer Reihe, dann Rundherum
+  if(x.kz&&P){const auf=!!TD_SELBST[x.id]||!!TD_KIND,sl=String(slot).replace('<p class="tdq small">Oder trage selbst ein, was es war:</p>','');
+    const shw=x.ref?`<button type="button" class="btn sm golist tdshow" data-tdshow="${esc(x.ref)}">In der Liste zeigen</button>`:'';
+    return `<div class="tdc tdi-${x.lv}" data-tdi="${esc(x.id)}">${head}${naCardH(tdKs(x))}${sga}${why}<div class="tdsug">${sug}</div>`+
+      `${TD_KIND?'':`<p class="tdself"><button type="button" class="zlink" data-tdself="${esc(x.id)}" aria-expanded="${auf}">Es war etwas anderes: selbst eintragen&nbsp;<span aria-hidden="true">${auf?'▾':'▸'}</span></button></p>`}`+
+      `<div class="tdselfb"${auf?'':' hidden'}>${sl}</div><div class="row tdalt">${shw}${alt}</div>${ar}${P.adr}</div>`}
   return `<div class="tdc tdi-${x.lv}" data-tdi="${esc(x.id)}">${head}${naCardH(tdKs(x))}${sga}${why}${sug?`<div class="tdsug">${sug}</div>`:''}${ar}${show}${body}${x.lh&&slot?`<p class="small tdlh"><b>${x.lh}</b></p>`:''}${slot}${alt?`<div class="row tdalt">${alt}</div>`:''}${P?P.adr:''}${eurT}${x.kids&&x.kids.length?`<details class="wfold"><summary>${fI.format(x.kids.length)}\u00a0${x.kids.length===1?'Folge':'Folgen'} davon</summary>${x.kw?`<p class="small tdkw">${x.kw}</p>`:''}${x.kids.join('')}</details>`:''}</div>`}
 // Ab 0.55 (5): Punkt einer vorläufigen Wallet („Einkauf fehlt“, offene Bewegung usw.): ganz oben „Diese Wallet-Datei gehört zu:“ mit dem Menü
 // (nur eigene Wallets, Karten, Börsen). Die Wahl ordnet die Adresse der Datei zu (apAssign), wSync löst die vorläufige Wallet dann auf.
@@ -13089,6 +13289,8 @@ function renderTodo(C){
   else if(CX_EMB){CX_EMB=null;endEdit()}
   // Ab 0.55 (2): Tag-Zeile: Woher/Wohin mit „Euro laut Kontoauszug“ und Geschenk füllen (wie im Fenster der Tag-Zeile)
   {const R=$('wtodo').querySelector('.tdc [data-tq]');if(R&&S.tag[R.dataset.tq])tagWFill(R,S.tag[R.dataset.tq])}
+  // Ab 0.214: Baustein „Kartenzahlung“: Gebühr und Wert gleich anzeigen
+  for(const b of $('wtodo').querySelectorAll('.kzbs[data-kz]'))kzNoZeig(b);
   LAST_TODO={n:K.n,nH:0,nW:K.r,lv:K.lv};tdBack();tdFitH();
   return {n:K.n,parts,gap:V.filter(x=>['gap','typo','order','tagq','bxein','bxaus'].includes(x.kind)).length,rg:TD_RG,fc:V.filter(x=>x.fc&&x.fc.length).map(x=>({id:x.id,G:x.fc}))}}
 // Ab 0.48 (2.5): „Noch offen“ immer gleich hoch. Die Karte ist so hoch wie die höchste Karte der Liste (jede in einem unsichtbaren Behälter gleicher
@@ -13534,6 +13736,15 @@ const CX_SWA={'cx-qty':'Menge','cx-coin':'Coin','cx-qty2':'Menge','cx-coin2':'Co
    MC_HEIM merkt ihren alten Platz, cxKaZurueck bringt sie zurück. Der Tausch nimmt die Zeilen aus CX_SW, sein Block zum Wert bleibt #cx-eur-l (0.211).
    Neu gebaut wird nur, wenn sich Art, Karte (Zahlung aus einer Karte), Land oder „Anderer Coin“ ändern (CX_KAK); sonst setzt cxKaText nur die Texte. */
 let CX_KAK='';const CX_KAM=[],CX_KAX=[];
+// Ab 0.214: Zahlung mit Karte: „Kaufpreis laut Beleg“ aufgeklappt (openCx: ein Wert, der nicht „Abgebucht“ minus Kartengebühr ist; kzBeleg)
+let CX_KZB=false;
+// Wert der Zahlung ohne Beleg (oder mit leerem Beleg): abgebucht minus Kartengebühr (kzWert), steht in #cx-eur (USD, dataset.calc) wie bis 0.213 nach „Berechnen“.
+// fest = vor dem Speichern: die Gebühr auf Cent ins Feld (wie „Berechnen“). Mit Beleg bleibt #cx-eur, was du getippt hast.
+function cxKzSync(fest){const V=$('cx-kzv');if(!V)return;const q=parseDe($('cx-qty').value),fs=$('cx-fee').value.trim(),f=fs?betragLies($('cx-fee')):0,E=$('cx-eur'),bt=CX_KZB&&E.value.trim(),b=bt?betragLies(E):NaN;
+  if(!CX_KZB){const x=q>0&&f>=0?kzWert(q,f):null;betragFeld(E,null,1);if(x&&!x.bad){if(fest&&fs)$('cx-fee').value=numIn(x.fee);$('cx-cur').value='USD';E.value=numIn(x.usd);E.dataset.calc='1'}else E.value=''}
+  V.innerHTML=kzWertT(q,f>=0?f:0,b,$('cx-cur').value)}
+// Beleg auf (Feld leer, EUR, kein geschätzter Wert) oder zu (wieder die Rechnung)
+function cxKzBeleg(auf){CX_KZB=!!auf;const E=$('cx-eur');if(auf){betragFeld(E,null,1);E.value='';delete E.dataset.calc;delete E.dataset.est;$('cx-cur').value='EUR'}cxHelp()}
 function cxKaHin(slot,e){if(!e)return;if(!MC_HEIM.has(e))MC_HEIM.set(e,{p:e.parentNode,n:e.nextSibling});CX_KAM.push(e);slot.appendChild(e)}
 // Rahmen [Feld | zweiter Teil]: c = Element (Auswahl) oder Text der Anzeige ('coin', 'cur' = Coin bzw. Währung aus dem Formular, sonst fest, z. B. 'EUR')
 function cxKaRahmen(slot,art,f,c){const m=document.createElement('span'),zc=art==='mc'?'mcc':'bwc';m.className=art;slot.appendChild(m);cxKaHin(m,f);
@@ -13557,12 +13768,18 @@ function cxKaSetz(k,card,DE,oc){const key=[k,card?1:0,DE?1:0,oc?1:0].join('|');i
   const wert=s=>{cxKaHin(s,$('cx-eurw'));cxKaHin(s,$('btn-estval'))},geb=(s,z)=>{cxKaRahmen(s,z==='coin'?'mc':'bw',$('cx-fee'),z);cxKaHin(s,$('cx-feep-w'))};
   if(k==='uebertrag'){const V=$('cx-vn');V.innerHTML='<label id="cx-vnvl"><span>Von</span><br><span id="cx-vnv"></span></label><span class="fnp" aria-hidden="true"><span class="fnpr">→</span><span class="fnpd">↓</span></span><label id="cx-vnnl"><span>Nach</span><br><span id="cx-vnn"></span></label>';
     cxKaHin($('cx-vnv'),$('cx-wallet'));cxKaHin($('cx-vnn'),$('cx-to'));V.hidden=false;leer('cx-wallet-l','cx-to-l')}
+  // Ab 0.214 (Florians Auftrag 0.214, A1): Zahlung mit Karte über den Baustein „Kartenzahlung“ (kzH, derselbe wie in „Noch offen“): „Abgebucht“
+  // [Menge | Coin], „Kartengebühr“ [%] % = [Betrag | USD], „Wert der Zahlung“ rechnet sich beim Tippen (cxKzSync), „Ich habe einen Beleg mit dem Kaufpreis ▸“
+  // klappt „Kaufpreis laut Beleg“ [Betrag | EUR ▾] auf (#cx-eur, #cx-cur). Der Knopf „Berechnen“ fällt weg.
+  if(k==='bezahlung'&&card){const X=kzH('cx',{offen:CX_KZB,fuer:{kza:'cx-qty',kzg:'cx-fee',kzbf:'cx-eur'}});K.insertAdjacentHTML('beforeend',X.k);B.insertAdjacentHTML('beforeend',X.b);K.hidden=false;B.hidden=false;
+    cxKaRahmen($('cx-kza'),'mc',$('cx-qty'),$('cx-coin'));const g=$('cx-kzg');cxKaHin(g,$('cx-feep-w'));g.insertAdjacentHTML('beforeend','<span class="kzgl" aria-hidden="true">=</span>');cxKaRahmen(g,'bw',$('cx-fee'),'USD');
+    cxKaHin($('cx-kzbf'),$('cx-eurw'));return}
   // K4 (Florians Korrektur zur Freigabe 0.213): „Anderer Coin“ bei Tag: der Betrag in USD und der Coin je in einer eigenen Zeile
   if(oc){mc(Z('cx-kq','cx-qty'),'cx-qty','USD');cxKaHin(Z('cx-kc','cx-coin'),$('cx-coin'))}else mc(Z('cx-kq','cx-qty'),'cx-qty','cx-coin');
   if(k==='tagein'||k==='tagaus'){if(!oc)geb(Z('cx-kf','cx-fee'),'coin')}
   else if(k==='bezahlung'&&card)geb(Z('cx-kf','cx-fee'),'USD');
   if(k==='uebertrag'){const s=Z('cx-ki','cx-qin');mc(s,'cx-qin','coin');const g=document.createElement('span');g.className='fngeb';g.id='cx-kig';s.appendChild(g)}
-  if(k==='rueckerst'){const s=Z('cx-ko','cx-of');cxKaHin(s,$('cx-of'));cxKaHin(s,$('cx-of-h'))}
+  if(k==='rueckerst'){const s=Z('cx-ko','cx-of');cxKaHin(s,$('cx-of'));cxKaHin(s,$('cx-of-h'));cxKaHin(s,$('cx-ofall-l'))}
   if(k==='weg'||k==='eingang'){cxKaHin(Z('cx-kp','cx-pn'),$('cx-pn'));$('cx-pn').placeholder='optional';const G=giftOf($('cx-gift'));for(const c of ['.ggeur','.gggd','.ggpn'])G.querySelector(c).classList.add('fnleer')}
   // Block mit den Werten
   if(['kauf','verkauf','bezahlung','hatte'].includes(k))wert(Y('cx-kw','cx-eur'));
@@ -13586,16 +13803,18 @@ function cxKaText(k,DE,card,oc){if(!k||CX_SW[k])return;const set=(id,h)=>{const 
   set('cx-kgl',k==='kauf'?gl('fkdgeb','davon Gebühr'):k==='verkauf'?gl('fkvgeb','Gebühr'):gl('fkpgeb','Gebühr'));
   if($('cx-kw'))$('cx-eur').placeholder='Betrag';
   if(k==='bezahlung'&&!card)$('cx-wallet-t').innerHTML=gl('fkwk','Wallet / Börse');
+  if(k==='bezahlung'&&card)cxKzSync(false);
   // Übertrag: Gebühr = Abgeschickt minus Angekommen (nur Anzeige; gerechnet wird sie wie bisher aus „Menge angekommen“)
   if(k==='uebertrag'){const qi=parseDe($('cx-qin').value);set('cx-kig',q>0&&qi>0&&qi<q-1e-9?`${gl('fkugeb','Gebühr')} ${fmtNum(+(q-qi).toFixed(8))}&nbsp;${C}`:'')}
   // Bezahlung erhalten: Einkaufswert = Tageswert am Eingangstag (Wurzel kxMarkt wie in der Rechnung), kein Feld
   if(k==='bzein'){const d=$('cx-date').value,ok=!!d&&q>0,v=ok?kxMarkt(q,d,(x,t)=>rateFor(x,'USD',t)):NaN;set('cx-kbl',`${gl('fkbzek','Einkaufswert')} der ${qs}`);
     $('cx-kbv').textContent=!ok?'–':isFinite(v)?fE.format(v):'Kurs fehlt';$('cx-kbs').textContent=ok?`Tageswert am ${fD(d)}. Du trägst nichts ein.`:'Das Tool rechnet ihn, sobald Datum und Menge stehen.'}
   if(k==='weg'){set('cx-kzl',gl('fkwg','Zum Weitergeben'));cxWgPlan()}
-  if(k==='eingang'){const pn=$('cx-pn').value.trim(),P=pn?esc(pn):'die schenkende Person';set('cx-ktl',`Einkaufswert der ${qs} <span class="small">(übernommen von ${pn?esc(pn):'der schenkenden Person'})</span>`);
-    set('cx-kel',`Was ${P} dafür bezahlt hat`);set('cx-kdl',`Wann ${P} sie gekauft hat`);$('cx-geur').placeholder='Betrag';
+  // Ab 0.214: die Namen aus der einen Wurzel giftNm (auch Fenster der Tag-Zeile, „Noch offen“, Vorschau der Tag-Daten)
+  if(k==='eingang'){const N=giftNm($('cx-pn').value,1);set('cx-ktl',`Einkaufswert der ${qs} <span class="small">(übernommen von ${N.von})</span>`);
+    set('cx-kel',N.eur);set('cx-kdl',N.gd);$('cx-geur').placeholder='Betrag';
     // K3 (Florians Korrektur zur Freigabe 0.213): „dann gilt: …“ unter „Weiß ich nicht“
-    set('cx-kedg','dann gilt: der Wert am Geschenk-Tag');set('cx-kddg','dann gilt: der Geschenk-Tag')}
+    set('cx-kedg',N.dgE);set('cx-kddg',N.dgD)}
   $('cx-help').innerHTML=cxKaSatz(k,DE,card,C)+' '+gl('zahlen','Zahlen eingeben')}
 // Der eine Satz unter dem Formular je Art (Florians Freigabe 0.213, Antwort 2; Übertrag und Geschenk erhalten: Florians Wortlaut aus OFFEN, Bezahlung erhalten: BZ_HINT)
 function cxKaSatz(k,DE,card,C){
@@ -13605,7 +13824,8 @@ function cxKaSatz(k,DE,card,C){
   if(k==='gebuehr')return `Die Gebühr zählt als ${gl('fkklvk','kleiner Verkauf')} zum Tageswert.`;
   if(k==='verloren')return `${DE?'Die Posten gehen nach FIFO weg':'Die Coins gehen zum Ø-Preis weg'}, ${gl('fkogv','ohne Gewinn oder Verlust')}.`;
   if(k==='bzein')return BZ_HINT;
-  if(k==='rueckerst')return `Das Tool rechnet die Zahlung um diese Menge als ${gl('fkrg','rückgängig')}.`;
+  // Ab 0.214 (Florians Auftrag 0.214, B2, Antwort 2 zur Freigabe): Florians Satz, der Begriff sagt, wann das genau so gilt
+  if(k==='rueckerst')return `Das Tool ${gl('fkrg','zieht diese Menge von der Zahlung ab')}.`;
   if(k==='hatte')return DE?`Das Datum ist ihr ${gl('fkkd','Kaufdatum')}.`:'Das Datum ist der Tag, an dem du die Coins bekommen hast.';
   if(k==='tagein'||k==='tagaus')return `Das Tool rechnet die Zeile wie eine Zeile aus den ${gl('fktagd','Tag-Daten')}.`;
   if(k==='uebertrag')return `Der Übertrag selbst ist ${gl('fkkvu','kein Verkauf')}. Die Gebühr zählt als kleiner Verkauf zum Tageswert.`;
@@ -13619,10 +13839,9 @@ function cxWgPlan(){clearTimeout(CX_WGT);CX_WGT=setTimeout(cxWgZeig,120)}
 function cxWgWert(){const d=$('cx-date').value,q=parseDe($('cx-qty').value),w=$('cx-wallet').value;if(!d||!(q>0)||!S.wallets.includes(w))return null;
   return wSim(()=>{const e={id:-1,date:d,time:cxTimeIn(),kind:'weg',wallet:w,to:'',coin:$('cx-coin').value,coin2:'',qty:q,qty2:0,eur:0,est:false,note:''};
     const i=EDIT!=null?S.cx.findIndex(x=>x.id===EDIT):-1;if(i>=0){const o=S.cx[i];e.id=o.id;if(o.wk){e.wk=o.wk;e.time=o.time||e.time}S.cx[i]=e}else S.cx.push(e);
-    const j=S.cx.indexOf(e),C=cryptoCalc(cxLand()),f=C.flow.find(x=>x.cx===j&&x.move==='gift');return f?{t:giveTeile(f,e,cxLand()==='DE'),miss:!!f.miss,have:f.bef?f.bef.q:0}:null})}
+    const j=S.cx.indexOf(e),C=cryptoCalc(cxLand()),f=C.flow.find(x=>x.cx===j&&x.move==='gift');return f?{t:giveSatz(f,e,cxLand()==='DE')}:null})}
 // Ohne Bestand an diesem Tag nur der Satz zum fehlenden Einkauf (wie beim übergehenden Einkaufswert, cxSwxZeig)
-function cxWgZeig(){const s=$('cx-kzv');if(!s)return;const r=cxWgWert(),c=$('cx-coin').value;
-  s.textContent=!r?'Das Tool rechnet ihn, sobald Datum und Menge stehen.':r.miss&&!(r.have>1e-9)?`Für die ${c} fehlt im Tool der Einkauf, siehe „Noch offen“.`:(r.t||'–')+(r.miss?` Für einen Teil der ${c} fehlt im Tool der Einkauf, siehe „Noch offen“.`:'')}
+function cxWgZeig(){const s=$('cx-kzv');if(!s)return;const r=cxWgWert();s.textContent=!r?'Das Tool rechnet ihn, sobald Datum und Menge stehen.':r.t}
 // Coins der beiden Zeilen: b = bekommen, h = hergegeben ('' = noch nichts eingetragen)
 function cxSwCoins(k){const o=$('cx-other').value.trim(),c=$('cx-coin').value;return k==='tauschein'?{b:c,h:o}:k==='tauschaus'?{b:o,h:c}:{b:$('cx-coin2').value,h:c}}
 // Menge eines anderen Coins in einer Überschrift, so viele Stellen wie nötig (0,2 ETH, 0,003 ETH), wie Florian sie schreibt
@@ -13693,7 +13912,8 @@ function cxHelp(){
   // ≈ schätzt in Euro: nur bei gewähltem €. Ab 0.41 bei Zahlung immer: abgebuchter Betrag minus Gebühr in USD (Ersatzweg ohne Beleg).
   // Ab 0.137 (Florians Entscheidung): Zahlung aus einer Karte (gewählte Wallet der Art „Karte“ oder „+ Neue Karte …“): Knopf „Berechnen“ statt ≈,
   // Gebühr immer in USD, eigener Erklärtext; der Hinweis unter dem Formular fällt weg (der Erklärtext sagt es)
-  const pay=k==='bezahlung',est=f.est&&(pay||$('cx-cur').value!=='USD'),card=pay&&cxCardW();sh('btn-estval',est);sh('cx-esthint',est&&!card);
+  // Ab 0.214 (Florians Auftrag 0.214, A1): bei einer Karte kein Knopf mehr, der Wert rechnet sich beim Tippen (Baustein „Kartenzahlung“)
+  const pay=k==='bezahlung',est=f.est&&(pay||$('cx-cur').value!=='USD'),card=pay&&cxCardW();sh('btn-estval',est&&!card);sh('cx-esthint',est&&!card);
   $('btn-estval').textContent=card?'Berechnen':'≈';
   $('cx-esthint').textContent=pay?' · ≈ = abgebuchter Betrag minus Gebühr, wenn du keinen Beleg hast.':' · ≈ = Tageswert schätzen, wenn du den genauen Euro-Wert nicht kennst.';
   $('btn-estval').title=card?'Abgebuchter Betrag minus Kartengebühr, in USD':pay?'Ohne Beleg: abgebuchter Betrag minus Gebühr, in USD':'Tageswert eintragen (Schätzung): Menge ÷ EZB-Kurs an diesem Tag, Annahme 1 Coin = 1 USD';$('btn-estval').setAttribute('aria-label',card?'Wert berechnen':pay?'Wert ohne Beleg: abgebuchter Betrag minus Gebühr':'Tageswert schätzen');
@@ -13757,10 +13977,8 @@ async function estValue(force){
     if(!(f>=0)){msg('cxmsg','bad','Gebühr: Das ist keine gültige Zahl. Schreibe z. B. 0,08 oder lass das Feld leer.');return nd('#cx-fee')}
     // Ab 0.137 (Florians Entscheidung): Zahlung aus einer Karte: „Berechnen“ rechnet wie die Kartengebühr: Gebühr auf Cent gerundet (steht danach so im
     // Feld), Wert = abgebuchter Betrag minus Gebühr, in USD, ab 0.138 auf Cent gerundet (cent, Florians Entscheidung; 0.137 ungerundet). Eine Rechnung, keine Schätzung: keine Notiz, dataset.calc statt dataset.est.
-    if(cxCardW()){const fc=Math.round(f*100+1e-7)/100;if(!(fc<q)){msg('cxmsg','bad','Die Gebühr ist nicht kleiner als die Menge. Prüfe die beiden Zahlen.');return nd('#cx-fee','#cx-qty')}
-      const v=cent(q-fc);if(fs)$('cx-fee').value=numIn(fc);$('cx-cur').value='USD';cxHelp();$('cx-eur').value=numIn(v);delete $('cx-eur').dataset.est;$('cx-eur').dataset.calc='1';needClear($('cx-eur'));
-      if(fc>0)msg('cxmsg','ok',`Abgebuchter Betrag minus Kartengebühr: ${fmtNum(q)} − ${fmtNum(fc)} = ${usd(v)}.`);else msg('cxmsg','warn',`Wert = Menge: ${usd(v)}. ${PAY_FEE_TXT}`);
-      return}
+    // Ab 0.214 (Florians Auftrag 0.214, A1): Zahlung aus einer Karte ohne Knopf; den Wert rechnet das Formular beim Tippen (cxKzSync, kzWert)
+    if(cxCardW())return;
     const x=payEst(q,f);if(x.bad){msg('cxmsg','bad','Die Gebühr ist nicht kleiner als die Menge. Prüfe die beiden Zahlen.');return nd('#cx-fee','#cx-qty')}
     $('cx-cur').value='USD';cxHelp();$('cx-eur').value=numIn(x.usd);$('cx-eur').dataset.est='1';
     if(!$('cx-note').value.trim())$('cx-note').value='Schätzung: abgebuchter Betrag minus Gebühr';
@@ -13794,7 +14012,7 @@ let CX_NEXT=false,CX_SESS=[];
 function cxSessAdd(ref,txt){const i=CX_SESS.findIndex(x=>x.ref===ref);if(i>=0)CX_SESS[i].txt=txt;else CX_SESS.push({ref,txt});cxSessRender()}
 function cxSessRender(){const b=$('cx-sess');b.hidden=!CX_SESS.length;
   b.innerHTML=CX_SESS.length?`<p class="small"><b>Gerade eingetragen (${fI.format(CX_SESS.length)})</b></p><ul class="cxsl">${CX_SESS.map(x=>`<li>${esc(x.txt)} <button type="button" class="btn sm" data-cxse="${esc(x.ref)}" aria-label="Bearbeiten: ${esc(x.txt)}">✎</button></li>`).join('')}</ul>`:''}
-function cxNextReset(){EDIT=null;EDIT_TAG=null;CX_META=null;$('cx-feep').value='';$('cx-time').step='60';for(const id of ['cx-qty','cx-qin','cx-time','cx-eur','cx-fee','cx-note','cx-qty2','cx-other','cx-recv','cx-kestv'])$(id).value='';delete $('cx-eur').dataset.est;delete $('cx-recv').dataset.est;cxSwReset();
+function cxNextReset(){EDIT=null;EDIT_TAG=null;CX_META=null;CX_KZB=false;{const t=document.querySelector('[data-kzbt="cx"]');if(t)kzBeleg(t,false)}$('cx-feep').value='';$('cx-time').step='60';for(const id of ['cx-qty','cx-qin','cx-time','cx-eur','cx-fee','cx-note','cx-qty2','cx-other','cx-recv','cx-kestv'])$(id).value='';delete $('cx-eur').dataset.est;delete $('cx-recv').dataset.est;cxSwReset();
   $('cx-t').textContent='Neuer Eintrag';cxHelp();$('cx-qty').focus()}
 // Ab 0.200 (A4): „Speichern“ beendet eine Reihe: Eintrag in die Reihe, Fenster zu (closeModal zeigt nach dem nächsten Bild alle Einträge der Reihe in der
 // Liste, wenn bis dahin kein Fenster offen ist; Regel „Späte Schritte nach dem Schließen“). Einen Toast gibt es nur, wenn das Speichern selbst etwas
@@ -13854,7 +14072,8 @@ function openCx(id,pre){
   $('cx-t').textContent=c?'Eintrag bearbeiten':CX_META&&CX_META.wk?'Bewegung aus der Wallet-Datei':pre?(pre.kind==='hatte'?'Hatte ich schon':'Eintragen, woher sie kamen'):'Neuer Eintrag';
   $('cx-kind').value=v.kind||'';if(v.kind==='uebertrag'&&pre&&pre.dir==='in'){const o=$('cx-kind').querySelector('option[value="uebertrag"][data-dir="in"]');if(o)o.selected=true}$('cx-date').value=v.date||'';cxHelp();
   // Ab 0.44: Zahlungen für „gehört zu“ (Rückerstattung), neueste zuerst
-  $('cx-of').innerHTML='<option value="">bitte wählen</option>'+S.cx.filter(x=>x.kind==='bezahlung'&&x.date).sort((a,b)=>a.date<b.date?1:-1).map(x=>`<option value="${x.id}" ${v.of===x.id?'selected':''}>${fD(x.date)} · ${fmtNum(x.qty)} ${x.coin} · ${esc(x.wallet)}</option>`).join('');
+  // Ab 0.214 (Florians Auftrag 0.214, B1): die Auswahl baut cxOfFill (nur passende Zahlungen, „alle zeigen“), nachdem Datum und Menge stehen
+  CX_OFV=v.of||0;$('cx-ofall').checked=false;$('cx-of').innerHTML='';
   // Ab 0.44: Wallet-Liste frisch (eine eben angelegte Wallet fehlte sonst, und die Auswahl blieb auf der zuletzt gewählten)
   $('cx-wallet').innerHTML=walletOpts(null,S.wallets.includes(v.wallet)?v.wallet:S.wallets[0],1);
   // Ab 0.49 (2.5): ohne Wallet steht nur „+ Neue Wallet …“ da: das Namensfeld gleich zeigen (sonst gäbe es keine Wahl)
@@ -13877,6 +14096,10 @@ function openCx(id,pre){
   // Ab 0.137: Kartenzahlung nach Weg 1 (Wert = abgebuchter Betrag minus Gebühr, in USD): eine geänderte Gebühr rechnet den Wert mit, wie nach „Berechnen“
   // Ab 0.138: mit dem Spielraum eines halben Cents (PAY_TOL), weil der Wert auf Cent gerundet ist
   if(c&&!c.est&&payWeg1(S,c)&&c.qty>0&&Math.abs((c.usd||0)-(c.qty-(c.fee||0)))<PAY_TOL)$('cx-eur').dataset.calc='1';else delete $('cx-eur').dataset.calc;
+  // Ab 0.214 (Florians Auftrag 0.214, A1): Zahlung mit Karte: „Kaufpreis laut Beleg“ aufgeklappt, wenn der Wert nicht „Abgebucht“ minus Kartengebühr ist
+  // (Weg 2: anderer Wert in USD oder ein Wert in Euro); sonst rechnet das Formular ihn beim Tippen
+  CX_KZB=!!(c&&c.kind==='bezahlung'&&payCardW(S,c.wallet)&&(c.cur==='USD'?c.usd>0&&!(c.qty>0&&Math.abs(c.usd-(c.qty-(c.fee||0)))<PAY_TOL):c.eur>0));
+  {const t=document.querySelector('[data-kzbt="cx"]');if(t)kzBeleg(t,CX_KZB)}
   // Ab 0.59 (Nachtrag): geschätzter Wert der erhaltenen Coins
   if(c&&c.est&&c.kind==='tauschaus')$('cx-recv').dataset.est='1';else delete $('cx-recv').dataset.est;
   // Ab 0.38: Geschenk (Preis/Datum unbekannt, Kaufdatum), Gebühr, KESt, NFT, Wert erhalten
@@ -13890,10 +14113,11 @@ function openCx(id,pre){
   // Ab 0.213 (Florians Antwort 6 zur Freigabe 0.213): Sekunden nur, wenn die Zeit aus einer Datei kommt (Wallet-Datei, Börsen-Datei, DFX-Datei) oder
   // schon Sekunden hat; sonst Stunden und Minuten (bis 0.212 immer mit Sekunden)
   cxZeitSetz(v.time||'',!!(c&&(c.wk||c.wkIn||c.bv||c.dx))||!!(CX_META&&(CX_META.wk||CX_META.time)));
+  cxOfFill();
   cxHelp();msg('cxmsg','','');if(!CX_EMB&&!(MODAL&&MODAL.id==='cx-modal'))openModal('cx-modal');
   // Ab 0.43: Zahlung mit vorbelegtem, geschätztem Wert (z. B. gesammelt angelegt): Hinweis zur Kartengebühr
   // Ab 0.49 (1.1): bei geschätzter Kartengebühr steht sie im Satz
-  if(c&&c.kind==='bezahlung'&&c.est&&c.cur==='USD'&&c.usd>0)msg('cxmsg','warn',c.cardPct!=null?`Der Wert ${usd(c.usd)} ist geschätzt mit ${plainDe(c.cardPct)} % Kartengebühr (Gebühr ${fmtNum(c.fee||0)} ${esc(c.coin)}). Stimmt die Gebühr nicht, ändere sie und klicke auf ${cxCardW()?'„Berechnen“':'≈'}. Hast du den Beleg, trage den Kaufpreis ein.`:`Der Wert ${usd(c.usd)} ist geschätzt. ${PAY_FEE_TXT} Hast du den Beleg, trage den Kaufpreis ein.`);
+  if(c&&c.kind==='bezahlung'&&c.est&&c.cur==='USD'&&c.usd>0)msg('cxmsg','warn',c.cardPct!=null?`Der Wert ${usd(c.usd)} ist geschätzt mit ${plainDe(c.cardPct)} % Kartengebühr (Gebühr ${fmtNum(c.fee||0)} ${esc(c.coin)}). Stimmt die Gebühr nicht, ändere sie${cxCardW()?'':' und klicke auf ≈'}. Hast du den Beleg, trage den Kaufpreis ein.`:`Der Wert ${usd(c.usd)} ist geschätzt. ${PAY_FEE_TXT} Hast du den Beleg, trage den Kaufpreis ein.`);
   // Bei Vorbelegung fehlt meist nur der Wert
   const fo=pre&&v.kind?((CX_FIELDS[v.kind]||{}).eur?$('cx-eur'):null):$('cx-kind');if(fo)fo.focus();
 }
@@ -13954,12 +14178,25 @@ function tagZeroAsk(V,R){if(!(V.gift&&V.C&&V.C.eur===0))return Promise.resolve(t
   return zeroAsk('€','gain').then(ok=>{if(!ok){const e=giftEl(V.G,'eur');if(e&&e.offsetParent){e.focus();if(e.select)e.select()}}return ok})}
 // Ab 0.140: Rückfrage W-385 (Wortlaut Florians, die Zahlen sind die des Eintrags). Ohne Gebühr der kürzere Satz (Florians Antwort 4). Promise: true = speichern.
 function payOverAsk(v,fee,q,coin){const U=x=>fmtNum(x)+' USD';
-  return askBox({title:'Wert und Gebühr passen nicht zusammen',text:fee>0?`Wert ${U(v)} und Gebühr ${U(fee)} sind zusammen ${U(v+fee)}. Abgebucht wurden ${fmtNum(q)} ${coin}. Prüfe die drei Zahlen in der Karten-App. Mit „Berechnen“ rechnet das Tool den Wert aus Menge minus Gebühr.`
+  return askBox({title:'Wert und Gebühr passen nicht zusammen',text:fee>0?`Wert ${U(v)} und Gebühr ${U(fee)} sind zusammen ${U(v+fee)}. Abgebucht wurden ${fmtNum(q)} ${coin}. Prüfe die drei Zahlen in der Karten-App. Ohne Beleg rechnet das Tool den Wert aus „Abgebucht“ minus Kartengebühr.`
     :`Wert ${U(v)} ist mehr als der abgebuchte Betrag. Abgebucht wurden ${fmtNum(q)} ${coin}. Prüfe die Zahlen in der Karten-App.`,ok:'Trotzdem speichern',no:'Zurück zum Formular',back:true})}
+// Ab 0.214 (Florians Antwort 1 zur Freigabe 0.214, Variante c): Rückfrage zu einer Rückerstattung, die vor ihrer Zahlung liegt oder größer ist als der Rest der
+// Zahlung (nach den anderen Rückerstattungen zu ihr); im nächsten Jahr keine Rückfrage (der Begriff am Satz sagt es). Promise: true = speichern
+// Der Rest der Zahlung und der Teil darüber kommen aus der Wurzel kxRueck (dieselbe Reihenfolge nach der Zeit wie die Rechnung), mit dem Entwurf statt des
+// bearbeiteten Eintrags (EDIT)
+function rueckAsk(of,d,q,coin,tm,w){const p=S.cx.find(x=>x.id===of);if(!p||p.kind!=='bezahlung'||!p.date||!d||d.slice(0,4)!==p.date.slice(0,4))return Promise.resolve(true);const pd=fD(p.date);
+  if(d<p.date)return askBox({title:'Rückerstattung vor der Zahlung',text:`Die Rückerstattung liegt vor der Zahlung vom ${pd}, deshalb zählt sie ganz als Zugang zum Tageswert.`,ok:'Trotzdem speichern',no:'Zurück zum Formular',back:true});
+  const L=S.cx.filter(x=>x.id!==EDIT),T=kxRueck([...L,{id:-1,kind:'rueckerst',of,date:d,time:tm||'',qty:q,wallet:w||p.wallet,coin:coin||p.coin}]).t[L.length];
+  if(!T||!(T.ex>0))return Promise.resolve(true);
+  const M=x=>`${fmtNum(x)} ${coin}`,vor=+(p.qty-T.st).toFixed(8)>1e-9;
+  return askBox({title:'Rückerstattung größer als die Zahlung',text:`Die Rückerstattung (${M(q)}) ist größer als ${vor?`der Rest der Zahlung vom ${pd} (${M(T.st)})`:`die Zahlung vom ${pd} (${M(p.qty)})`}, deshalb zählt der Teil darüber (${M(T.ex)}) als Zugang zum Tageswert.`,ok:'Trotzdem speichern',no:'Zurück zum Formular',back:true})}
 async function addCx(){
   // Ab 0.211: Namen der Felder wie im Formular (cxFeldN), bei den Tausch-Arten „Bekommen (Menge)“ usw.
   const fv={kind:$('cx-kind').value,karte:$('cx-kind').value==='bezahlung'&&cxCardW()};
-  if(!askDots([[$('cx-qty'),cxFeldN(fv,'qty')],[$('cx-qin'),cxFeldN(fv,'qin')],[$('cx-qty2'),cxFeldN(fv,'qty2')],[$('cx-otherq'),cxFeldN(fv,'otherQ')],[$('cx-eur'),CX_SW[fv.kind]?$('cx-eur-t').textContent:cxFeldN(fv,'eur')],[$('cx-geur'),GIFT_T.eur],[$('cx-fee'),cxFeldN(fv,'fee')],[$('cx-kestv'),'Abgezogene KESt'],[$('cx-recv'),'Wert der erhaltenen Coins']],$('cxmsg'),addCx))return;
+  if(!askDots([[$('cx-qty'),cxFeldN(fv,'qty')],[$('cx-qin'),cxFeldN(fv,'qin')],[$('cx-qty2'),cxFeldN(fv,'qty2')],[$('cx-otherq'),cxFeldN(fv,'otherQ')],[$('cx-eur'),CX_SW[fv.kind]?$('cx-eur-t').textContent:cxFeldN(fv,'eur')],[$('cx-geur'),giftNm($('cx-pn').value).eur],[$('cx-fee'),cxFeldN(fv,'fee')],[$('cx-kestv'),'Abgezogene KESt'],[$('cx-recv'),'Wert der erhaltenen Coins']],$('cxmsg'),addCx))return;
+  // Ab 0.214 (Florians Auftrag 0.214, A1): Zahlung mit Karte: leerer Beleg zählt wie zugeklappt; ohne Beleg der Wert aus „Abgebucht“ minus Kartengebühr,
+  // die Gebühr auf Cent im Feld (wie bis 0.213 „Berechnen“)
+  if(fv.karte){if(CX_KZB&&!$('cx-eur').value.trim()){CX_KZB=false;const t=document.querySelector('[data-kzbt="cx"]');if(t)kzBeleg(t,false)}if(!CX_KZB)cxKzSync(true)}
   const d=$('cx-date').value,k=$('cx-kind').value,w=$('cx-wallet').value,to=$('cx-to').value,c=$('cx-coin').value,c2=$('cx-coin2').value,q=parseDe($('cx-qty').value),q2=parseDe($('cx-qty2').value);
   // Ab 0.51 (2): Der Satz unter dem Formular bleibt, die Felder werden zusätzlich markiert (ohne zweiten Satz). nd(…) gibt false zurück.
   const nd=(...L)=>needMark($('cx-form'),L.map(x=>[x,'']));
@@ -13981,6 +14218,7 @@ async function addCx(){
   // Ab 0.213 (C3): Beträge über betragLies (der genaue Wert bleibt, solange das Feld nicht geändert ist)
   const opt=id=>{const s=$(id).value.trim();return s?betragLies($(id)):null};
   const qin=F.qin?opt('cx-qin'):null,fee=F.fee||F.feeIn?opt('cx-fee'):null,kest=F.kest&&!DE&&$('cx-kest').checked,kv=kest?opt('cx-kestv'):null,nft=F.recv&&!DE&&$('cx-nft').checked,recv=F.recv&&(DE||nft)?opt('cx-recv'):null;
+  if(fv.karte&&!CX_KZB&&q>0&&fee!=null&&fee>=0&&kzWert(q,fee).bad){msg('cxmsg','bad','Die Kartengebühr ist nicht kleiner als „Abgebucht“. Prüfe die beiden Zahlen.');return nd('#cx-fee','#cx-qty')}
   const missing=[],ms=[];if(!d){missing.push('Datum');ms.push('#cx-date')}if(!(q>0)){missing.push(cxFeldN({kind:k},'qty'));ms.push('#cx-qty')}
   if(F.eur&&!F.gift&&!ersatz&&!(amt>=0)){missing.push(CX_SW[k]?$('cx-eur-t').textContent:cxFeldN(fv,'eur'));ms.push('#cx-eur')}
   // Ab 0.213: im Formular mit den Namen der Zeilen im Block (cxKaText), z. B. „Was Anna dafür bezahlt hat“
@@ -13994,7 +14232,7 @@ async function addCx(){
   if(qin!=null&&!(qin>0)){msg('cxmsg','bad',`${cxFeldN(fv,'qin')}: Das ist keine gültige Zahl. Schreibe z. B. 998,90 oder lass das Feld leer.`);return nd('#cx-qin')}
   for(const [v,n,id] of [[fee,cxFeldN(fv,'fee'),'#cx-fee'],[kv,'Abgezogene KESt','#cx-kestv'],[recv,'Wert der erhaltenen Coins','#cx-recv']])if(v!=null&&!(v>=0)){msg('cxmsg','bad',`${n}: Das ist keine gültige Zahl. Schreibe z. B. 1,50 oder lass das Feld leer.`);return nd(id)}
   // Ab 0.48 (Nachtrag 1, 3.2): auch eine Zahlung braucht einen Wert über 0
-  if(F.pos&&!(amt>0)){msg('cxmsg','bad',k==='bezahlung'?`Trage den Wert der Zahlung ein oder klicke auf ${cxCardW()?'„Berechnen“':'≈'}. Ein Wert von 0 geht hier nicht.`:'Trage den Euro-Wert ein oder klicke auf ≈. Ein Einkaufswert von 0 geht hier nicht.');return nd('#cx-eur')}
+  if(F.pos&&!(amt>0)){msg('cxmsg','bad',k==='bezahlung'?`${fv.karte?(CX_KZB?'Trage den Kaufpreis laut Beleg ein.':'Der Wert der Zahlung ist 0,00 USD.'):'Trage den Wert der Zahlung ein oder klicke auf ≈.'} Ein Wert von 0 geht hier nicht.`:'Trage den Euro-Wert ein oder klicke auf ≈. Ein Einkaufswert von 0 geht hier nicht.');return nd('#cx-eur')}
   if(F.to&&!to){msg('cxmsg','bad','Wähle bei „Nach“ eine Wallet oder lege mit „+ Neue Wallet …“ bzw. „+ Neue Karte …“ eine an.');return nd('#cx-to')}
   if(k==='uebertrag'&&w===to){msg('cxmsg','bad','Wähle bei „Nach“ eine andere Wallet als bei „Von“.');return nd('#cx-to')}
   if(k==='tausch'&&c===c2){msg('cxmsg','bad','Wähle bei „Bekommen“ einen anderen Coin als bei „Hergegeben“.');return nd('#cx-coin2')}
@@ -14011,6 +14249,9 @@ async function addCx(){
   // (auch ohne Gebühr, Florians Antwort 4): vorher ein Fenster statt eines Satzes im Toast danach. Kommt jedes Mal, solange der Widerspruch besteht, auch
   // beim Bearbeiten. „Zurück zum Formular“ (Hauptknopf, Enter, Esc, Klick daneben) speichert nichts, Cursor im Feld „Wert“; „Trotzdem speichern“ speichert.
   if(k==='bezahlung'&&usdIn&&cxCardW()&&amt+(fee||0)>q+PAY_TOL&&!(await payOverAsk(amt,fee||0,q,c))){const e=$('cx-eur');if(e&&e.offsetParent){e.focus();if(e.select)e.select()}return false}
+  // Ab 0.214 (Florians Antwort 1 zur Freigabe 0.214, Variante c): Rückerstattung vor ihrer Zahlung oder größer als der Rest der Zahlung (im selben Jahr):
+  // vorher eine Rückfrage mit einem Satz, was das Tool dann rechnet (Wurzel kxRueck); „Zurück zum Formular“ speichert nichts
+  if(k==='rueckerst'&&ofId&&!(await rueckAsk(ofId,d,q,c,$('cx-time').value,$('cx-wallet').value))){const e=$('cx-of');if(e&&e.offsetParent)e.focus();return false}
   // Preis des Geschenks unbekannt: Tageswert am Geschenktag
   if(unkp){const x=await dayValue(d,q,false);if(!x)return;amt=x.v}
   // Ab 0.56 (1): Seiten mit Adresse (cxSides) schreiben ins Adressbuch. Weicht die Wahl vom Adressbuch ab, fragt das Tool vorher (addrMvTxt);
@@ -15976,7 +16217,12 @@ ${ECB_CITE}`},
   // Zahlung mit Karte: Florians Wortlaut aus 0.137 (Hilfetext „bezkarte“ bis 0.212), auf die drei Begriffe verteilt
   fkabgk:{t:'Abgebucht',h:'Der abgebuchte Betrag laut Karten-App, mit Gebühr (z. B. 50,00).'},
   fkkgeb:{t:'Kartengebühr',h:'Die Kartengebühr laut Karten-App, in USD (z. B. 1,50), oder der Prozentsatz im Feld mit „%“.'},
-  fkwdz:{t:'Wert der Zahlung',h:'Das Tool rechnet den Wert selbst: abgebuchter Betrag in USD minus Kartengebühr. Klicke dafür auf „Berechnen“ (im Beispiel 48,50 USD).\nHast du einen Beleg in einer anderen Währung, kannst du stattdessen hier den Kaufpreis von dort eintragen (z. B. 43,00 €). Das ist genauer, weil dann auch der Wechselkurs der Karte als Kosten zählt.'},
+  // Ab 0.214 (Florians Auftrag 0.214, A1): Beleg im Baustein „Kartenzahlung“; A3: Begriffe im Fenster der Tag-Zeile (Text je Stelle über data-glhh)
+  fkkpbk:{t:'Kaufpreis laut Beleg',h:'Der Preis, der auf dem Beleg steht, in der Währung des Geschäfts (z. B. 43,00 €). Nicht der abgebuchte Betrag. Das Tool rechnet zum EZB-Kurs des Tages in Euro um.\nDas ist genauer als die Rechnung mit der Kartengebühr, weil dann auch der Wechselkurs der Karte als Kosten zählt.'},
+  verkn:{t:'Verknüpft',h:''},
+  tagdatenz:{t:'Tag-Daten',h:''},
+  // Ab 0.214 (Florians Auftrag 0.214, A1): ohne „Berechnen“, der Wert rechnet sich beim Tippen
+  fkwdz:{t:'Wert der Zahlung',h:'Das Tool rechnet den Wert selbst, während du tippst: abgebuchter Betrag in USD minus Kartengebühr (im Beispiel 48,50 USD).\nHast du einen Beleg in einer anderen Währung, klicke auf „Ich habe einen Beleg mit dem Kaufpreis“ und trag den Kaufpreis von dort ein (z. B. 43,00 €). Dann gilt dieser.'},
   fkgeb:{t:'Gebühr',h:'Coins, die als Gebühr weggehen, z. B. die Netzwerkgebühr bei einem Übertrag. Die Menge siehst du im Verlauf deiner Wallet.'},
   fkklvk:{t:'kleiner Verkauf',h:'Steuerlich bezahlst du damit eine Leistung (EStR Rz 6178v): Das Tool rechnet sie als Verkauf zum Tageswert (Menge ÷ EZB-Kurs). Meist geht es um Cents.',de:'Das Tool rechnet sie als Verkauf zum Tageswert (Menge ÷ EZB-Kurs). Meist geht es um Cents. Deine Steuerberatung bekommt dazu eine Frage in der Zusammenfassung.'},
   fkverl:{t:'Verloren',h:'Coins, die durch Diebstahl, Betrug, einen Hack oder einen verlorenen Schlüssel weg sind.'},
@@ -15984,7 +16230,9 @@ ${ECB_CITE}`},
   fkbzb:{t:'Bekommen',h:'Coins, die du direkt als Bezahlung für eine Leistung bekommen hast. Provisionen von Tag gehören nicht dazu.'},
   fkbzek:{t:'Einkaufswert',h:'Das Tool nimmt den Tageswert am Eingangstag: Menge ÷ EZB-Kurs (1 Coin = 1 USD). Die Coins gehen mit diesem Wert in den Ø-Preis der Wallet.',de:'Das Tool nimmt den Tageswert am Eingangstag: Menge ÷ EZB-Kurs (1 Coin = 1 USD). An diesem Tag beginnt die Haltefrist.'},
   fkzur:{t:'Zurückbekommen',h:'Coins, die du zurückbekommst, z. B. nach einer Rücksendung.'},
-  fkrg:{t:'rückgängig',h:'Die Coins kommen mit ihrem ursprünglichen Einkaufswert zurück. Das gilt im selben Jahr. Kommt die Erstattung erst im nächsten Jahr, zählt sie als Zugang zum Tageswert.',de:'Die Coins kommen mit ihrem ursprünglichen Einkaufswert und Kaufdatum zurück. Das gilt im selben Jahr. Kommt die Erstattung erst im nächsten Jahr, zählt sie als Kauf zum Tageswert.'},
+  // Ab 0.214 (Florians Antwort 2 zur Freigabe 0.214, Wortlaut aus dem Plan; der letzte Satz zu Antwort 1, Variante c)
+  fkrg:{t:'zieht diese Menge von der Zahlung ab',h:'Die Zahlung zählt dann nur mit dem Rest als Verkauf, die Coins kommen mit ihrem ursprünglichen Einkaufswert zurück. Das gilt im selben Jahr. Kommt die Erstattung erst im nächsten Jahr, bleibt die Zahlung ein Verkauf und die Coins zählen als Zugang zum Tageswert.\nIst die Rückerstattung größer als die Zahlung, zählt der Teil darüber als Zugang zum Tageswert.',
+    de:'Die Zahlung zählt dann nur mit dem Rest als Verkauf, die Coins kommen mit ihrem ursprünglichen Einkaufswert und Kaufdatum zurück. Das gilt im selben Jahr. Kommt die Erstattung erst im nächsten Jahr, bleibt die Zahlung ein Verkauf und die Coins zählen als Kauf zum Tageswert.\nIst die Rückerstattung größer als die Zahlung, zählt der Teil darüber als Kauf zum Tageswert.'},
   fkhat:{t:'Bestand vor dem Start',h:'Coins, die du schon hattest, bevor du mit dem Tool angefangen hast. Rechnerisch ist das ein Kauf. Der eigene Name zeigt dir und deiner Steuerberatung, was gemeint ist.'},
   fkhek:{t:'Einkaufswert',h:'Was du damals bezahlt hast, inklusive Kaufgebühren. Kennst du ihn nicht, klicke auf „≈“. Das Tool trägt dann den Tageswert ein (Menge ÷ EZB-Kurs am Datum), als Schätzung.'},
   fkblt:{t:'Betrag laut Tag',h:'Der Betrag, wie Tag ihn zeigt. Bei „Anderer Coin“ in USD.'},
@@ -17918,18 +18166,30 @@ $('cx-cur').onchange=()=>{delete $('cx-eur').dataset.est;delete $('cx-eur').data
 $('cx-wallet').addEventListener('change',()=>cxHelp());
 // Ab 0.41: Zahlung mit ≈ (USD): ändert sich die Gebühr, rechnet der Wert mit. Ab 0.137 bei einer Karte nur, wenn der Wert mit „Berechnen“ entstand und in
 // USD steht (Weg 1, wie die Kartengebühr); steht er in einer anderen Währung (Weg 2), rechnet eine geänderte Gebühr ihn nie neu (Florians Korrektur b).
-function cxFeeRe(){const e=$('cx-eur');if($('cx-kind').value!=='bezahlung'||$('cx-cur').value!=='USD')return;const card=cxCardW();if(card?e.dataset.calc!=='1':e.dataset.est!=='1')return;
+// Ab 0.214: bei einer Karte rechnet cxKzSync (Baustein „Kartenzahlung“) den Wert, hier nur noch ≈ einer anderen Wallet
+function cxFeeRe(){const e=$('cx-eur');if($('cx-kind').value!=='bezahlung'||$('cx-cur').value!=='USD'||cxCardW())return;if(e.dataset.est!=='1')return;
   const q=parseDe($('cx-qty').value),s=$('cx-fee').value.trim(),f=s?parseDe(s):0;if(!(q>0)||!(f>=0))return;
-  if(card){const fc=Math.round(f*100+1e-7)/100;if(fc<q)e.value=numIn(cent(q-fc));return}
   const x=payEst(q,f);if(!x.bad)e.value=numIn(x.usd)}
 $('cx-fee').addEventListener('input',cxFeeRe);
 // Ab 0.55 (1): Baustein „Geschenk“ im Formular „Neuer Eintrag“ (ids cx-geur, cx-unkp, cx-gd, cx-unkd, cx-pn)
 $('cx-gift').innerHTML=giftH('cx','ein');
 // Ab 0.211 (Florians Auftrag 0.211, Phase 4c): Rückerstattung: Passt der Text der gewählten Zahlung nicht ins Feld (am Handy), steht er ganz darunter, zweizeilig erlaubt
-function cxOfFit(){const s=$('cx-of'),h=$('cx-of-h'),o=s.selectedOptions[0];h.textContent='';if(!o||!o.value||!s.getClientRects().length)return;
+function cxOfFit(){const s=$('cx-of'),h=$('cx-of-h'),o=(s.selectedOptions||[])[0];h.textContent='';if(!o||!o.value||!s.getClientRects||!s.getClientRects().length)return;
   const cs=getComputedStyle(s),c=cxOfFit.c||(cxOfFit.c=document.createElement('canvas').getContext('2d'));c.font=`${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
   if(c.measureText(o.textContent).width>s.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)-24)h.textContent=o.textContent}
-$('cx-of').addEventListener('change',cxOfFit);addEventListener('resize',()=>{if($('cx-of-l').style.display!=='none')cxOfFit()});
+$('cx-of').addEventListener('change',cxOfFit);
+// Ab 0.214 (Florians Auftrag 0.214, B1): „Gehört zu Zahlung“ zeigt nur Zahlungen bis zum Zeitpunkt der Rückerstattung (am selben Tag mit früherer oder ohne
+// Uhrzeit) und mit mindestens dieser Menge (Rest nach den anderen Rückerstattungen zu dieser Zahlung); „alle zeigen“ zeigt jede Zahlung mit Datum (wie bis
+// 0.213). Die gewählte Zahlung bleibt in der Liste. CX_OFV = Zahlung des geöffneten Eintrags.
+let CX_OFV=0;
+function cxOfFill(){const s=$('cx-of'),v=+s.value||CX_OFV||0,d=$('cx-date').value,tm=($('cx-time').value||'').slice(0,5),q=parseDe($('cx-qty').value),all=$('cx-ofall').checked;
+  // Rest je Zahlung aus der Wurzel kxRueck (ohne den bearbeiteten Eintrag)
+  const A=S.cx.filter(x=>x.id!==EDIT),RQ=kxRueck(A).rq,rest=c=>c.qty-(RQ[A.indexOf(c)]||0);
+  const ok=c=>all||((!d||c.date<d||(c.date===d&&(!tm||!c.time||c.time.slice(0,5)<=tm)))&&(!(q>0)||rest(c)>=q-1e-9));
+  const L=S.cx.filter(x=>x.kind==='bezahlung'&&x.date&&(ok(x)||x.id===v)).sort((a,b)=>a.date<b.date?1:-1);
+  s.innerHTML=`<option value="">${L.length?'bitte wählen':'keine passende Zahlung'}</option>`+L.map(x=>`<option value="${x.id}"${x.id===v?' selected':''}>${fD(x.date)} · ${fmtNum(x.qty)} ${x.coin} · ${esc(x.wallet)}</option>`).join('');cxOfFit()}
+for(const id of ['cx-date','cx-time','cx-qty','cx-ofall'])$(id).addEventListener(id==='cx-ofall'?'change':'input',()=>{if($('cx-kind').value==='rueckerst')cxOfFill()});
+$('cx-kind').addEventListener('change',()=>{if($('cx-kind').value==='rueckerst')cxOfFill()});addEventListener('resize',()=>{if($('cx-of-l').style.display!=='none')cxOfFit()});
 // Ab 0.211 (Phase 1 und 2): Rechenhilfe und „Wert dessen, was du bekommen hast (€)“ aus den Bausteinen (rhH, bwH)
 $('cx-rh').className='rh';$('cx-rh').innerHTML=rhInH('cx','');$('cx-recvw').innerHTML=bwH({id:'cx-recv',cls:'phl',ph:'leer = Tageswert'});
 for(const id of ['cx-unkp','cx-unkd','cx-kest','cx-nft','cx-date','cx-gd'])$(id).addEventListener('change',()=>cxHelp());
@@ -17954,6 +18214,9 @@ for(const id of ['cx-coin','cx-coin2','cx-date','cx-wallet'])$(id).addEventListe
 // Ab 0.213: Namen mit Menge, Gebühr beim Übertrag, Einkaufswert bei „Bezahlung erhalten“, „Zum Weitergeben“ und der Name beim Geschenk folgen jeder Eingabe
 function cxKaJetzt(){const k=$('cx-kind').value;if(!k||CX_SW[k])return;const f=CX_FIELDS[k]||{};cxKaText(k,cxLand()==='DE',k==='bezahlung'&&cxCardW(),!!f.tag&&$('cx-coin').value===TAG_OC)}
 for(const id of ['cx-qty','cx-qin','cx-pn','cx-date','cx-time'])$(id).addEventListener('input',cxKaJetzt);
+// Ab 0.214: Zahlung mit Karte: Gebühr, Prozent und Beleg rechnen den Wert neu; getippte Menge oder Gebühr macht ihn zur Rechnung (nicht mehr geschätzt, wie bis 0.213 „Berechnen“)
+for(const id of ['cx-fee','cx-feep','cx-eur'])$(id).addEventListener('input',cxKaJetzt);
+for(const id of ['cx-qty','cx-fee','cx-feep'])$(id).addEventListener('input',()=>{if($('cx-kind').value==='bezahlung'&&cxCardW()&&!CX_KZB)delete $('cx-eur').dataset.est});
 for(const id of ['cx-date','cx-wallet'])$(id).addEventListener('change',cxKaJetzt);
 for(const [a,b] of [['cx-coin','cx-coin2'],['cx-coin2','cx-coin']])$(a).addEventListener('change',()=>{if($('cx-kind').value==='tausch'&&$(a).value===$(b).value){$(b).value=$(a).value==='USDC'?'USDT':'USDC';cxSwText()}},true);
 $('btn-cxcancel').onclick=()=>{endEdit();msg('cxmsg','','');closeModal()};
@@ -18274,7 +18537,7 @@ $('btn-boot-wipe').onclick=()=>$('btn-wipe').onclick();
 // Ein Klick daneben schließt die Rückfrage wieder wie „Abbrechen“, auch aus dem Hinweis beim Start.
 $('btn-wipe').onclick=async()=>{if(!(await askBox({title:'Alles löschen',text:'Wirklich alle Daten aus diesem Browser löschen?',ok:'Alles löschen',danger:true,more:ASK_BK})))return;BOOT_BAD=false;S=blank();S.ui.tab='reports';save(true);try{sessionStorage.setItem(KEY+'-wiped','1')}catch(e){}location.reload()};
 // Version und Datum: bei der Weitergabe auf 1.0 und den Tag der Weitergabe setzen
-const VERSION='0.213',VDATE='29.11.2026',DL_URL='https://trading-bilanz.github.io';
+const VERSION='0.214',VDATE='29.11.2026',DL_URL='https://trading-bilanz.github.io';
 /* ================= TEXTE ZUM TAUSCHEN (ab 0.134) =================
    KOMMT: Punkte der Karte „Was vielleicht noch kommt“ im Reiter „Resonanz“, je Punkt ein Text in Anführungszeichen, getrennt mit Komma,
    z. B. const KOMMT=['Erster Punkt','Zweiter Punkt']. Solange die Liste leer ist, ist die ganze Karte unsichtbar.
