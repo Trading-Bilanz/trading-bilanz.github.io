@@ -30,7 +30,11 @@
   /* Text (0.33): Haupttext fast schwarz, Nebentexte (ink2, muted) mindestens 7 zu 1 auf Seite, Karte, Zeilen (sub-bg) und Hinweisen (accent-soft),
      farbige Texte mindestens 4,5 zu 1. Werte und Prüfung im Bericht zu 0.33. */
   --bg:#f6f5f2; --card:#ffffff; --ink:#1a1a1a; --ink2:#373d43; --muted:#454b51;
-  --line:#e2e0da; --accent:#2a63a6; --accent-soft:#e6eef8; --neg:#c2410c; --pos:#1f7a4d; --neg-gs:#b03a0b;
+  /* Ab 0.210 (Florians Regel „Blaue Schrift heißt: anklickbar“, GESTALTUNG Abschnitt 6; Variante B): --accent ist das eine Schriftblau für alles
+     Anklickbare als Text (aufklappen, ändern, Fenster, springen, Links), auch Rahmen beim Darüberfahren, Fokus und „Du bist hier“ (Florians Antwort 2).
+     Werte des bisherigen Linkblaus, hell #0b57d0 (6,4 : 1 auf --card), dunkel #8ab4f8 (7,6 : 1). Bis 0.209 hell #2a63a6, dunkel #6ea3e0.
+     --graf: das eigene Blau der Grafiken (Balken, Linie, Punkte, Symbol am Reiter Auswertung, Hinweis „↻ Dreh dein Gerät“), die Werte des Akzentblaus bis 0.209. */
+  --line:#e2e0da; --accent:#0b57d0; --graf:#2a63a6; --accent-soft:#e6eef8; --neg:#c2410c; --pos:#1f7a4d; --neg-gs:#b03a0b;
   /* Ab 0.98 (Florians Auftrag): eine gelbe Fläche für alle (--warn-bg, Gelb des Kastens aus 0.97, vorher #fff4dc / dunkel #3a2f14). Sie gilt für
      .msg.warn, den Stand-Kasten im Reiter Kurse und bis 0.197 den gelben Kasten der Begrüßung (.ystr, ab 0.198 ein grauer Strich). Schrift: --warn-ink hell 6,6 : 1, dunkel 8,6 : 1 */
   /* Ab 0.207: helles Gelb einer Zeile im Fenster „Bestand ansehen und prüfen“, die nicht passt (Florians Vorlage aus dem Chat) */
@@ -59,8 +63,9 @@
   /* Ab 0.57: Sand für „In der Liste zeigen“ (springt in „Alle Vorgänge“), keine Bedeutung wie OK, Warnung oder Art */
   --go-line:#a8946f; --go-bg:#f7f2e9; --go-dk:#8a7653;
   /* Ab 0.175 (Florians Auftrag 0.175, Phase 3): Blau der Textlinks (Reiter „Resonanz“, Fußzeile, „Datenschutz“, „Wertschätzung teilen“ und die Links,
-     die bis 0.174 die Farbe des Browsers hatten). Hell 6,4 : 1 auf --card, 5,9 : 1 auf --bg, mindestens 5,4 : 1 auf allen Meldungsflächen; dunkel unten */
-  --link:#0b57d0;
+     die bis 0.174 die Farbe des Browsers hatten). Hell 6,4 : 1 auf --card, 5,9 : 1 auf --bg, mindestens 5,4 : 1 auf allen Meldungsflächen; dunkel unten.
+     Ab 0.210 dasselbe Blau wie --accent (eine Wurzel, Florians Regel „Blaue Schrift heißt: anklickbar“); bis 0.209 hell #0b57d0, dunkel #8ab4f8 eigens. */
+  --link:var(--accent);
   --radius:10px;
   /* Kleine Schrift (0.33 je 1 px größer): --fs-s war 13px, --fs-xs 12px, --fs-xxs 11px */
   --fs-s:14px; --fs-xs:13px; --fs-xxs:12px;
@@ -70,7 +75,7 @@
 @media (prefers-color-scheme: dark){
   :root{
     --bg:#15181b; --card:#1e2226; --ink:#f2f4f6; --ink2:#cfd5db; --muted:#bec5cc;
-    --line:#30363c; --accent:#6ea3e0; --accent-soft:#22324a; --neg:#f08a5d; --pos:#5cc08d; --neg-gs:#f08a5d;
+    --line:#30363c; --accent:#8ab4f8; --graf:#6ea3e0; --accent-soft:#22324a; --neg:#f08a5d; --pos:#5cc08d; --neg-gs:#f08a5d;
     --kb-y-bg:#2a281d;
     --warn-bg:#37321a; --warn-ink:#f2cf80; --ok-bg:#163326; --ok-ink:#8fdcb2; --bad-bg:#3d1f16; --bad-ink:#f5a88a;
     --st-ok-ink:#8fdcb2; --st-warn-ink:#f2cf80;
@@ -83,8 +88,8 @@
     --gold-ink:#d9b97f; --gold-soft:#2c271f;
     --jr-dawn:#3a3020;
     --go-line:#9c8a6a; --go-bg:#2a251e; --go-dk:#b8a582;
-    /* Ab 0.175: Blau der Textlinks dunkel (Florians Antwort 8a zur Freigabe 0.175): 7,6 : 1 auf --card, 8,5 : 1 auf --bg, mindestens 6,1 : 1 auf allen Meldungsflächen */
-    --link:#8ab4f8;
+    /* Ab 0.175: Blau der Textlinks dunkel (Florians Antwort 8a zur Freigabe 0.175): 7,6 : 1 auf --card, 8,5 : 1 auf --bg, mindestens 6,1 : 1 auf allen Meldungsflächen.
+       Ab 0.210 kommt der Wert über --accent (oben: --link ist var(--accent)) */
     color-scheme:dark;
   }
 }
@@ -152,7 +157,9 @@ p.idat{margin:6px 0 0}
   transform:skewX(-20deg);background:linear-gradient(90deg,transparent,rgba(255,255,255,.85),transparent)}
 @keyframes stschim{0%{opacity:1;transform:skewX(-20deg) translateX(0)}100%{opacity:1;transform:skewX(-20deg) translateX(420%)}}
 #btn-steps.glanz::after,.tq.glanz::after{animation:stschim 1.2s ease-in-out var(--gd,0s) 3}
-@media (prefers-reduced-motion:reduce){#btn-steps.glanz,nav #tabs button.tq.glanz{box-shadow:0 0 0 3px var(--accent)}#btn-steps.glanz::after,.tq.glanz::after{animation:none}}
+/* Ab 0.210: der ruhige Ring im Knopfblau (Florians Regel „Blaue Schrift heißt: anklickbar“, Antwort 1 zur Freigabe 0.210; bis 0.209 --accent) */
+@media (prefers-reduced-motion:reduce){
+#btn-steps.glanz,nav #tabs button.tq.glanz{box-shadow:0 0 0 3px var(--btn)}#btn-steps.glanz::after,.tq.glanz::after{animation:none}}
 #intro-dl p{margin:0}
 /* Ab 0.97 (Florians Auftrag): Hinweis zum Weiterscrollen in der Begrüßung, ab 0.98 in allen Fenstern mit fester Knopfleiste. Steht in der festen Knopfleiste (.mft, sticky) und ragt darüber in den
    scrollbaren Bereich: Verlauf in die Farbe des Fensters (--card, hell und dunkel) und ein kleiner Pfeil. Sichtbar nur, solange unten noch Inhalt kommt
@@ -185,7 +192,8 @@ section{scroll-margin-top:calc(var(--navh,70px) - var(--tabsoff,0px))}
 #tabs button.on{background:var(--card);color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.06)}
 .dot{width:20px;height:20px;border-radius:50%;display:inline-grid;place-items:center;font-size:12px;font-weight:700;background:var(--line);color:var(--ink2)}
 .dot.ok{background:var(--pos);color:var(--on-mid)}
-.dot.todo{background:var(--accent);color:var(--on-mid)}
+/* Ab 0.210: Zahl am Reiter Wallet als gefüllter Kreis im Knopfblau, Zahl weiß (5,3 : 1, hell und dunkel; Florians Antwort 1 zur Freigabe 0.210). Bis 0.209 --accent mit --on-mid */
+.dot.todo{background:var(--btn);color:#fff}
 /* Ab 0.61: Dateien warten in „＋ Daten“ (Reiter Wallet, Kacheln) */
 .dot.wait{background:var(--sig-y);color:var(--sig-y-ink)}
 .dtwh{overflow-wrap:anywhere}
@@ -351,7 +359,7 @@ tr.sum td b,tr.gesamt td b,.tdbk tr.tdcur td b,.tdrund li.tdcur>.tdar b{font-wei
 /* Ab 0.108: Hinweis als kleiner hellblauer Kasten, nur so breit wie der Text, bricht bei Platzmangel um. Steht unter der ganzen Kopfzeile
    (Titel, Zeitraum, Knöpfe), nicht mehr in der schmalen Spalte neben den Knöpfen. Schrift --accent auf --accent-soft: hell 5,23 : 1,
    dunkel 4,92 : 1. Das Zeichen ↻ ist Schmuck (aria-hidden). Kein Link: keine Unterstreichung, normaler Mauszeiger */
-.gfs p.gfsrot{flex:none;align-self:flex-start;width:fit-content;max-width:100%;box-sizing:border-box;margin:0;padding:2px 8px;border-radius:6px;background:var(--accent-soft);color:var(--accent);text-decoration:none;cursor:default}
+.gfs p.gfsrot{flex:none;align-self:flex-start;width:fit-content;max-width:100%;box-sizing:border-box;margin:0;padding:2px 8px;border-radius:6px;background:var(--accent-soft);color:var(--graf);text-decoration:none;cursor:default}
 .gfsb{display:flex;gap:8px;flex:none;align-items:center}
 .gfsc{flex:1;min-height:0;display:flex;overflow:hidden}
 .gfsc .chart{flex:1;min-width:0;min-height:0}
@@ -534,7 +542,8 @@ button.zlink{border:0;background:none;padding:0;font:inherit;cursor:pointer}
 #wbar .wbb{flex:none;font-weight:600} /* ab 0.151 (Florians Auftrag): Knöpfe ohne Beschriftung fett wie in der Filterzeile der Auswertung (.fsel .ft) */
 #wbar.meas .fdd,#wbar.meas .fsel{flex:none!important;max-width:none!important}#wbar.meas .fsel .ft{white-space:nowrap!important}
 #wbar[data-st] .fsel .ft{white-space:nowrap}
-#wbar .wbn{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:var(--accent);color:var(--on-mid);font-size:12px;font-weight:700}
+/* Ab 0.210: Zahl in der Leiste des Reiters Wallet wie die Zahl am Reiter (Knopfblau, Zahl weiß; bis 0.209 --accent mit --on-mid) */
+#wbar .wbn{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:var(--btn);color:#fff;font-size:12px;font-weight:700}
 #wbar .wbn.imp{background:var(--sig-r)}
 #wbar .wbn.chk{background:var(--sig-y);color:var(--sig-y-ink)}
 #wbar .wbn.inf{background:var(--sig-g);color:#15181b}
@@ -1499,6 +1508,11 @@ button.zlink.msvt{color:var(--accent);font-weight:600}button.msvt::before{conten
 .mset{min-width:0;display:flex;flex-direction:column}.mset>.small{color:var(--ink2);font-variant-numeric:tabular-nums}
 .msew{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
 @media(max-width:560px){.mse{grid-template-columns:auto minmax(0,1fr) auto;gap:0 10px}.msed{grid-column:1;grid-row:1}.msek{grid-column:2/4;grid-row:1}.mset{grid-column:1/3;grid-row:2}.msew{grid-column:3;grid-row:2}.mse::before{top:10px}}
+/* Ab 0.210 (Florians Auftrag 0.210, Phase 3, Antwort 8 zur Freigabe): Am PC (ab 561 px) ist die Datumsspalte des Verlaufs so breit wie „September 2026“
+   in der Schrift des Geräts, damit ein Monat nie an die Art stößt: ein unsichtbarer Platzhalter in jeder Datumszelle (Höhe 0), die Spalte so breit wie
+   ihr Inhalt, mindestens 92 px. Gemessen 0.210: mit Selawik (Breiten wie Segoe UI) 94,3 px, mit Inter 104,6 px. Bis 0.209 fest 92 px („September
+   2026“ stieß mit Inter an „Rekord“). Am Handy (bis 560 px) unverändert, dort steht die Art neben dem Datum; nicht im Verlauf der Jahresrückblicke (.jre). */
+@media(min-width:561px){.mse:not(.jre){grid-template-columns:minmax(92px,max-content) 84px minmax(0,1fr) auto}.mse:not(.jre) .msed::after{content:"September 2026";display:block;height:0;overflow:hidden;visibility:hidden}}
 button.zlink.msn{color:var(--ink);font-weight:600;text-align:left;white-space:normal;padding:0}
 @media (hover:hover) and (pointer:fine){.mse:hover .msn{text-decoration:underline}}
 button.zlink.msn:focus{text-decoration:none}.msn:focus-visible{text-decoration:underline}
@@ -1763,7 +1777,7 @@ button.zlink.jrka{color:var(--accent);font-weight:600;padding:0}
 #tabs .tsym{display:inline-flex;align-items:center;justify-content:center;width:26px;height:20px;flex:none;line-height:0}
 #tabs .tsym svg.tsy{width:26px;height:18px;display:block}
 /* Ab 0.148: vier Balken in --accent; ab 0.149 die Linie hell und dunkel im Gold der Reiter-Umrandung (--tab-line, Florians Auftrag; 0.148 dunkel --gold-ink) */
-#tabs .tsym .tsb{fill:var(--accent)}#tabs .tsym .tsl{fill:none;stroke:var(--tab-line);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#tabs .tsym .tsb{fill:var(--graf)}#tabs .tsym .tsl{fill:none;stroke:var(--tab-line);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 #tabs .bft{display:inline-flex;padding:10px 8px;margin:-10px -8px;cursor:pointer;line-height:0}
 #don-modal .btn[hidden]{display:none}
 /* Ab 0.134: Karte „Anregungen, Fehler, Feedback“ im Reiter „Resonanz“: Mail-Knopf, Adresse als Text, „Adresse kopieren“ (ab 0.175 eine Kachel).
@@ -16615,12 +16629,12 @@ function renderGrafChart(points,opts,tgt){
     for(let v=mn;v<=mx+1e-9;v+=step)s+=`<line x1="${pl}" x2="${w-pr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-width="1"/><text x="${pl-8}" y="${y(v)+4}" text-anchor="end" font-size="${FS}" fill="var(--muted)">${opts.yfmt(v)}</text>`;
     if(opts.kind==='line'){
       let d='';points.forEach((p,i)=>{d+=(i?'L':'M')+cx(i)+' '+y(p.v)+' '});
-      s+=`<path d="${d}" fill="none" stroke="var(--accent)" stroke-width="2"/>`;
+      s+=`<path d="${d}" fill="none" stroke="var(--graf)" stroke-width="2"/>`;
       // Punkte: bei wenig Platz je Wert (z. B. Tage am Handy) kleiner statt weg
-      const pr0=Math.min(3.5,Math.max(1.5,bw*0.45));if(bw>=2.5)points.forEach((p,i)=>{s+=`<circle cx="${cx(i)}" cy="${y(p.v)}" r="${pr0}" fill="${p.color==='neg'?'var(--neg)':'var(--accent)'}"/>`});
+      const pr0=Math.min(3.5,Math.max(1.5,bw*0.45));if(bw>=2.5)points.forEach((p,i)=>{s+=`<circle cx="${cx(i)}" cy="${y(p.v)}" r="${pr0}" fill="${p.color==='neg'?'var(--neg)':'var(--graf)'}"/>`});
     }else{
       points.forEach((p,i)=>{const y0=y(0),y1=y(p.v);const top=Math.min(y0,y1),hh=Math.max(1,Math.abs(y1-y0));
-        s+=`<rect x="${cx(i)-bar/2}" y="${top}" width="${bar}" height="${hh}" rx="${bar>6?3:0}" fill="${p.color==='neg'?'var(--neg)':'var(--accent)'}"/>`});
+        s+=`<rect x="${cx(i)-bar/2}" y="${top}" width="${bar}" height="${hh}" rx="${bar>6?3:0}" fill="${p.color==='neg'?'var(--neg)':'var(--graf)'}"/>`});
     }
     if(opts.avg){const ya=y(opts.avg.v);s+=`<line x1="${pl}" x2="${w-pr}" y1="${ya}" y2="${ya}" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="6 4" opacity=".75"/>`}
     // Verteilung: senkrechte Linien für Ø und Median pro Trade. Beschriftung oben, an der linken Linie nach links, an der rechten nach rechts,
@@ -16886,7 +16900,8 @@ for(const w of ['gb','gb2'])$('fdd-'+w).addEventListener('click',e=>{e.stopPropa
 const GRAF_FN={period:'Pro-Zeitraum',cum:'Verlauf',avg:'Durchschnitt-pro-Trade',weekday:'Wochentag',dist:'Verteilung',inv:'Investition',hit:'Trefferquote'};
 function grafFileName(){const L=GRAF_LAST,r=L&&L.res?{day:'Tag',week:'Woche',month:'Monat'}[L.res]:'';return `Trading-Bilanz_${L&&GRAF_FN[L.what]||'Grafik'}${r?'_'+r:''}_${todayLocal()}.png`}
 // Helle Farben: Variablen der :root-Regel außerhalb von @media (dort stehen die dunklen), Ersatz falls nicht lesbar
-const GLIGHT={'--card':'#ffffff','--ink':'#1a1a1a','--ink2':'#373d43','--muted':'#454b51','--line':'#e2e0da','--accent':'#2a63a6','--neg':'#c2410c','--pos':'#1f7a4d'};
+// Ab 0.210: die Grafik zeichnet in --graf (eigenes Blau der Grafiken, hell #2a63a6 wie bis 0.209 --accent); das Bild bleibt gleich
+const GLIGHT={'--card':'#ffffff','--ink':'#1a1a1a','--ink2':'#373d43','--muted':'#454b51','--line':'#e2e0da','--accent':'#0b57d0','--graf':'#2a63a6','--neg':'#c2410c','--pos':'#1f7a4d'};
 function lightVars(){const o=Object.assign({},GLIGHT);
   for(const sh of document.styleSheets){let rs;try{rs=sh.cssRules}catch(e){continue}for(const r of rs)if(r.type===1&&r.selectorText===':root')for(const n of r.style)if(n.startsWith('--')){const v=r.style.getPropertyValue(n).trim();if(v)o[n]=v}}
   return o}
@@ -17743,7 +17758,7 @@ $('btn-boot-wipe').onclick=()=>$('btn-wipe').onclick();
 // Ein Klick daneben schließt die Rückfrage wieder wie „Abbrechen“, auch aus dem Hinweis beim Start.
 $('btn-wipe').onclick=async()=>{if(!(await askBox({title:'Alles löschen',text:'Wirklich alle Daten aus diesem Browser löschen?',ok:'Alles löschen',danger:true,more:ASK_BK})))return;BOOT_BAD=false;S=blank();S.ui.tab='reports';save(true);try{sessionStorage.setItem(KEY+'-wiped','1')}catch(e){}location.reload()};
 // Version und Datum: bei der Weitergabe auf 1.0 und den Tag der Weitergabe setzen
-const VERSION='0.209',VDATE='28.11.2026',DL_URL='https://trading-bilanz.github.io';
+const VERSION='0.210',VDATE='29.11.2026',DL_URL='https://trading-bilanz.github.io';
 /* ================= TEXTE ZUM TAUSCHEN (ab 0.134) =================
    KOMMT: Punkte der Karte „Was vielleicht noch kommt“ im Reiter „Resonanz“, je Punkt ein Text in Anführungszeichen, getrennt mit Komma,
    z. B. const KOMMT=['Erster Punkt','Zweiter Punkt']. Solange die Liste leer ist, ist die ganze Karte unsichtbar.
