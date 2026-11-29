@@ -275,6 +275,8 @@ section.on{display:block}
 .small{font-size:var(--fs-s);color:var(--muted)}
 .drop{border:2px dashed var(--line);border-radius:var(--radius);padding:30px 16px;text-align:center;cursor:pointer;transition:.15s;background:var(--bg)}
 .drop:hover,.drop.over{border-color:var(--accent);background:var(--accent-soft)}
+/* Ab 0.213 (Florians Antwort 9 zur Freigabe 0.213): Fokus am Ablagefeld wie an den anderen Elementen (bis 0.212 der schwarze Rahmen des Browsers, z. B. nach „Verstanden“) */
+.drop:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .drop b{display:block;font-size:16px;margin-bottom:4px}
 button.btn{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:8px;font:inherit;cursor:pointer}
 button.btn:hover{border-color:var(--accent)}
@@ -10459,7 +10461,7 @@ $('wtodo').addEventListener('click',e=>{
   // Merker lwOk = Land, die Rechnung bleibt; der Punkt steht dann unter „Mit „So lassen“ erledigt“ und lässt sich zurücknehmen.
   {const tw=e.target.closest('[data-swtw]');if(tw){const c=cxById(+tw.dataset.swtw);if(!c)return;const snap=JSON.stringify(S),v=swTag(c);
     // Ab 0.211 (Florians Wunsch): der eigene Wert für Österreich bleibt gemerkt (ewM), statt gelöscht zu werden
-    if(CX_EMB){cxEmbBack();endEdit();CX_EMB=null}TD_DIRTY='';const alt=swWert(c),fr=c.evL&&c.evL!==cxLand()?c.evL:'';swSetz(c,{tw:1},cxLand());if(fr&&!alt.tw)c.ewM={L:fr,v:alt,fp:swFp(c)};save();render();
+    if(CX_EMB){cxEmbBack();endEdit();CX_EMB=null}TD_DIRTY='';const alt=swWert(c),fr=c.evL&&c.evL!==cxLand()?c.evL:'',fp=swFp(c);swSetz(c,{tw:1},cxLand());swMerk(c,alt,fr,fp);save();render();
     toastUndo(`Aus ${c.other||'anderem Coin'} getauscht am ${fD(c.date)}: Tageswert${isFinite(v)?' '+fE.format(v):''}.${c.ewM?` Dein Einkaufswert für Österreich (${fE.format(alt.eur)}) bleibt gemerkt.`:''}`,snap);return}}
   {const lk=e.target.closest('[data-swkeep]');if(lk){const c=cxById(+lk.dataset.swkeep);if(!c)return;if(CX_EMB){cxEmbBack();endEdit();CX_EMB=null}TD_DIRTY='';c.lwOk=cxLand();save();render();return}}
   if(e.target.closest('[data-wtrates]'))goTo('rates');
@@ -13320,6 +13322,11 @@ function swWert(c){return c.cur==='USD'||c.est?{tw:1,eOk:c.eOk?1:0}:{eur:c.eur,e
 function swSetz(c,v,L){delete c.lwOk;
   if(v.tw){c.cur='USD';c.usd=c.qty;c.eur=null;c.est=true;for(const f of ['ew','ewT','evL'])delete c[f];if(v.eOk)c.eOk=1;else delete c.eOk;return}
   delete c.cur;delete c.usd;delete c.eOk;c.eur=v.eur;c.est=false;c.ew=v.ew||'hand';if(v.ewT)c.ewT=v.ewT;else delete c.ewT;c.evL=L}
+/* Ab 0.213 (Florians Auftrag 0.213, C6; Freigabe Antwort 7): eine Wurzel für das Merken in beide Richtungen. Ersetzt ein Weg einen eigenen Wert, der aus
+   dem anderen Land stammt (fr = evL), merkt das Tool ihn für dieses Land (ewM). Wege: „Tageswert nehmen“ (Deutschland, ab 0.211) und das Formular in beiden
+   Ländern (ab 0.213: in Österreich „Einkaufswert eintragen“ und „Weiß ich nicht“, in Deutschland ein eigener Wert oder ein leeres Feld). alt = bisheriger Wert
+   (swWert), fp = Fingerabdruck des bisherigen Eintrags; ein Tageswert bzw. Ersatzwert wird nicht gemerkt. */
+function swMerk(c,alt,fr,fp){if(!fr||alt.tw)return false;c.ewM={L:fr,v:alt,fp};return true}
 // true = der Eintrag tauscht beim Wechsel auf das Land neu (für die Warnung beim Landwechsel)
 function swMerkGilt(c,neu){return !!c.ewM&&c.kind==='tauschein'&&c.ewM.L===neu&&c.ewM.fp===swFp(c)}
 function swMerkSync(){const L=S.ui.country;if(L!=='AT'&&L!=='DE')return false;let n=0;
@@ -13634,7 +13641,7 @@ function cxSwBegr(k,B,H){return {
   swnft:`Zum Beispiel ein NFT oder ein Gutschein. Dann ist der Tausch auch in Österreich ein Verkauf deiner ${H}. Verkaufspreis ist der Wert dessen, was du bekommen hast. Lässt du das Feld leer, nimmt das Tool den Tageswert deiner ${H}.`,
   swvk:k==='tausch'?`Verkaufspreis deiner ${H} und Einkaufswert deiner ${B} sind derselbe Wert: der Tageswert am Tausch-Tag. Für die ${B} beginnt die Haltefrist am Tag des Tauschs. Das Tool rechnet beides.`
     :k==='tauschaus'?`Verkaufspreis deiner ${H} und Einkaufswert deiner ${B} sind derselbe Wert: was du am Tausch-Tag bekommen hast, in Euro. Lässt du das Feld leer, nimmt das Tool den Tageswert deiner ${H}. Der Tausch-Tag ist das Kaufdatum deiner ${B}.\nDas Tool rechnet deine ${B} nicht. Verkaufst du sie später, rechne den Gewinn mit einem Krypto-Steuertool oder deiner Steuerberatung und trag ihn im Reiter „Steuer“, Karte „Krypto“, bei „Andere private Veräußerungsgewinne dieses Jahres (EUR)“ ein.`
-    :`Verkaufspreis deiner ${H} und Einkaufswert deiner ${B} sind derselbe Wert: was die ${B} am Tausch-Tag wert waren. Der Tausch-Tag ist ihr Kaufdatum.\nDas Tool rechnet den Gewinn deiner ${H} nicht. ${SW_ANDERE}`}}
+    :`Verkaufspreis deiner ${H} und Einkaufswert deiner ${B} sind derselbe Wert: was die ${B} am Tausch-Tag wert waren. Der Tausch-Tag ist ihr Kaufdatum.\nDen Gewinn deiner ${H} rechnet das Tool nicht. ${SW_ANDERE}`}}
 // Satz unter dem Formular (Florians Freigabe 0.211): höchstens einer, der Rest steckt in den Begriffen
 function cxSwSatz(k,DE,B,H,T){const kv=gl('swkv','kein Verkauf'),vk=glH(gl('swvk','ein Verkauf und ein Kauf'),T.swvk);
   if(k==='tauschaus'&&!DE&&$('cx-nft').checked)return `Mit dem Häkchen ist dieser Tausch ein Verkauf deiner ${H}.`;
@@ -14051,6 +14058,9 @@ async function addCx(){
     if(swew&&o.evL&&o.cur!=='USD'&&!o.est&&o.eur!=null&&Math.abs(o.eur-entry.eur)<1e-9){entry.evL=o.evL;if(o.lwOk)entry.lwOk=o.lwOk}
     // Ab 0.211 (Florians Korrektur 1 zur Freigabe 0.211): der gemerkte Wert des anderen Lands bleibt nur, wenn Datum, Coin und Mengen gleich bleiben
     if(o.ewM&&k==='tauschein'&&o.ewM.fp===swFp(entry))entry.ewM=o.ewM;
+    // Ab 0.213 (C6, Antwort 7): ersetzt das Formular einen eigenen Wert aus dem anderen Land (auch mit „Weiß ich nicht“ bzw. leerem Feld), bleibt er für dieses
+    // Land gemerkt (swMerk); sonst verfällt er wie in 0.211, wenn sich Datum, Coin oder Mengen ändern
+    if(k==='tauschein'&&cxSwOwn(o)&&o.evL&&o.evL!==cxLand()&&!(entry.evL===o.evL&&Math.abs((entry.eur||0)-o.eur)<1e-9)&&swFp(o)===swFp(entry))swMerk(entry,swWert(o),o.evL,swFp(o));
     // Ab 0.45: Uhrzeit von Hand (ohne Bewegung aus der Datei)
     if(!entry.wk){if(tmIn)entry.time=tmIn;else delete entry.time}
     // Ab 0.49 (1.1): Kartenzahlung: Gebühr oder Wert von Hand geändert = beantwortet (fertig); einmal beantwortet bleibt beantwortet
@@ -17635,7 +17645,10 @@ function hochRechnung(R,y,lastD,f,basis){if(!(lastD&&lastD.slice(0,4)===y&&lastD
   const done=[...wm.entries()].filter(([w,rr])=>rr.some(r=>r.cat==='close')).sort((p,q)=>p[0]<q[0]?-1:1).slice(-4);if(!done.length)return null;
   const avg=done.reduce((s,[w,rr])=>s+f(agg(rr)),0)/done.length,rest=(new Date(`${y}-12-31`)-new Date(lastD))/864e5;return {proj:basis+avg/7*rest,n:done.length,avg}}
 // Fußnote der Hochrechnung, in beiden Ländern derselbe Satz („Gleich heißt gleich“)
-const hochSatz=H=>H?`<sup>1</sup> Annahme: Bis Jahresende läuft jede Woche wie der Schnitt der letzten ${H.n} abgeschlossenen Wochen (${fE.format(H.avg)} pro Woche). Das ist nur eine Hochrechnung, keine Vorhersage.`:'';
+// Ab 0.213 (Florians Auftrag 0.213, C5, Florians Wortlaut): mit genau einer abgeschlossenen Woche „wie die letzte abgeschlossene Woche“ (bis 0.212 „wie der Schnitt
+// der letzten 1 abgeschlossenen Wochen“); ab 2 Wochen der Satz wie bisher
+const hochSatz=H=>!H?'':H.n===1?`<sup>1</sup> Annahme: Bis Jahresende läuft jede Woche wie die letzte abgeschlossene Woche (${fE.format(H.avg)} pro Woche). Das ist nur eine Hochrechnung, keine Vorhersage.`
+  :`<sup>1</sup> Annahme: Bis Jahresende läuft jede Woche wie der Schnitt der letzten ${H.n} abgeschlossenen Wochen (${fE.format(H.avg)} pro Woche). Das ist nur eine Hochrechnung, keine Vorhersage.`;
 function renderTaxDE(rows,y){
   const R=rows.filter(r=>r.y===y);const T=agg(R);const L22=lossDE(R);
   renderTaxDECx(y);
