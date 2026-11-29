@@ -884,6 +884,9 @@ div.need,span.need{border:0;outline:2px solid var(--sig-r);outline-offset:3px;bo
 @keyframes needfl{0%{box-shadow:0 0 0 8px color-mix(in srgb,var(--sig-r) 50%,transparent)}100%{box-shadow:0 0 0 3px color-mix(in srgb,var(--sig-r) 22%,transparent)}}
 @media (prefers-reduced-motion:reduce){.need.needfl{animation:none}}
 .needt{color:var(--sig-r-txt);font-size:var(--fs-s);margin:4px 0 8px;text-align:left}
+/* Ab 0.211 (Florians Auftrag 0.211, Phase 4a, Antwort 1 zur Freigabe): Punkt „Eintrag unvollständig“ in „Noch offen“: das fehlende Feld hat beim Öffnen einen
+   gelben Rand (Rand in --sig-y-txt, mindestens 3 : 1, Schein in --sig-y). Nach „Eintragen“ ohne Wert gilt der rote Rand der Regel 14 (.need geht vor). */
+.needy:not(.need){border-color:var(--sig-y-txt)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--sig-y) 30%,transparent)!important}
 /* Ab 0.51 (6): Dateien überall ins Tool ziehen. Hinweis unter den Ablagefeldern nur mit Maus; beim Ziehen ein Rahmen über der Seite */
 .dhint{display:none;margin:6px 0 0}
 @media (hover:hover) and (pointer:fine){.dhint{display:block}}
@@ -907,6 +910,47 @@ table.bxt tr.bxsub td{white-space:normal}
   table.bxt th,table.bxt td{padding-left:4px;padding-right:4px}table.bxt .bxtm{display:block}
   table.bxt tr:not(.bxsub)>:nth-child(1),table.bxt tr:not(.bxsub)>:nth-child(2){grid-row:1/span 2}table.bxt tr:not(.bxsub)>:nth-child(3){border-bottom:0;padding-bottom:0}
   table.bxt .bx4{grid-column:3;grid-row:2;border-top:0;padding-top:0;font-size:var(--fs-s);font-weight:400}table.bxt .bx4e{display:block;visibility:hidden;height:0;padding:0;overflow:hidden}table.bxt tr.bxsub td{grid-column:1/-1}}
+/* Ab 0.211 (Florians Auftrag 0.211, Phase 3): Tabelle „Tausch“ der Börsen-Vorschau (table.bxtw): Datum · Art · Bekommen · Hergegeben · Einkaufswert, darunter
+   je Zeile „Details ▸“ (Gebühr und Kurs laut Börse). Fehlt der Einkaufswert, ist die Zeile hellgelb (wie im Fenster „Bestand ansehen und prüfen“) und die
+   Zelle sagt gelb „fehlt, siehe unten“. Darunter je Tausch die Frage „Einkaufswert der …: Woher kamen sie?“ (.bxew) mit drei Antworten als Karten (.bxo).
+   Bis 500 px jeder Tausch als Karte (Florians Auftrag 0.211, ausdrücklich festgelegte Ausnahme zu GESTALTUNG Abschnitt 1, Regel 1). */
+table.bxtw th.r,table.bxtw td.bxv{text-align:right}
+table.bxtw td.bxv{white-space:nowrap}
+table.bxtw tr.bxy>td{background:var(--kb-y-bg)}
+.bxfehlt{color:var(--sig-y-txt);font-weight:600;white-space:nowrap}
+.bxfehlt .dot{width:16px;height:16px;font-size:11px;vertical-align:-2px}
+table.bxtw tr.bxdr td{text-align:left;font-size:var(--fs-s);color:var(--ink2);padding-top:0}
+.bxdb{font-size:var(--fs-s)}
+.bxdl{display:block;margin:2px 0 4px}
+.bxew{border:1px solid var(--line);border-radius:var(--radius);background:var(--bg);padding:14px 16px;margin:12px 0}
+.bxew>p{margin:0 0 8px}
+.bxew>.bxewh{font-weight:600;color:var(--ink)}
+.bxo{border:1px solid var(--line);border-radius:8px;background:var(--card);padding:8px 12px;margin:8px 0 0}
+.bxo.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.bxo>.fopt{padding:2px 0}
+.bxoi{margin:8px 0 2px 24px;display:flex;flex-direction:column;align-items:flex-start;gap:10px}
+.bxoi>.rh{border-top:1px dashed var(--line);padding-top:10px;align-self:stretch}
+.bxoi .bw>input:first-child{width:12ch}
+.bxewm:empty{display:none}
+@media (max-width:500px){
+  table.bxt.bxtw,table.bxt.bxtw tbody{display:block}
+  table.bxt.bxtw tr.bxhd{display:none}
+  table.bxt.bxtw tr.bxsr{display:grid;grid-template-columns:auto minmax(0,1fr);border:1px solid var(--line);border-radius:var(--radius) var(--radius) 0 0;margin:10px 0 0;padding:6px 2px 4px}
+  table.bxt.bxtw tr.bxsr:not(:has(+tr.bxdr)){border-radius:var(--radius)}
+  table.bxt.bxtw tr.bxsr>td{grid-row:auto!important;border:0;padding:3px 8px;background:none}
+  table.bxt.bxtw tr.bxsr>td:nth-child(1){grid-column:1}
+  table.bxt.bxtw tr.bxsr>td:nth-child(2){grid-column:2;text-align:left}
+  table.bxt.bxtw tr.bxsr>td:nth-child(2) br{display:none}
+  table.bxt.bxtw tr.bxsr>td:nth-child(2) .small::before{content:' · '}
+  table.bxt.bxtw .bxtm{display:inline}
+  table.bxt.bxtw tr.bxsr>td.bxv{grid-column:1/-1;display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+  table.bxt.bxtw td.bxv::before{content:attr(data-l);color:var(--ink2);font-weight:400;text-align:left;white-space:nowrap}
+  table.bxt.bxtw tr.bxsr.bxy,table.bxt.bxtw tr.bxdr.bxy{background:var(--kb-y-bg)}
+  table.bxt.bxtw tr.bxdr{display:block;border:1px solid var(--line);border-top:0;border-radius:0 0 var(--radius) var(--radius);padding:0 2px 6px}
+  table.bxt.bxtw tr.bxdr>td{display:block;border:0;padding:0 8px;background:none}
+  .bxew{padding:12px}
+  .bxoi{margin-left:0}
+}
 /* Ab 0.50 (1.4): Tag-Vorschau „Woher und wohin?“ am Handy als Blöcke (Regel 1: festgelegte Ausnahme) */
 table.tpw .tpm{display:none}
 @media (max-width:700px){
@@ -1161,7 +1205,9 @@ button.adb[data-apw]{white-space:normal;text-align:inherit}
 /* Ab 0.207: Fenster „Bestand ansehen und prüfen“. So breit wie die Tabellen, höchstens 1120 px; Texte tragen nichts zur Breite bei (width:0, min-width:100%).
    Kopfleiste (h2.sah), Überschrift des Coins und Spaltenköpfe stehen beim Scrollen (--kbh = Höhe der Kopfleiste, gemessen wie --wlh); die Überschrift ist
    genau 40 px hoch, darunter die Spaltenköpfe. Kein Scroll-Kasten um die Tabelle (bis 0.206 .kbw), das ganze Fenster scrollt (GESTALTUNG Abschnitt 1). */
-#kb-modal .box.kbbox{width:max-content;max-width:min(1120px,100%);min-width:min(560px,100%)}
+/* Ab 0.211 (Florians Wunsch aus Werkstatt-Runde 14, Auftrag 0.211, Antwort 7): immer dieselbe Breite, egal welches Land und ob alles passt (bis 0.210 so breit
+   wie die Tabellen, höchstens 1120 px: bei 1280 px etwa 836 px in Österreich und 1064 px in Deutschland) */
+#kb-modal .box.kbbox{width:min(1120px,100%);max-width:min(1120px,100%)}
 #kb-modal .box>h2.sah{position:sticky;top:-22px;z-index:7;background:var(--card);margin:-22px -26px 10px;padding:22px 60px 10px 26px;border-bottom:1px solid var(--line)}
 #kb-modal .kbintro,#kb-modal #kbmsg,#kb-modal #kb-notes{width:0;min-width:100%}
 #kb-modal .kbintro{margin:0 0 4px;color:var(--ink2)}
@@ -2038,6 +2084,8 @@ tr.fxd>td{background:var(--sub-bg);text-align:left!important;white-space:normal}
 #cx-form{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:12px 16px;align-items:start;margin:4px 0 8px}
 /* Ab 0.43: Formular als Raster (gleiche Abstände, Geschenk: Preis und Kaufdatum nebeneinander, „Weiß ich nicht“ je darunter) */
 #cx-form>*{min-width:0}#cx-form select{max-width:100%}
+/* Ab 0.211 (Florians Auftrag 0.211, Phase 4c): „gehört zu Zahlung“ (Rückerstattung) so breit wie das Formular, damit der Text der Zahlung nie abgeschnitten ist */
+#cx-form>#cx-of-l{grid-column:1/-1}#cx-form #cx-of{width:100%;box-sizing:border-box}#cx-of-h{display:block;margin-top:4px}#cx-of-h:empty{display:none}
 #cx-eur-l{font-size:var(--fs-s);color:var(--ink2)}
 .cxv{display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center}
 #cx-note{width:16ch;max-width:100%}
@@ -2077,6 +2125,58 @@ tr.fxd>td{background:var(--sub-bg);text-align:left!important;white-space:normal}
 #cx-form.gift select,#cx-form.gift input[type=text],#cx-form.gift input[type=date],#cx-form.gift input[type=time],#cx-form.gift #cx-note{width:100%;min-width:0;box-sizing:border-box}
 #cx-form.gift .cxv{display:flex}
 #cx-eur:disabled{opacity:.6}
+/* Ab 0.211 (Florians Auftrag 0.211, Phase 1): Bausteine „Menge mit Coin“ (.mc, mcH, mcSetz) und „Betrag mit Währung“ (.bw, bwH): Feld und Coin bzw.
+   Währung in einem Rahmen, der zweite Teil (Auswahl, Textfeld oder Anzeige) grau hinterlegt und fett. Am PC und am Handy gleich. */
+.mc,.bw{display:inline-flex;align-items:stretch;max-width:100%;vertical-align:middle}
+.mc>input:first-child,.bw>input:first-child{border-top-right-radius:0;border-bottom-right-radius:0;min-width:0;text-align:right}
+.mc>.mcc,.bw>.bwc{flex:none;margin:0;border:1px solid var(--line);border-left:0;border-radius:0 6px 6px 0;background:var(--bg);color:var(--ink);font-weight:600}
+.mc>span.mcc,.bw>span.bwc{display:inline-flex;align-items:center;padding:0 10px;white-space:nowrap}
+#cx-form .mc>input.mcc,.mc>input.mcc{width:8ch;text-align:left}
+.bw0:not(.bw){display:contents}
+/* Baustein „Rechenhilfe“ (rhH): eine Zeile, am Handy umbrechend, Ergebnis grün */
+.rh{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:var(--fs-s);color:var(--ink2)}
+.rh .rhk{font-weight:600;color:var(--ink)}
+.rh .rhl{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px}
+/* Breite 11ch: die Platzhalter „Menge“ und „Betrag“ passen auch in Roboto und Selawik ganz ins Feld (pruefen.js, „Platzhalter Tausch und Rechenhilfe“) */
+#cx-form .rh input[type=text].n,.rh input[type=text].n{width:11ch}
+.rh .rhs.ok{color:var(--pos);font-weight:600}
+.mc>[hidden],.bw>[hidden],.swc[hidden],.swv[hidden]{display:none!important}
+/* Ab 0.211 (Florians Auftrag 0.211, Phase 2): die drei Tausch-Arten (#cx-form.sw, cxSwSetz). Was? (am PC daneben der Link zur Anleitung), Datum · Uhrzeit ·
+   Wallet in einer Zeile (am Handy Datum und Uhrzeit nebeneinander, Wallet darunter), Karte „Bekommen“ / „Hergegeben“ (.swc) mit dem Baustein „Menge mit
+   Coin“, darunter der Block zum Wert (.swv), Notiz. Die anderen Arten bleiben, wie sie sind (Runde 2). */
+#cx-form.sw{grid-template-columns:repeat(6,minmax(0,1fr))}
+#cx-form.sw>*{grid-column:1/-1}
+#cx-form.sw>#cx-kind-l{grid-column:1/span 4}
+#cx-form.sw.swnl>#cx-kind-l{grid-column:1/-1}
+#cx-form.sw>#cx-swlink{grid-column:5/span 2;align-self:end;padding-bottom:7px}
+#cx-form.sw>#cx-date-l,#cx-form.sw>#cx-time-l,#cx-form.sw>#cx-wallet-l{grid-column:span 2}
+#cx-form.sw>label select,#cx-form.sw>label input[type=date],#cx-form.sw>label input[type=time],#cx-form.sw #cx-note{width:100%;min-width:0;box-sizing:border-box}
+#cx-form.sw>#cx-to-l select{width:auto;max-width:100%}
+#cx-form.sw>#cx-coin-l,#cx-form.sw>#cx-qty-l,#cx-form.sw>#cx-coin2-l,#cx-form.sw>#cx-qty2-l,#cx-form.sw>#cx-other-l,#cx-form.sw>#cx-otherq-l{display:none!important}
+.swc{border:1px solid var(--line);border-radius:var(--radius);background:var(--card)}
+.swr{display:grid;grid-template-columns:120px minmax(0,1fr);align-items:center;gap:6px 12px;padding:12px 16px}
+.swr+.swr{border-top:1px solid var(--line)}
+.swl{font-weight:600;color:var(--ink)}
+.swv{border:1px solid var(--line);border-radius:var(--radius);background:var(--bg);padding:14px 16px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;color:var(--ink2)}
+.swv>br{display:none}
+#cx-form .swv>label:first-child,.swv>.swvl{flex:1 1 14em;font-weight:600;color:var(--ink);font-size:inherit}
+.swv>.cxv,.swv>.bw,.swv>.swxv{margin-left:auto}
+.swv>.swxv{color:var(--ink);white-space:nowrap}
+.swv>p,.swv>.rh,.swv>.cxu{flex:1 0 100%;margin:0}
+.swv>.rh{border-top:1px dashed var(--line);padding-top:10px}
+@media(max-width:500px){
+  #cx-form.sw>#cx-kind-l,#cx-form.sw>#cx-swlink{grid-column:1/-1}
+  #cx-form.sw>#cx-swlink{padding-bottom:0}
+  #cx-form.sw>#cx-date-l,#cx-form.sw>#cx-time-l{grid-column:span 3}
+  #cx-form.sw>#cx-wallet-l{grid-column:1/-1}
+  .swr{grid-template-columns:minmax(0,1fr);padding:10px 12px}
+  .swr .mc{display:flex;width:100%}
+  #cx-form .swr .mc>input:first-child{flex:1 1 auto;width:auto}
+  .swv{padding:12px}
+  .swv>.cxv{margin-left:0;flex:1 0 100%;display:flex}
+  .swv>.cxv>.bw,.swv>.bw{display:flex;flex:1 1 auto}
+  #cx-form .swv>.cxv .bw>input:first-child,#cx-form .swv>.bw>input:first-child{flex:1 1 auto;width:auto}
+}
 /* Zeile unter „In anderen Coin getauscht“: übergehender Einkaufswert */
 tr.cxx td{font-size:var(--fs-s);color:var(--ink2);padding-top:0}
 /* Rechenweg: Satz zum übergehenden Einkaufswert bricht um und macht die Spalte nicht breit */
@@ -2814,7 +2914,11 @@ tr.wk.open .wl{display:block;height:0;overflow:hidden;visibility:hidden}
     <!-- Ab 0.45: Uhrzeit (freiwillig, österreichische Zeit). Bei einer Bewegung aus der Datei kommt sie von dort. -->
     <label id="cx-time-l">Uhrzeit<br><input type="time" step="1" id="cx-time"></label>
     <label id="cx-wallet-l"><span id="cx-wallet-t">Wallet / Börse</span><br><select id="cx-wallet" data-wnew="1"></select></label>
-    <label id="cx-to-l" style="display:none">nach Wallet<br><select id="cx-to" data-wnew="1"></select></label>
+    <!-- Ab 0.211 (Florians Auftrag 0.211, Phase 2): Karte „Bekommen“ / „Hergegeben“ der drei Tausch-Arten mit dem Baustein „Menge mit Coin“.
+         cxSwSetz hängt die Felder der Art hinein (Kennungen bleiben), bei den anderen Arten stehen sie an ihrem Platz und die Karte ist versteckt. -->
+    <div id="cx-swc" class="swc" hidden><div class="swr"><span class="swl" id="cx-swbl"></span><span class="swf" id="cx-swb"></span></div><div class="swr"><span class="swl" id="cx-swhl"></span><span class="swf" id="cx-swh"></span></div></div>
+    <!-- Ab 0.211 (Phase 2, A19): beim Tausch USDC ↔ USDT „Angekommen in“ mit dem Hinweis daneben -->
+    <label id="cx-to-l" style="display:none">nach Wallet<br><select id="cx-to" data-wnew="1"></select><span class="small" id="cx-to-h" hidden> optional, z. B. beim Aufladen der Karte</span></label>
     <label id="cx-coin-l">Coin<br><select id="cx-coin"><option>USDC</option><option>USDT</option></select></label>
     <label id="cx-qty-l">Menge<br><input type="text" class="n" id="cx-qty" placeholder="Menge"></label>
     <!-- Ab 0.41: Übertrag, in der Ziel-Wallet kam weniger an (Differenz = Gebühr der sendenden Wallet) -->
@@ -2822,13 +2926,16 @@ tr.wk.open .wl{display:block;height:0;overflow:hidden;visibility:hidden}
     <label id="cx-coin2-l" style="display:none">getauscht in<br><select id="cx-coin2"><option>USDT</option><option>USDC</option></select></label>
     <label id="cx-qty2-l" style="display:none">Menge erhalten<br><input type="text" class="n" id="cx-qty2"></label>
     <!-- Ab 0.44: Rückerstattung gehört zu einer Zahlung -->
-    <label id="cx-of-l" style="display:none">gehört zu Zahlung<br><select id="cx-of"></select></label>
+    <!-- Ab 0.211 (Phase 4c): über die ganze Breite; passt der Text der gewählten Zahlung trotzdem nicht, steht er ganz darunter (cxOfFit) -->
+    <label id="cx-of-l" style="display:none">gehört zu Zahlung<br><select id="cx-of"></select><span class="small" id="cx-of-h"></span></label>
     <label id="cx-other-l" style="display:none"><span id="cx-other-t">in</span><br><input type="text" id="cx-other" placeholder="z. B. BTC" style="width:10ch"></label>
     <!-- Ab 0.74 (2.2): „Aus anderem Coin getauscht“: Menge des anderen Coins, freiwillig -->
     <label id="cx-otherq-l" style="display:none">Menge hergegeben<br><input type="text" class="n" id="cx-otherq" placeholder="optional"></label>
-    <div id="cx-eur-l"><label for="cx-eur" id="cx-eur-t">Wert in Euro</label><br><span class="cxv"><input type="text" class="n" id="cx-eur" placeholder="Betrag in €" data-unk="cx-unk"><select id="cx-cur" aria-label="Währung"><option value="EUR">€</option><option value="USD">USD</option></select><button type="button" class="btn" id="btn-estval" aria-label="Tageswert schätzen" title="Tageswert eintragen (Schätzung): Menge ÷ EZB-Kurs an diesem Tag, Annahme 1 Coin = 1 USD">≈</button></span><label class="cxu" id="cx-unk-l" style="display:none"><input type="checkbox" id="cx-unk" data-unk="cx-eur"> Weiß ich nicht</label></div>
-    <!-- Ab 0.74 (2.3): Rechenhilfe für den Einkaufswert (nur Österreich) -->
-    <div id="cx-rh" class="cxf cxw" style="display:none"><b>Rechenhilfe</b><br><span class="cxrh">Gekauft: Menge <input type="text" class="n" id="cx-rhq" placeholder="Menge" aria-label="Gekaufte Menge"> für <input type="text" class="n" id="cx-rhe" placeholder="Betrag in €" aria-label="Bezahlter Betrag in Euro"> € (inkl. Gebühr)</span><p class="small" id="cx-rhs"></p></div>
+    <div id="cx-eur-l"><label for="cx-eur" id="cx-eur-t">Wert in Euro</label><br><span class="cxv"><span class="bw0" id="cx-eurw"><input type="text" class="n" id="cx-eur" placeholder="Betrag in €" data-unk="cx-unk"><select id="cx-cur" aria-label="Währung"><option value="EUR">€</option><option value="USD">USD</option></select><span class="bwc" id="cx-eurc" aria-hidden="true" hidden>€</span></span><button type="button" class="btn" id="btn-estval" aria-label="Tageswert schätzen" title="Tageswert eintragen (Schätzung): Menge ÷ EZB-Kurs an diesem Tag, Annahme 1 Coin = 1 USD">≈</button></span><p class="small" id="cx-eurs" hidden></p><div id="cx-rh" style="display:none"></div><label class="cxu" id="cx-unk-l" style="display:none"><input type="checkbox" id="cx-unk" data-unk="cx-eur"> <span class="gl" id="cx-unkg" data-gl="swunk" tabindex="0" role="button" aria-expanded="false" aria-controls="glpop">Weiß ich nicht</span></label></div>
+    <!-- Ab 0.74 (2.3) Rechenhilfe für den Einkaufswert (nur Österreich). Ab 0.211 (Phase 1 und 2) der Baustein rhH im Block des Werts (#cx-rh, beim Start gebaut),
+         sichtbar auch mit „Weiß ich nicht“. -->
+    <!-- Ab 0.211 (Phase 2, A23): „In anderen Coin getauscht“ in Österreich: Einkaufswert, der auf den anderen Coin übergeht, nur zur Anzeige (cxSwxZeig) -->
+    <div id="cx-swx" class="swv" hidden><span class="swvl" id="cx-swxl"></span><b class="swxv" id="cx-swxv"></b><p class="small" id="cx-swxs"></p></div>
     <!-- Ab 0.55 (1): Baustein „Geschenk“ (giftH): Einkaufswert und Kaufdatum der schenkenden Person je mit „Weiß ich nicht“, „Von wem?“ / „An wen?“.
          Er ersetzt die Felder aus 0.38 und 0.48 (cx-unkp, cx-gd, cx-unkd, cx-pn behalten ihre ids, der Wert heißt cx-geur). -->
     <div id="cx-gift" class="cxgw"></div>
@@ -2837,13 +2944,15 @@ tr.wk.open .wl{display:block;height:0;overflow:hidden;visibility:hidden}
     <div id="cx-fee-l" class="cxf"><label for="cx-fee" id="cx-fee-t">Gebühr</label><br><span class="feep"><input type="text" class="n" id="cx-fee" placeholder="optional"><span id="cx-feep-w"><input type="number" class="pct" id="cx-feep" step="any" min="0" max="50" inputmode="decimal" aria-label="Gebühr in Prozent vom Wert"> %</span></span><br><span class="small" id="cx-feein-h" style="display:none">im Einkaufswert enthalten</span></div>
     <div id="cx-kest-l" class="cxf cxw"><label class="cxu"><input type="checkbox" id="cx-kest"> KESt abgezogen</label> <span class="gl" data-gl="kestab" tabindex="0" role="button" aria-expanded="false" aria-controls="glpop">Was heißt das?</span>
       <div id="cx-kestv-l"><label for="cx-kestv">Abgezogene KESt (€)</label><br><input type="text" class="n" id="cx-kestv" placeholder="optional"></div></div>
-    <div id="cx-nft-l" class="cxf cxw"><label class="cxu"><input type="checkbox" id="cx-nft"> Was ich bekommen habe, ist keine Kryptowährung (z. B. ein NFT)</label></div>
-    <div id="cx-recv-l" class="cxf"><label for="cx-recv">Wert der erhaltenen Coins (€)</label><br><input type="text" class="n phl" id="cx-recv" placeholder="leer = Tageswert"></div>
+    <div id="cx-nft-l" class="cxf cxw"><label class="cxu"><input type="checkbox" id="cx-nft"> <span>Was ich bekommen habe, ist <span class="gl" id="cx-nftg" data-gl="swnft" tabindex="0" role="button" aria-expanded="false" aria-controls="glpop">keine Kryptowährung</span> (z. B. ein NFT)</span></label></div>
+    <!-- Ab 0.211 (Phase 2, Punkt b): „Wert dessen, was du bekommen hast (€)“ (bis 0.210 „Wert der erhaltenen Coins (€)“) mit dem Baustein „Betrag mit Währung“
+         (#cx-recvw, beim Start mit bwH gebaut) und dem Satz zum Tageswert darunter -->
+    <div id="cx-recv-l" class="cxf"><label for="cx-recv" id="cx-recv-t">Wert dessen, was du bekommen hast (€)</label><br><span class="cxv" id="cx-recvw"></span><p class="small" id="cx-recvs" hidden></p></div>
     <label class="cxnote">Notiz<br><input type="text" id="cx-note"></label>
   </div>
   <div id="cx-hint"></div>
   <p class="small" id="cx-help"></p>
-  <p class="small"><span class="gl" data-gl="zahlen" tabindex="0" role="button" aria-expanded="false" aria-controls="glpop">Zahlen eingeben</span><span id="cx-esthint"> · ≈ = Tageswert schätzen, wenn du den genauen Euro-Wert nicht kennst.</span></p>
+  <p class="small" id="cx-zahl"><span class="gl" data-gl="zahlen" tabindex="0" role="button" aria-expanded="false" aria-controls="glpop">Zahlen eingeben</span><span id="cx-esthint"> · ≈ = Tageswert schätzen, wenn du den genauen Euro-Wert nicht kennst.</span></p>
   <div id="cxmsg"></div>
   <!-- Ab 0.45 (4.10): was Löschen bewirkt -->
   <p class="small" id="cx-delhint" hidden></p>
@@ -3299,6 +3408,8 @@ for(const k of ['tag','cx','wallets','defCoin','rsrc','rown','rcov','tagDrop','t
   S.ui.deOther=S.ui.deOther==null?'':String(S.ui.deOther);if(!['DE','none'].includes(S.ui.country))S.ui.country='AT';
   // Ab 0.74 (Nachtrag Landwechsel): „Aus anderem Coin getauscht“ mit eigenem Wert ohne Merker: Der Wert gilt als im aktuellen Land entstanden (cxLand gibt es hier noch nicht)
   for(const c of S.cx||[])if(c&&c.kind==='tauschein'&&c.cur!=='USD'&&!c.est&&!c.evL)c.evL=S.ui.country==='DE'?'DE':'AT';
+  // Ab 0.211: gemerkte Werte für das andere Land (ewM) passend zum Land der Sicherung, ein veralteter Fingerabdruck lässt sie verfallen
+  swMerkSync();
   // Ab 0.72 (2.1 bis 2.3): Name für Zusammenfassung und Excel (leer = aus den Reports), Ausschluss je Konto {why}, Antwort „Ja“ zum Datenstand (= repDate)
   if(S.taxName!=null&&typeof S.taxName!=='string')S.taxName=String(S.taxName);
   for(const A of Object.values(S.accounts||{})){if(!A||typeof A!=='object')continue;
@@ -8025,7 +8136,9 @@ function bvApply(S,plan,w,ch,aw,o){const st={neu:0,ersetzt:0,behalten:0,xfer:0,x
       const e={id:++S.cxNo,date:r.date,time:r.time,kind:x.t,wallet:w,to:'',coin:x.coin,coin2:'',qty:x.qty,qty2:0,eur:0,est:false,note:'',src:'hand',bv:r.id};
       if(x.t==='tausch'){e.coin2=r.coin;e.qty2=r.qty}else e.other=x.other;
       if(x.t==='tauschein'){e.otherQ=r.paidQ;const g=o&&o.ew&&o.ew[r.id]==='datei'&&x.orig&&x.orig.ok?x.orig:null;
-        if(g){e.eur=g.eur;e.ew='datei';e.evL=o.land}else{e.cur='USD';e.usd=x.qty;e.eur=null;e.est=true}}
+        // Ab 0.211 (Phase 3): „Ich kenne den Wert“ (o.ewv[id] = {v, ew 'hand' oder 'hilfe', t}) wie ein eigener Wert im Formular
+        const hv=!g&&o&&o.ew&&o.ew[r.id]==='hand'&&o.ewv&&o.ewv[r.id];
+        if(g){e.eur=g.eur;e.ew='datei';e.evL=o.land}else if(hv){e.eur=hv.v;e.ew=hv.ew;if(hv.t)e.ewT=hv.t;e.evL=o.land}else{e.cur='USD';e.usd=x.qty;e.eur=null;e.est=true}}
       S.cx.push(e);st.neu++;return}
     if(x.t==='kauf'||x.t==='verkauf'){
       const e={date:r.date,time:r.time,kind:x.t,wallet:w,to:'',coin:r.coin,coin2:'',qty:r.qty,qty2:0,eur:r.val,est:false,note:'',bv:r.id};
@@ -9246,6 +9359,16 @@ function bxQueue(L){if(!L.length)return;BX_Q.push(...L);if(!BXP){const x=BX_Q.sh
   const q=BX_Q.length;msg('bxmsg','info',`Zuerst diese Vorschau. Danach ${q===1?`kommt die Börsen-Datei „${esc(BX_Q[0].name)}“`:`kommen ${fI.format(q)} Börsen-Dateien`}.`);dtPane('bx')}
 async function bxLoad(files){const L=[];for(const f of files){try{L.push({name:f.name,text:await readText(f)})}catch(e){msg('bxmsg','bad',`<b>${esc(f.name)}</b>: Die Datei ließ sich nicht lesen. Lade sie neu herunter und versuche es noch einmal.`)}}bxQueue(L)}
 const bxW=()=>BXP?(BXP.w==='+'?BXP.nn.trim():BXP.w):'';
+// Ab 0.211 (Florians Auftrag 0.211, Phase 3): Antwort „Ich kenne den Wert“ (BXP.ewv[id] = {e Feld, q und b Rechenhilfe, ew 'hand' oder 'hilfe', v genau, t Satz}).
+// Rückgabe {ok, v, ew, t}; ok = eine Zahl ab 0 steht im Feld. Mit der Rechenhilfe gilt ihr genaues Ergebnis, solange das Feld zeigt, was sie eingetragen hat.
+function bxEwWert(id){const V=BXP&&BXP.ewv&&BXP.ewv[id];if(!V)return null;if(V.ew==='hilfe'&&V.v!=null&&V.e===numIn(V.v))return {ok:true,v:V.v,ew:'hilfe',t:V.t};
+  const v=parseDe(V.e||'');return {ok:v>=0,v,ew:'hand',t:''}}
+const BX_FEHLT='<span class="bxfehlt"><span class="dot wait" aria-hidden="true">!</span> fehlt, siehe unten</span>';
+const BX_FR='Wähle eine Antwort. Weißt du es nicht, wähle „Weiß ich nicht“.',BX_FW='Trage den Einkaufswert ein oder wähle „Weiß ich nicht“.';
+// Spalte „Einkaufswert“ einer Zeile nach einer Eingabe neu, ohne die Vorschau neu zu zeichnen (das Feld behält den Cursor)
+function bxEkZelle(id){const b=$('bxprev'),z=b.querySelector(`[data-bxek="${CSS.escape(id)}"]`);if(!z||!BXP||BXP.ew[id]!=='hand')return;const v=bxEwWert(id),ok=!!(v&&v.ok);
+  z.innerHTML=ok?fE.format(v.v):BX_FEHLT;for(const tr of b.querySelectorAll(`[data-bxer="${CSS.escape(id)}"]`))tr.classList.toggle('bxy',!ok);
+  const q=b.querySelector(`[data-bxeq="${CSS.escape(id)}"]`);if(q){if(ok)q.removeAttribute('data-pz');else q.setAttribute('data-pz','');pzUpd()}}
 // Ab 0.46 (3.3): Vorschau als kleine Tabellen (Käufe und Verkäufe: Datum · Art · Menge · Euro; darunter Überträge und Einzahlungen), Fragen abgesetzt.
 // Je unbekannter Empfangsadresse eine Frage (freiwillig, jederzeit änderbar, auch zurück auf „weiß ich nicht“). Ohne Wahl wird die Auszahlung ein
 // offener Abgang der Börse, eine Einzahlung ohne Gegenstück ein offener Zugang (beide stehen danach in „Noch offen“).
@@ -9268,19 +9391,34 @@ function bxPrevH(){const box=$('bxprev');if(!BXP){box.innerHTML='';return}if(BXP
     // Käufe und Verkäufe
     if(KV.length)h+=`<p class="bxh"><b>Käufe und Verkäufe (${fI.format(KV.length)})</b></p><div class="bxw"><table class="bxt">${bxHead('Euro')}${KV.map(([x,i])=>{const r=x.r;
       return `${bxRow(r,`${x.t==='kauf'?'Kauf':'Verkauf'}<br><span class="small">${x.dup?'schon da'+(x.diffs.length?'':' (gleich)'):'neu'}</span>`,`<b>${q(r.qty)}</b> ${r.coin}`,`${fE.format(r.val)}${r.fee>0?`<br><span class="small">Gebühr ${r.feeCur==='EUR'?fE.format(r.fee):q(r.fee)+' '+r.feeCur}</span>`:''}`)}${x.dup?`<tr class="bxsub" data-pz><td colspan="4">${dif(x).replace(/^<br>/,'')}${ch3(i)}</td></tr>`:''}`}).join('')}</table></div>`;
-    // Ab 0.73 (4.1): Tausch aus convert
-    // Ab 0.74 (3.2, 3.3): Kurs laut Börse aus den Mengen; je neuem „Aus … getauscht“ (Österreich) die Frage, woher die Coins kamen
-    // Ab 0.75 Nachtrag 1 (3): „Ersatzwert“ ist einmal ein Begriff, beim ersten Vorkommen dieser Vorschau
+    // Ab 0.73 (4.1): Tausch aus convert. Ab 0.74 (3.2, 3.3): Kurs laut Börse aus den Mengen; je neuem „Aus … getauscht“ (Österreich) die Frage, woher die Coins kamen.
+    // Ab 0.75 Nachtrag 1 (3): „Ersatzwert“ ist einmal ein Begriff, beim ersten Vorkommen dieser Vorschau.
+    // Ab 0.211 (Florians Auftrag 0.211, Phase 3): Tabelle Datum · Art · Bekommen · Hergegeben · Einkaufswert, Gebühr und Kurs laut Börse hinter „Details ▸“
+    // (je Zeile, BXP.det), bis 500 px jeder Tausch als Karte (nur CSS, table.bxtw). Spalte „Einkaufswert“: der Wert aus der Antwort auf die Frage darunter,
+    // ohne Antwort gelb „fehlt, siehe unten“ (bis 0.210 „Ersatzwert, geschätzt“). Kennt die Datei den Kauf, ist „Aus deinem Kauf …“ vorausgewählt.
     let ersN=0;const ersW=()=>ersN++?'Ersatzwert':gl('ersatzwert','Ersatzwert');
-    const SW=it.map((x,i)=>[x,i]).filter(([x])=>x.sw),AK=cxLand()!=='DE'&&!taxOff(),eT=x=>{if(x.done||x.dup)return '–';if(cxLand()==='DE')return 'Tageswert';return x.orig&&x.orig.ok&&D.ew[x.r.id]==='datei'?fE.format(x.orig.eur)+'<br><span class="small">Einkaufswert</span>':ersW()+', geschätzt'};
-    const kT=x=>{const r=x.r,sC=x.t==='tauschein'?r.coin:r.paid,oC=x.t==='tauschein'?r.paid:r.coin,sQ=x.t==='tauschein'?r.qty:r.paidQ,oQ=x.t==='tauschein'?r.paidQ:r.qty;return oQ>0?`<br><span class="small">Kurs laut ${esc(D.fn)}: <span class="nw">${fmtDec(sQ/oQ,x.t==='tausch'?4:2)} ${esc(sC)}</span> je ${esc(oC)}</span>`:''};
-    if(SW.length)h+=`<p class="bxh"><b>Tausch (${fI.format(SW.length)})</b></p><div class="bxw"><table class="bxt">${bxHead('Euro')}${SW.map(([x,i])=>{const r=x.r;
-      return `${bxRow(r,`${x.t==='tausch'?'Tausch in '+esc(r.coin):x.t==='tauschaus'?'In '+esc(x.other)+' getauscht':'Aus '+esc(x.other)+' getauscht'}<br><span class="small">${x.done?'schon eingelesen':x.dup?'schon da':'neu'}</span>`,`<b>${q(x.qty)}</b> ${esc(x.coin)}${r.fee>0?`<br><span class="small">Gebühr ${q(r.fee)} ${esc(r.feeCur)} steckt im bezahlten Betrag</span>`:''}${kT(x)}`,x.t==='tauschein'?eT(x):'–')}${x.dup&&!x.done?`<tr class="bxsub"><td colspan="4">${ch3(i)}</td></tr>`:''}`}).join('')}</table></div>`;
-    if(AK)for(const [x] of SW){if(x.t!=='tauschein'||x.done||x.dup||!x.orig)continue;const r=x.r,o=x.orig,c=esc(x.other),id=esc(r.id),cur=D.ew[r.id]||'',ANOTHER=`Anders oder weiß ich nicht → ${ersW()}, später klären`;
+    const SW=it.map((x,i)=>[x,i]).filter(([x])=>x.sw),AK=cxLand()!=='DE'&&!taxOff(),DEv=cxLand()==='DE',EV=D.ewv||(D.ewv={}),DET=D.det||(D.det={}),EX=D.ewx={};
+    const frage=x=>AK&&x.t==='tauschein'&&!x.done&&!x.dup&&!!x.orig;
+    for(const [x] of SW)if(frage(x)&&x.orig.ok&&D.ew[x.r.id]==null)D.ew[x.r.id]='datei';
+    const eT=x=>{if(x.t!=='tauschein'||x.done||x.dup)return '–';if(DEv)return 'Tageswert';if(!frage(x))return ersW()+', geschätzt';const a=D.ew[x.r.id];
+      if(a==='anders')return ersW()+', geschätzt';if(a==='datei'&&x.orig.ok)return fE.format(x.orig.eur);const v=a==='hand'?bxEwWert(x.r.id):null;return v&&v.ok?fE.format(v.v):BX_FEHLT};
+    // Mengen anderer Coins wie in der Frage darunter (fmtQO: 0,1 ETH, 0,003 ETH)
+    const stc=c=>c==='USDC'||c==='USDT',qC=(v,c)=>`<b>${stc(c)?q(v):fmtQO(v)}</b>&nbsp;${esc(c)}`;
+    const kTt=x=>{const r=x.r,sC=x.t==='tauschein'?r.coin:r.paid,oC=x.t==='tauschein'?r.paid:r.coin,sQ=x.t==='tauschein'?r.qty:r.paidQ,oQ=x.t==='tauschein'?r.paidQ:r.qty;return oQ>0?`Kurs laut ${esc(D.fn)}: <span class="nw">${fmtDec(sQ/oQ,x.t==='tausch'?4:2)} ${esc(sC)}</span> je ${esc(oC)}`:''};
+    if(SW.length)h+=`<p class="bxh"><b>Tausch (${fI.format(SW.length)})</b></p><div class="bxw"><table class="bxt bxtw"><tr class="bxhd"><th class="l">Datum</th><th>Art</th><th class="r">${gl('swbek','Bekommen')}</th><th class="r">${gl('swher','Hergegeben')}</th><th class="r">${gl('swek','Einkaufswert')}</th></tr>${SW.map(([x,i])=>{const r=x.r,id=esc(r.id);
+      const bek=x.t==='tauschein'?qC(x.qty,x.coin):qC(r.qty,r.coin),her=x.t==='tauschein'?qC(r.paidQ,r.paid):qC(x.qty,x.coin),ek=eT(x),gelb=ek===BX_FEHLT;
+      const L=[r.fee>0?`Gebühr ${q(r.fee)} ${esc(r.feeCur)} steckt im bezahlten Betrag`:'',kTt(x)].filter(Boolean),auf=!!DET[r.id];
+      const was=[r.fee>0?'Gebühr':'',kTt(x)?'Kurs':''].filter(Boolean).join(' und ');
+      const det=L.length?`<button type="button" class="zlink bxdb" data-bxdet="${id}" aria-expanded="${auf}">Details ${auf?'▾':'▸'}</button>${auf?`<span class="bxdl">${L.join('<br>')}</span>`:` <span class="small">${was} laut ${esc(D.fn)}</span>`}`:'';
+      return `<tr class="bxsr${gelb?' bxy':''}" data-bxer="${id}"><td class="l">${dS(r.date)}<span class="bxtm">${r.time?' '+r.time.slice(0,5):''}</span></td><td>${x.t==='tausch'?'Tausch in '+esc(r.coin):x.t==='tauschaus'?'In '+esc(x.other)+' getauscht':'Aus '+esc(x.other)+' getauscht'}<br><span class="small">${x.done?'schon eingelesen':x.dup?'schon da':'neu'}</span></td><td class="bxv" data-l="Bekommen"><span>${bek}</span></td><td class="bxv" data-l="Hergegeben"><span>${her}</span></td><td class="bxv" data-l="Einkaufswert"><span data-bxek="${id}">${ek}</span></td></tr>${det||x.dup&&!x.done?`<tr class="bxsub bxdr${gelb?' bxy':''}" data-bxer="${id}"><td colspan="5">${det}${x.dup&&!x.done?ch3(i):''}</td></tr>`:''}`}).join('')}</table></div>`;
+    if(AK)for(const [x,i] of SW){if(!frage(x))continue;const r=x.r,o=x.orig,c=esc(x.other),id=esc(r.id),cur=D.ew[r.id]||'',hq=fmtQO(r.paidQ),V=EV[r.id]||{};EX[r.id]={q:r.paidQ,c:x.other||'Coins'};
       const WHY={ein:`Am ${dm(o.d||'')} kamen auch ${c} von außen dazu, die Datei kennt ihren Einkaufswert nicht.`,tausch:`Am ${dm(o.d||'')} kamen auch ${c} aus einem Tausch dazu, die Datei kennt ihren Einkaufswert nicht.`,kauf:`Am ${dm(o.d||'')} kamen auch ${c} aus einem Kauf ohne Euro dazu, die Datei kennt ihren Einkaufswert nicht.`,anders:`Am ${dm(o.d||'')} kamen auch ${c} auf anderem Weg dazu, die Datei kennt ihren Einkaufswert nicht.`,weg:`Am ${dm(o.d||'')} gingen mehr ${c} weg, als die Datei kennt.`,none:`In der Datei steht vor dem Tausch kein Kauf von ${c}.`,short:`Die Datei zeigt vor dem Tausch nur ${fmtQ8(o.have)} ${c}, du hast ${fmtQ8(r.paidQ)} ${c} hergegeben.`};
-      const kaufT=o.ok?(o.n===1?`Aus deinem Kauf bei ${esc(w)} vom ${dm(o.from)} (${fmtQ8(o.q1)} ${c} für ${fE.format(o.e1)})`:`Aus deinen Käufen bei ${esc(w)} (${fI.format(o.n)} Käufe, ${dm(o.from)}${DS}${dm(o.to)})`)+` → Einkaufswert ${fE.format(o.eur)}`:'';
-      const rd=(v,t)=>`<label class="fopt"><input type="radio" name="bxe-${id}" value="${v}" data-bxe="${id}" ${cur===v?'checked':''}><span>${t}</span></label>`;
-      h+=`<div class="bxq"${o.ok&&!cur?' data-pz':''}><p><b>Woher kamen die ${fmtQ8(r.paidQ)} ${c}, die du am ${dm(r.date)} getauscht hast?</b></p>${o.ok?rd('datei',kaufT)+rd('anders',ANOTHER):`<p>${ANOTHER}</p><p class="small">${WHY[o.why]}</p>`}</div>`}
+      const kaufT=o.ok?(o.n===1?`Aus deinem Kauf bei ${esc(w)} vom ${dm(o.from)} → <b>${fE.format(o.eur)}</b>`:`Aus deinen Käufen bei ${esc(w)} → <b>${fE.format(o.eur)}</b>`):'';
+      const kaufS=o.ok?(o.n===1?`${fmtQO(o.q1)}&nbsp;${c} für ${fE.format(o.e1)}, davon ${hq}&nbsp;${c}`:`Ø-Preis aus ${fI.format(o.n)} Käufen vom ${dm(o.from)} bis ${dm(o.to)}, davon ${hq}&nbsp;${c}`):'';
+      const hand=`<div class="bxoi">${bwH({ph:'Betrag',val:V.e||'',aria:`Einkaufswert der ${hq} ${x.other} in Euro`,attr:`data-bxev="${id}"`})}${rhH('bxr'+i,x.other,`data-bxrh="${id}"`,V)}</div>`;
+      const rd=(v,t,sub,more)=>`<div class="bxo${cur===v?' on':''}"><label class="fopt two"><input type="radio" name="bxe-${id}" value="${v}" data-bxe="${id}" ${cur===v?'checked':''}><span>${t}${sub?`<span class="od">${sub}</span>`:''}</span></label>${cur===v&&more?more:''}</div>`;
+      const fehlt=!cur||cur==='hand'&&!(bxEwWert(r.id)||{}).ok;
+      h+=`<div class="bxew" data-bxeq="${id}"${fehlt?' data-pz':''}><p class="bxewh">${glH(gl('swek','Einkaufswert'),cxSwBegr('tauschein',esc(x.coin),c).swek)} der ${hq}&nbsp;${c}: Woher kamen sie?</p>${o.ok?'':`<p class="small">${WHY[o.why]}</p>`}${o.ok?rd('datei',kaufT,kaufS):''}${rd('hand','Ich kenne den Wert','',hand)}${rd('anders','Weiß ich nicht',`Das Tool rechnet vorerst mit einem ${ersW()}. Der Punkt bleibt in „Noch offen“, bis du ihn einträgst.`)}<div class="bxewm" data-bxem="${id}"></div></div>`}
     // Überträge und Einzahlungen
     const rows=[];
     for(const [x,i] of XF){const r=x.r,fee=+(r.qty-x.qi).toFixed(8),mq=`<b>${q(r.qty)}</b> ${r.coin}${fee>0?`<br><span class="small">angekommen ${q(x.qi)}, Gebühr ${q(fee)}</span>`:''}`;
@@ -9379,12 +9517,21 @@ function dxSave(ok){const D=BXP;if(!D)return;const top=dxTop(),plan=dxPlan(S,D.P
     (()=>{const A=st.after.reduce((o,r)=>({mv:o.mv+r.mv.length,cx:o.cx+r.cx.length}),{mv:0,cx:0});return A.mv?` ${A.mv===1?'1\u00a0Bewegung ohne deine Adresse ist':fI.format(A.mv)+'\u00a0Bewegungen ohne deine Adresse sind'} weggefallen.`:''})()+
     (pend?` ${pend===1?'1\u00a0Abgang ist':fI.format(pend)+'\u00a0Abgänge sind'} ausstehend bei ${esc(pendN)}.`:'')+(nu===1?' Dadurch steht 1\u00a0neuer Punkt in „Noch offen“.':nu?` Dadurch stehen ${fI.format(nu)}\u00a0neue Punkte in „Noch offen“.`:'');
   if(BX_Q.length){const x=BX_Q.shift();bxLoadText(x.name,x.text,T)}else{msg('bxmsg','ok',T+dtWaitH('bx'));dtRe()}}
-function bxSave(){const D=BXP,w=bxW();if(!D)return;if(D.dx)return dxSave();if(!w)return needMark($('bxprev'),D.w===''?[['[data-bxw]','Wähle die Wallet der Börse.']]:[['[data-bxn]','Gib der Börse einen Namen ein, z. B. Bitvavo.']]);const plan=bvPlan(S,D.P,w,D.aw);
+async function bxSave(){const D=BXP,w=bxW();if(!D)return;if(D.dx)return dxSave();if(!w)return needMark($('bxprev'),D.w===''?[['[data-bxw]','Wähle die Wallet der Börse.']]:[['[data-bxn]','Gib der Börse einen Namen ein, z. B. Bitvavo.']]);const plan=bvPlan(S,D.P,w,D.aw);
+  // Ab 0.211 (Florians Auftrag 0.211, Phase 3): Ohne Antwort auf „Einkaufswert der …: Woher kamen sie?“ fragt das Tool im Fenster nach (Regel 14: Rahmen um
+  // die Frage, Satz darunter) und speichert nichts; bis 0.210 nahm es dann still einen Ersatzwert. Mit „Ich kenne den Wert“ braucht es eine Zahl ab 0.
+  const EWV={};
+  if(cxLand()!=='DE'&&!taxOff()){const Q=[],H=[];
+    for(const x of plan.items){if(!(x.sw&&x.t==='tauschein'&&!x.done&&!x.dup&&x.orig))continue;const id=x.r.id,a=D.ew[id],k=CSS.escape(id);
+      if(!a)Q.push([`.bxew[data-bxeq="${k}"]`,BX_FR]);else if(a==='hand'){const el=$('bxprev').querySelector(`[data-bxev="${k}"]`);H.push([id,el,`Einkaufswert der ${fmtQO(x.r.paidQ)} ${x.other}`]);const v=bxEwWert(id);if(!(v&&v.ok))Q.push([`[data-bxev="${k}"]`,BX_FW]);else EWV[id]=v}}
+    if(Q.length)return needMark($('bxprev'),Q);
+    for(const [id,el,nm] of H)if(el&&!askDots([[el,nm]],$('bxprev').querySelector(`[data-bxem="${CSS.escape(id)}"]`),()=>{if(BXP&&BXP.ewv[id])BXP.ewv[id].e=el.value;bxSave()}))return;
+    if(Object.values(EWV).some(v=>v.v===0)&&!(await zeroAsk('€','gain')))return}
   // Ab 0.47 (Nachtrag 2, 7): die Datei für „Eingelesene Dateien“ merken (pre = Einträge ohne Merker der Börse vor dem Einlesen)
   const pre=new Set(S.cx.filter(c=>!c.bv).map(c=>c.id)),n0=nwSnap();
   // Ab 0.53 (B5): Punkte in „Noch offen“ vorher (Kennung und Stufe), damit die Meldung neue Punkte und neue Vorschläge an Tag-Zeilen nennt
   const td0=new Map(todoItems(cryptoCalc()).map(x=>[x.id,x.lv]));
-  const st=bvApply(S,plan,w,D.ch,D.aw,{ew:cxLand()!=='DE'&&!taxOff()?D.ew:{},land:cxLand()});bvMarkSet(S,w);bxFileAdd(S,D.P,D.name,w,pre,todayLocal());BXP=null;S.ui.lastLoad=new Date().toISOString();const n=wSync();nwMark(n0);save();render();
+  const st=bvApply(S,plan,w,D.ch,D.aw,{ew:cxLand()!=='DE'&&!taxOff()?D.ew:{},ewv:EWV,land:cxLand()});bvMarkSet(S,w);bxFileAdd(S,D.P,D.name,w,pre,todayLocal());BXP=null;S.ui.lastLoad=new Date().toISOString();const n=wSync();nwMark(n0);save();render();
   const pl=(n,a,b)=>`${fI.format(n)}\u00a0${n===1?a:b}`;
   const I1=todoItems(cryptoCalc()),nu=I1.filter(x=>!td0.has(x.id)),ts=I1.filter(x=>x.kind==='tagq'&&x.lv==='y'&&td0.get(x.id)==='r').length,cnt=k=>nu.filter(x=>x.kind===k).length;
   const und=L=>L.length<2?L.join(''):L.slice(0,-1).join(', ')+' und '+L[L.length-1];
@@ -9410,13 +9557,23 @@ $('bxprev').addEventListener('change',e=>{if(!BXP)return;const t=e.target;
   // Ab 0.119 (5b): Häkchen „Ignorieren aufheben und verknüpfen“
   if(t.matches('[data-bxun]')){BXP.un[+t.dataset.bxun]=t.checked;return}
   // Ab 0.74 (3.2): Antwort auf „Woher kamen die …?“
-  if(t.matches('[data-bxe]')){BXP.ew[t.dataset.bxe]=t.value;renderBxPrev();return}
+  // Ab 0.211 (Phase 3): mit „Ich kenne den Wert“ klappt das Feld auf, der Cursor steht darin
+  if(t.matches('[data-bxe]')){const id=t.dataset.bxe;BXP.ew[id]=t.value;renderBxPrev();if(t.value==='hand'){const f=$('bxprev').querySelector(`[data-bxev="${CSS.escape(id)}"]`);if(f)f.focus()}return}
   // „+ Neue Wallet …“: das Namensfeld daneben (select[data-wnew]) legt die Wallet an und meldet sich danach mit dem Namen
   if(t.matches('[data-bxa]')){if(W_NEWV(t.value))return;if(t.value)BXP.aw[t.dataset.bxa]=t.value;else delete BXP.aw[t.dataset.bxa];renderBxPrev();const s=$('bxprev').querySelector(`[data-bxa="${CSS.escape(t.dataset.bxa)}"]`);if(s)s.focus()}});
+// Ab 0.211 (Phase 3): „Ich kenne den Wert“ und seine Rechenhilfe, gemerkt in BXP.ewv; die Spalte „Einkaufswert“ folgt sofort (bxEkZelle)
+$('bxprev').addEventListener('input',e=>{const t=e.target;if(!BXP||!(t.matches('[data-bxev]')||t.matches('[data-bxrh]')))return;const id=t.dataset.bxev||t.dataset.bxrh,V=BXP.ewv[id]||(BXP.ewv[id]={});
+  if(t.matches('[data-bxev]')){V.e=t.value;if(V.ew==='hilfe'&&V.e!==numIn(V.v)){V.ew='hand';const s=t.closest('.bxoi')&&t.closest('.bxoi').querySelector('.rhs');rhZeig(s,null)}bxEkZelle(id);return}
+  const R0=t.closest('.rh'),fq=R0.querySelector('[id$="-rhq"]'),fb=R0.querySelector('[id$="-rhe"]'),X=BXP.ewx&&BXP.ewx[id];V.q=fq.value;V.b=fb.value;if(!X)return;
+  if(!V.q.trim()||!V.b.trim()){rhZeig(R0.querySelector('.rhs'),null);return}
+  const r=rhRechne(parseDe(V.q),parseDe(V.b),X.q,X.c);rhZeig(R0.querySelector('.rhs'),r,'Hergegeben');if(!r||r.fehlt)return;
+  const f=$('bxprev').querySelector(`[data-bxev="${CSS.escape(id)}"]`);V.e=numIn(r.v);V.ew='hilfe';V.v=r.v;V.t=r.t;if(f){f.value=V.e;needClear(f)}bxEkZelle(id)});
 $('bxprev').addEventListener('input',e=>{if(!BXP||!e.target.matches('[data-bxn]'))return;BXP.nn=e.target.value;const pos=e.target.selectionStart;renderBxPrev();const n=$('bxprev').querySelector('[data-bxn]');if(n){n.focus();n.setSelectionRange(pos,pos)}});
 // Ab 0.61: „Abbrechen“ zeigt die nächste Börsen-Datei aus der Warteschlange bzw. den Hinweis auf wartende Wallet-Dateien
 $('bxprev').addEventListener('click',e=>{if(e.target.closest('#btn-bxcancel')){BXP=null;if(BX_Q.length){const x=BX_Q.shift();bxLoadText(x.name,x.text,'');return}
-  needReset($('bxprev'));renderBxPrev();const h=dtWaitH('bx').trim();msg('bxmsg',h?'info':'',h);dtRe();return}if(e.target.closest('#btn-bxsave'))bxSave()});
+  needReset($('bxprev'));renderBxPrev();const h=dtWaitH('bx').trim();msg('bxmsg',h?'info':'',h);dtRe();return}if(e.target.closest('#btn-bxsave'))bxSave();
+  // Ab 0.211 (Phase 3): „Details ▸“ je Zeile der Tabelle „Tausch“
+  {const d=e.target.closest('[data-bxdet]');if(d&&BXP){const id=d.dataset.bxdet;BXP.det=BXP.det||{};BXP.det[id]=!BXP.det[id];renderBxPrev();const n=$('bxprev').querySelector(`[data-bxdet="${CSS.escape(id)}"]`);if(n)n.focus()}}});
 $('bxdrop').onclick=()=>$('bxfile').click();
 $('bxdrop').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('bxfile').click()}});
 // Ab 0.51 (6): Dateien einer anderen Art gehen an ihren Ort (zoneFiles)
@@ -9927,6 +10084,10 @@ function needMark(root,list,o){for(const r of [...NEED.keys()])if(!r.isConnected
 function needRe(root){const M=NEED.get(root);if(!M)return;for(const [s,t] of M){const el=needQ(root,s);if(el&&!el.classList.contains('need'))needOn(el,t,s===M.first,false)}}
 function needClear(el){const m=el&&el.closest&&el.closest('.need');if(!m)return;for(const [root,M] of NEED){if(!root.contains(m))continue;for(const s of [...M.keys()])if(needQ(root,s)===m)M.delete(s);if(!M.size)NEED.delete(root)}needOff(m)}
 ['input','change'].forEach(ev=>document.addEventListener(ev,e=>needClear(e.target),true));
+// Ab 0.211 (Phase 4a): gelber Rand an den fehlenden Feldern eines unvollständigen Eintrags (cxGelb), weg, sobald man dort etwas eingibt oder wählt
+const CX_GELB={date:'#cx-date',qty:'#cx-qty',to:'#cx-to',coin2:'#cx-coin2',qty2:'#cx-qty2',other:'#cx-other',eur:'#cx-eur',of:'#cx-of'};
+function cxGelb(c){document.querySelectorAll('.needy').forEach(e=>e.classList.remove('needy'));if(!c)return;for(const m of cxMiss(c)){const e=CX_GELB[m.k]&&document.querySelector(CX_GELB[m.k]);if(e)e.classList.add('needy')}}
+['input','change'].forEach(ev=>document.addEventListener(ev,e=>{const t=e.target;if(t&&t.classList&&t.classList.contains('needy'))t.classList.remove('needy')},true));
 document.addEventListener('animationend',e=>{if(e.target.classList&&e.target.classList.contains('needfl'))e.target.classList.remove('needfl')});
 // Ab 0.47 (Regel 9): Ersatz für confirm an Stellen, die synchron weiterlaufen. askOk(Schlüssel, Text, nochmal, o) gibt beim ersten Aufruf null zurück
 // (die Stelle bricht ab, bevor sie etwas ändert) und zeigt das eigene Fenster. Nach der Antwort läuft nochmal() erneut, dann liefert askOk die Antwort
@@ -10230,7 +10391,7 @@ $('wtodo').addEventListener('click',e=>{
   // Ab 0.46 (2.2, 3.3a): Antwort auf einen offenen Zugang oder Abgang der Börse: Formular vorbelegt, danach gehört der Eintrag zur Zeile (bxo)
   const bxa=e.target.closest('[data-bxa]');if(bxa){const v=bxa.dataset.bxa,i=v.lastIndexOf('|'),id=v.slice(0,i),k=v.slice(i+1),o=(S.bxOpen||{})[id];if(!o)return;const ein=o.dir==='ein',oth=S.wallets.find(w=>w!==o.w)||'';
     const pre={kind:k,date:o.date,time:o.time||'',coin:o.coin,qty:o.qty,bxo:id,wallet:o.w};if(k==='uebertrag'){if(ein){pre.to=o.w;pre.wallet=oth||o.w}else pre.to=oth}
-    endEdit();openCx(null,pre);if(!ein&&k==='uebertrag'&&o.qi>0&&o.qi<o.qty-1e-9)$('cx-qin').value=f8(o.qi);return}
+    endEdit();openCx(null,pre);if(!ein&&k==='uebertrag'&&o.qi>0&&o.qi<o.qty-1e-9)$('cx-qin').value=numFeld(o.qi);return}
   if(e.target.closest('[data-bxwf]')){tdOver();dtOpen('wf');return}
   // Ab 0.121 (Phase 4): „DFX-Datei einlesen“ aus dem Punkt „ausstehend“
   if(e.target.closest('[data-bxload]')){tdOver();dtOpen('bx');return}
@@ -10257,8 +10418,9 @@ $('wtodo').addEventListener('click',e=>{
   // Tageswert wie mit leerem Feld „Wert in Euro“ (cur USD, usd = Menge, est); „Meinen Wert behalten“ bzw. „Ersatzwert bestätigen“ (Deutschland → Österreich):
   // Merker lwOk = Land, die Rechnung bleibt; der Punkt steht dann unter „Mit „So lassen“ erledigt“ und lässt sich zurücknehmen.
   {const tw=e.target.closest('[data-swtw]');if(tw){const c=cxById(+tw.dataset.swtw);if(!c)return;const snap=JSON.stringify(S),v=swTag(c);
-    if(CX_EMB){cxEmbBack();endEdit();CX_EMB=null}TD_DIRTY='';c.cur='USD';c.usd=c.qty;c.eur=null;c.est=true;for(const f of ['ew','ewT','evL','lwOk'])delete c[f];save();render();
-    toastUndo(`Aus ${c.other||'anderem Coin'} getauscht am ${fD(c.date)}: Tageswert${isFinite(v)?' '+fE.format(v):''}.`,snap);return}}
+    // Ab 0.211 (Florians Wunsch): der eigene Wert für Österreich bleibt gemerkt (ewM), statt gelöscht zu werden
+    if(CX_EMB){cxEmbBack();endEdit();CX_EMB=null}TD_DIRTY='';const alt=swWert(c),fr=c.evL&&c.evL!==cxLand()?c.evL:'';swSetz(c,{tw:1},cxLand());if(fr&&!alt.tw)c.ewM={L:fr,v:alt,fp:swFp(c)};save();render();
+    toastUndo(`Aus ${c.other||'anderem Coin'} getauscht am ${fD(c.date)}: Tageswert${isFinite(v)?' '+fE.format(v):''}.${c.ewM?` Dein Einkaufswert für Österreich (${fE.format(alt.eur)}) bleibt gemerkt.`:''}`,snap);return}}
   {const lk=e.target.closest('[data-swkeep]');if(lk){const c=cxById(+lk.dataset.swkeep);if(!c)return;if(CX_EMB){cxEmbBack();endEdit();CX_EMB=null}TD_DIRTY='';c.lwOk=cxLand();save();render();return}}
   if(e.target.closest('[data-wtrates]'))goTo('rates');
   {const tb=e.target.closest('[data-tdbal]');if(tb){kbOpen(tb.dataset.tdbal||'');return}}
@@ -10548,7 +10710,8 @@ const CX_FIELDS={
   bezahlung:{eur:true, est:true, cur:true, fee:true, pos:true},
   weg:      {},
   verloren: {},
-  tauschaus:{other:true, recv:true},
+  // Ab 0.211 (Phase 2, A23): otherQ = Menge des anderen Coins, hier die bekommene (freiwillig, Florians Antwort 4 zur Freigabe 0.211)
+  tauschaus:{other:true, recv:true, otherQ:true},
   gebuehr:  {},
   uebertrag:{to:true, qin:true},
   // Ab 0.44: to2 = „nach Wallet“ freiwillig (Tausch mit Ziel-Wallet, z. B. Aufladung einer Karte mit USDT), of = Rückerstattung gehört zu Zahlung (id)
@@ -10558,19 +10721,35 @@ const CX_FIELDS={
   tagein:   {fee:true,tag:true},
   tagaus:   {fee:true,tag:true}
 };
-function cxMissing(c){
-  const m=[];
-  if(!c.date)m.push('Datum');
-  if(!(c.qty>0))m.push('Menge');
+// Ab 0.211 (Florians Auftrag 0.211, Phase 2): Felder der drei Tausch-Arten je Zeile der Karte (b = Bekommen, h = Hergegeben): Menge und Coin (cxSwSetz). Hier im
+// Block KRYPTO, weil die Namen der Felder (cxFeldN) sie brauchen.
+const CX_SW={tauschein:{b:['cx-qty','cx-coin'],h:['cx-otherq','cx-other']},tauschaus:{b:['cx-otherq','cx-other'],h:['cx-qty','cx-coin']},tausch:{b:['cx-qty2','cx-coin2'],h:['cx-qty','cx-coin']}};
+/* Ab 0.211 (Florians Auftrag 0.211, Phase 4a): Name eines Felds, genau so, wie er im Formular steht (eine Wurzel für die Beschriftung im Formular und alle
+   Meldungen: „Es fehlt …“ im Formular, Punkt „Eintrag unvollständig“ in „Noch offen“, „Alle Vorgänge“). v = Eintrag oder Formular {kind, coin, coin2, other,
+   qty, otherQ}. Bis 0.210 hieß das Wertfeld in allen Meldungen „Wert in Euro“ bzw. „Betrag in USD“, auch wo es im Formular „Wert“ hieß (C09). */
+// Der Block läuft in den node-Tests ohne Stand (S), dann gilt Österreich wie bei cxLand. Die Namen der Tausch-Werte nennen den Coin ohne Menge.
+function cxFeldN(v,f,L){const k=v.kind,DE=(L||(typeof S!=='undefined'&&S&&S.ui&&S.ui.country==='DE'?'DE':'AT'))==='DE',W=CX_SW[k],z=id=>W.b.includes(id)?'Bekommen':'Hergegeben';
+  if(f==='eur')return k==='tauschein'?(DE?`Wert der ${v.coin||'Coins'} am Tausch-Tag`:`Einkaufswert der ${String(v.other||'').trim()||'hergegebenen Coins'}`):(CX_FIELDS[k]||{}).cur?'Wert':'Wert in Euro';
+  if(!W)return {qty:'Menge',qty2:'Menge erhalten',coin2:'in Coin',other:k==='tauschaus'?'in (anderer Coin)':'aus (anderer Coin)',otherQ:'Menge hergegeben'}[f];
+  return {qty:z('cx-qty')+' (Menge)',qty2:z('cx-qty2')+' (Menge)',coin2:z('cx-coin2')+' (Coin)',other:z('cx-other')+' (Coin)',otherQ:z('cx-otherq')+' (Menge)'}[f]}
+// Fehlende Angaben eines Eintrags: [{k: Feld, t: Name wie im Formular}]. cxMissing = nur die Namen.
+function cxMiss(c){
+  const m=[],P=(k,t)=>m.push({k,t});
+  if(!c.date)P('date','Datum');
+  if(!(c.qty>0))P('qty',cxFeldN(c,'qty'));
   const f=CX_FIELDS[c.kind]||{};
-  if(f.to){if(!c.to)m.push('nach Wallet');else if(c.to===c.wallet)m.push('nach Wallet (muss sich von Wallet unterscheiden)')}
-  if(f.coin2){if(!c.coin2)m.push('in Coin');else if(c.coin2===c.coin)m.push('in Coin (muss sich von Coin unterscheiden)')}
-  if(f.qty2&&!(c.qty2>0))m.push('Menge erhalten');
-  if(f.other&&!String(c.other||'').trim())m.push(c.kind==='tauschaus'?'in (anderer Coin)':'aus (anderer Coin)');
-  if(f.eur){if((f.cur||f.usd)&&c.cur==='USD'){if(!(c.usd>0))m.push('Betrag in USD')}else if(c.eur==null||!(c.eur>=0)||(f.pos&&!(c.eur>0)))m.push('Wert in Euro')}
-  if(f.of&&!(c.of>0)&&!c.ofNone)m.push('gehört zu Zahlung');   // ofNone (ab 0.133) = Erstattung auf die Karte ohne Zahlung, Zugang zum Tageswert
+  if(f.to){if(!c.to)P('to','nach Wallet');else if(c.to===c.wallet)P('to','nach Wallet (muss sich von Wallet unterscheiden)')}
+  if(f.coin2){if(!c.coin2)P('coin2',cxFeldN(c,'coin2'));else if(c.coin2===c.coin)P('coin2',CX_SW[c.kind]?'Bekommen (ein anderer Coin als bei „Hergegeben“)':'in Coin (muss sich von Coin unterscheiden)')}
+  if(f.qty2&&!(c.qty2>0))P('qty2',cxFeldN(c,'qty2'));
+  if(f.other&&!String(c.other||'').trim())P('other',cxFeldN(c,'other'));
+  if(f.eur){if((f.cur||f.usd)&&c.cur==='USD'){if(!(c.usd>0))P('eur',cxFeldN(c,'eur'))}else if(c.eur==null||!(c.eur>=0)||(f.pos&&!(c.eur>0)))P('eur',cxFeldN(c,'eur'))}
+  // ofNone (ab 0.133) = Erstattung auf die Karte ohne Zahlung, Zugang zum Tageswert
+  if(f.of&&!(c.of>0)&&!c.ofNone)P('of','gehört zu Zahlung');
   return m;
 }
+function cxMissing(c){return cxMiss(c).map(x=>x.t)}
+// Fehlt nur der Wert? (Status „Wert fehlt“ in „Alle Vorgänge“, Punkt „Eintrag unvollständig“ mit valOnly)
+function cxMissNurWert(c){const L=cxMiss(c);return L.length>0&&L.every(x=>x.k==='eur')}
 // Bedeutung jeder Art je Land (die einzige Stelle dafür): k = Zugang mit Einkaufswert, g = Geschenk (Einkaufswert der schenkenden Person;
 // DE mit ihrem Kaufdatum), v = Verkauf (Erlös minus Gebühr minus Einkaufswert), w = weg ohne Gewinn, u = Übertrag (Einkaufswert und Kaufdatum
 // wandern mit), t0 = Tausch steuerneutral (Einkaufswert geht über), tv = Tausch als Verkauf und neuer Kauf zum Marktwert,
@@ -11281,7 +11460,7 @@ function vgSt(v){if(v.k==='ign')return 'ign';if(v.k==='dfx')return 'dfx';if(v.k=
   // Ab 0.74 Nachtrag 1 (Florians Wahl): „Kurs fehlt“ ist die kleinere Information. Es ist das Statuswort nur ohne ein anderes, sonst steht es klein danach (vgStH0).
   if(VG_RATE.has(v.id))return 'rate';return 'ok'}
 // Was fehlt (Zustand inc): „Wert fehlt“ oder „fehlt: Datum“ usw.
-function vgMiss(v){const ms=[...new Set(v.cx.map(cxById).filter(Boolean).flatMap(cxMissing))];return ms.every(x=>x==='Wert in Euro'||x==='Betrag in USD')?'Wert fehlt':'fehlt: '+ms.join(', ')}
+function vgMiss(v){const cs=v.cx.map(cxById).filter(Boolean),ms=[...new Set(cs.flatMap(cxMissing))];return cs.filter(c=>cxMiss(c).length).every(cxMissNurWert)?'Wert fehlt':'fehlt: '+ms.join(', ')}
 // Ab 0.48 (3.2): Herkunft immer mit Namen: Tag-Daten (ab 0.50, vorher Tag-Datei) · Datei <Wallet> · Datei <Börse> · von Hand, mehrere Quellen mit „+“ (Liste, Detail, Excel).
 // Datei <Wallet> = Wallet der eigenen Seite einer Bewegung, Datei <Börse> = Börse eines Eintrags aus der Börsen-Datei (bv).
 const vgMvW=k=>{const m=S.wtx[k];return m?wOwnW(wMv(k))||m.wFrom||m.wTo||'':''};
@@ -11793,7 +11972,7 @@ function openTg(id){const t=S.tag[id];if(!t)return;if(t.hand){openCxTag(id);retu
   // Ab 0.47 (1.5): dieselbe Wahl wie beim Einfügen (weiß ich noch nicht · eine meiner Wallets · Geschenk). Ab 0.51 (3) auch bei Bank-Zeilen sichtbar,
   // mit „Bank“; Coin und Menge bzw. „Euro laut Kontoauszug“ blendet tgUI je nach Wahl um. Menge einer Bank-Zeile: die gemerkte (qPre), sonst der Betrag.
   // Ab 0.51: mit mehr als 2 Nachkommastellen genau (sonst übernahm „Speichern“ die gerundete Menge als von Hand geändert)
-  {const qv=t.fiat?(t.qPre>0?t.qPre:t.usd):t.qty;$('tg-qty').value=m||Math.abs(+(+qv).toFixed(2)-qv)>1e-9?plainDe(qv):numIn(qv)}
+  {const qv=t.fiat?(t.qPre>0?t.qPre:t.usd):t.qty;$('tg-qty').value=numFeld(qv)}
   // Ab 0.55 (1, 2): Woher/Wohin samt „Euro laut Kontoauszug“ und Baustein „Geschenk“ (tagWFields, wie an der Tag-Zeile in „Noch offen“)
   $('tg-wf').innerHTML=tagWFields(t,'tg',t.kind,tagWCur(t));tagWFill($('tg-wf'),t);
   $('tg-own').checked=!!t.own;$('tg-own-l').style.display=t.kind==='ein'?'':'none';tgUI();
@@ -12123,6 +12302,40 @@ const wDispW=w=>w&&w[0]==='@'?(w[1]==='q'?'Wallet offen':'Geschenk ohne Wallet')
    Eintrag“ (auch in „Noch offen“), im Fenster der Tag-Zeile, in der Vorschau beim Einfügen der Tag-Daten und an der Tag-Zeile in „Noch offen“.
    Die Felder tragen data-g (pn, eur, unkp, gd, unkd), die ids die Vorsilbe p. Prüfen: giftCheck, für alle Stellen gleich. Gespeichert wird je
    Stelle wie bisher (Eintrag: eur, est, gd, estD, pn; Tag-Zeile: gEur, gd, gEurU, gdU, pn). dir 'aus' = Geschenk gemacht (nur der Name). */
+/* ---------------- Ab 0.211: Bausteine „Menge mit Coin“ und „Betrag mit Währung“ (Florians Auftrag 0.211, Phase 1, Regel „Eine Wurzel“) ----------------
+   Florians Grundidee für Formulare (ab 0.211, GESTALTUNG Abschnitt 26): Menge und Coin sind ein Feld. Beide Bausteine sind ein Rahmen aus dem Feld und
+   einem zweiten Teil (Klasse .mc bzw. .bw, zweiter Teil .mcc bzw. .bwc): [500,00 | USDC ▾] (Auswahl), [0,2 | ETH] (anderer Coin als Textfeld),
+   [0,5 | ETH] (nur Anzeige), [380,00 | €] (Euro fest) oder [43,00 | EUR ▾] (EUR oder USD). Am PC und am Handy gleich, bei 430 px in einer Zeile.
+   mcH und bwH bauen neue Felder (Börsen-Vorschau, Rechenhilfe). mcSetz hängt vorhandene Felder in den Rahmen (Formular „Neuer Eintrag“: Kennungen,
+   Prüfungen und Browser-Fälle bleiben), mcHeim bringt sie an ihren Platz zurück. Runde 2 nimmt dieselben Bausteine für die übrigen Formulare. */
+const mcA=(k,v)=>v==null||v===''?'':` ${k}="${esc(String(v))}"`;
+function mcH(o){const c=o.coin||'zeig';
+  const f=`<input type="text" class="n${o.cls?' '+o.cls:''}"${mcA('id',o.id)}${mcA('value',o.val)}${mcA('placeholder',o.ph==null?'Menge':o.ph)}${mcA('aria-label',o.aria)}${o.attr?' '+o.attr:''}>`;
+  const t=c==='sel'?`<select class="mcc"${mcA('id',o.cid)}${mcA('aria-label',o.caria)}${o.cattr?' '+o.cattr:''}>${(o.opts||['USDC','USDT']).map(x=>`<option${x===o.cval?' selected':''}>${esc(x)}</option>`).join('')}</select>`
+    :c==='txt'?`<input type="text" class="mcc"${mcA('id',o.cid)}${mcA('value',o.cval)}${mcA('placeholder',o.cph)}${mcA('aria-label',o.caria)}${o.cattr?' '+o.cattr:''}>`
+    :`<span class="mcc"${mcA('id',o.cid)}>${esc(o.cval||'')}</span>`;
+  return `<span class="mc">${f}${t}</span>`}
+function bwH(o){const f=`<input type="text" class="n${o.cls?' '+o.cls:''}"${mcA('id',o.id)}${mcA('value',o.val)}${mcA('placeholder',o.ph==null?'Betrag':o.ph)}${mcA('aria-label',o.aria)}${o.attr?' '+o.attr:''}>`;
+  const t=o.cur==='sel'?`<select class="bwc"${mcA('id',o.cid)} aria-label="Währung"><option value="EUR"${o.cval!=='USD'?' selected':''}>EUR</option><option value="USD"${o.cval==='USD'?' selected':''}>USD</option></select>`:'<span class="bwc" aria-hidden="true">€</span>';
+  return `<span class="bw">${f}${t}</span>`}
+// Vorhandene Felder in den Rahmen hängen: slot bekommt einen Rahmen .mc mit dem Feld f und dem zweiten Teil c (Klasse mcc). MC_HEIM merkt den alten Platz.
+const MC_HEIM=new Map();
+function mcSetz(slot,f,c){for(const e of [f,c])if(!MC_HEIM.has(e))MC_HEIM.set(e,{p:e.parentNode,n:e.nextSibling});
+  let m=slot.querySelector(':scope>.mc');if(!m){m=document.createElement('span');m.className='mc';slot.appendChild(m)}
+  m.append(f,c);c.classList.add('mcc')}
+function mcHeim(e){const h=MC_HEIM.get(e);if(!h)return;e.classList.remove('mcc');if(h.n&&h.n.parentNode===h.p)h.p.insertBefore(e,h.n);else h.p.appendChild(e);MC_HEIM.delete(e)}
+// Ab 0.211 (Phase 1): Baustein „Rechenhilfe“ aus beiden Bausteinen: „Rechenhilfe gekauft [Menge | ETH] für [Betrag | €] → 380,00 € ✓“.
+// p = Vorsilbe der Kennungen (p-rh, p-rhq, p-rhc, p-rhe, p-rhs). Formular „Neuer Eintrag“ (cx) und Antwort „Ich kenne den Wert“ der Börsen-Vorschau.
+// V = gemerkte Eingaben beim Neuzeichnen der Börsen-Vorschau ({q, b} getippt, {ew:'hilfe', v, t} das Ergebnis)
+function rhH(p,coin,attr,V){return `<div class="rh" id="${p}-rh">${rhInH(p,coin,attr,V)}</div>`}
+// Inhalt des Bausteins (für einen vorhandenen Behälter, z. B. #cx-rh im Formular)
+function rhInH(p,coin,attr,V){const a=attr||'',W=V||{},ok=W.ew==='hilfe'&&W.v!=null;return `<span class="rhk">${gl('rechenhilfe','Rechenhilfe')}</span><span class="rhl">gekauft ${mcH({id:p+'-rhq',ph:'Menge',aria:'Gekaufte Menge',coin:'zeig',cid:p+'-rhc',cval:coin||'Coins',attr:a,val:W.q})} für ${bwH({id:p+'-rhe',ph:'Betrag',aria:'Bezahlter Betrag in Euro, inklusive Gebühr',attr:a,val:W.b})}</span><span class="rhs${ok?' ok':''}" id="${p}-rhs" aria-live="polite"${ok?` title="${esc(W.t||'')}"`:''}>${ok?`→ ${fE.format(W.v)} ✓`:''}</span>`}
+// Rechnung der Rechenhilfe (eine Wurzel): bezahlt ÷ gekaufte Menge × hergegebene Menge. t = der Satz, den die Karte „Andere Coins“ zeigt (ewT, wie bis 0.210).
+function rhRechne(q,e,o,c){if(!(q>0)||!(e>=0))return null;if(!(o>0))return {fehlt:1};const v=e/q*o;return {v,t:`${fE.format(e)} ÷ ${fmtQ8(q)} ${c} × ${fmtQ8(o)} ${c} = ${fE.format(v)}`}}
+// Anzeige im Baustein: „→ 380,00 € ✓“ (die ganze Rechnung als Titel), ohne hergegebene Menge der Satz, was fehlt; r = null leert sie
+function rhZeig(s,r,was){if(!s)return;s.className='rhs';s.removeAttribute('title');if(!r){s.textContent='';return}
+  if(r.fehlt){s.textContent=`Trage bei „${was}“ die Menge ein, dann rechnet das Tool.`;return}
+  s.classList.add('ok');s.textContent=`→ ${fE.format(r.v)} ✓`;s.title=r.t}
 /* Ab 0.75 (2): „Weiß ich nicht“: eine Mechanik für alle Paare aus Häkchen und Feld (data-unk zeigt auf den Partner): „Aus anderem Coin getauscht“,
    Geschenk Preis und Kaufdatum. Das Feld ist nie gesperrt. Ein Wert oder Datum nimmt das Häkchen weg, das Häkchen leert das Feld. src = woher die
    Änderung kommt (Feld oder Häkchen), ohne src gilt das Häkchen (nach dem Füllen). Rückgabe true: Das Feld hat das Häkchen weggenommen. */
@@ -12492,8 +12705,8 @@ function todoItems(C){
    for(const t of TQ)I.push(tq(t,'r',false));
    for(const t of Object.values(S.tag))if(tagSilent(t)&&!twIds.has(t.id))I.push(tq(t,'y',true))}
   for(const c of S.cx){const ms=cxMissing(c);if(!ms.length)continue;
-    I.push({id:'i:'+c.id,lv:'r',kind:'inc',valOnly:ms.every(m=>/^(Wert in Euro|Betrag in USD)$/.test(m)),t:c.date?wSec(c.date,c.time||''):0,eur:tdEur(c.qty,c.date),ref:'c:'+c.id,
-      hdS:tdHdL(c.date,c.time),big:`Eintrag „${esc(kindL(c)||c.kind)}“${c.qty>0?`, ${fmtNum(c.qty)} ${c.coin}`:''}: Es fehlt ${esc(ms.join(', '))}.`,why:'Ohne diese Angabe zählt der Eintrag nicht in der Rechnung.',form:{id:c.id},
+    I.push({id:'i:'+c.id,lv:'r',kind:'inc',valOnly:cxMissNurWert(c),t:c.date?wSec(c.date,c.time||''):0,eur:tdEur(c.qty,c.date),ref:'c:'+c.id,
+      hdS:tdHdL(c.date,c.time),big:`Eintrag „${esc(kindL(c)||c.kind)}“${c.qty>0?`, ${fmtNum(c.qty)} ${c.coin}`:''}: Es fehlt ${ms.map(m=>`„${esc(m)}“`).join(', ')}.`,why:'Ohne diese Angabe zählt der Eintrag nicht in der Rechnung.',form:{id:c.id},
       // Ab 0.207 (Florians Auftrag 0.207, Phase 3, Punkt 3): „Eintrag löschen“ neben dem Formular
       alt:`<button type="button" class="btn sm" data-tdcxdel="${c.id}">Eintrag löschen</button>`,
       li:{d:c.date,w:c.wallet,what:'Angabe fehlt',q:c.qty>0?fmtNum(c.qty)+' '+c.coin:''}})}
@@ -12814,7 +13027,7 @@ function renderTodo(C){
   // Ab 0.47 (2.4): in jeder Karte mit Formular (x.form: {pre} neu vorbelegt oder {id} Eintrag ergänzen)
   const fm=x&&x.form;
   if(fm&&!TD_KIND&&$('td-slot')&&$('td-modal').classList.contains('on')&&!(MODAL&&MODAL.id==='cx-modal')){
-    if(!CX_EMB||CX_EMB.id!==x.id||CX_EMB.fid!==fm.id){if(CX_EMB)endEdit();CX_EMB={id:x.id,k:x.mv||'',fid:fm.id};endEdit();openCx(fm.id!=null?fm.id:null,fm.pre)}cxEmbIn()}
+    if(!CX_EMB||CX_EMB.id!==x.id||CX_EMB.fid!==fm.id){if(CX_EMB)endEdit();CX_EMB={id:x.id,k:x.mv||'',fid:fm.id};endEdit();openCx(fm.id!=null?fm.id:null,fm.pre);cxGelb(x.kind==='inc'?cxById(fm.id):null)}cxEmbIn()}
   else if(CX_EMB){CX_EMB=null;endEdit()}
   // Ab 0.55 (2): Tag-Zeile: Woher/Wohin mit „Euro laut Kontoauszug“ und Geschenk füllen (wie im Fenster der Tag-Zeile)
   {const R=$('wtodo').querySelector('.tdc [data-tq]');if(R&&S.tag[R.dataset.tq])tagWFill(R,S.tag[R.dataset.tq])}
@@ -13024,7 +13237,7 @@ async function cxTaxSet(on,keep){if(!on&&!(await askBox({title:'Krypto-Steuer au
 function cxTaxToggle(){return cxTaxSet(S.ui.cxIncl===false)}
 // Ab 0.131 (Florians Auftrag): beim Land „Ohne Steuer“ der Satz mit den Knöpfen „Österreich“ und „Deutschland“ (WI_LAND). Einschalten ohne Rückfrage, mit Toast.
 const WI_LAND='Du arbeitest ohne Steuer. Wähle dein Land, dann rechnet das Tool auch die Krypto-Steuer:';
-function wiLandSet(v){if(!['AT','DE'].includes(v))return;S.ui.country=v;S.ui.cxIncl=true;save();render();wiCxFill();toast(`Land: ${v==='AT'?'Österreich':'Deutschland'}. Krypto-Steuer ist an.`)}
+function wiLandSet(v){if(!['AT','DE'].includes(v))return;landSetzen(v);S.ui.cxIncl=true;save();render();wiCxFill();toast(`Land: ${v==='AT'?'Österreich':'Deutschland'}. Krypto-Steuer ist an.`)}
 // Ab 0.170 (Florians Auftrag) ohne den Link „Anleitung mit Bildern ↗“ (#anderes-tool) über dem Abschnitt zum anderen Krypto-Tool: Der Knopf
 // „Krypto-Steuer hier ausschalten“ steht im selben Fenster, der Link führte nur zur Anleitung für ihn. Der Link oben im Fenster (#reiter-wallet) bleibt.
 function wiCxFill(){$('wi-cx').innerHTML=S.ui.country==='none'?`<p>${WI_LAND}</p><div class="row"><button type="button" class="btn" data-wiland="AT">Österreich</button><button type="button" class="btn" data-wiland="DE">Deutschland</button></div>`:S.ui.cxIncl===false?'<p>Die Krypto-Steuer ist aus.</p><div class="row"><button type="button" class="btn" data-tdcx>Krypto-Steuer einschalten</button></div>':'<p><b>Rechnest du deine Kryptos schon mit einem anderen Tool</b>, z. B. Blockpit? Dann bleib dort und schalte die Krypto-Steuer hier aus. Sonst zählen deine USDC und USDT doppelt. Das Tool rechnet dann nur den CFD-Teil der Steuer.</p><p>Wichtig für das andere Tool: Eine Einzahlung bei Tag zählt als Verkauf deiner USDC oder USDT, eine Auszahlung von Tag als Kauf. So rechnet dieses Tool. Markiere sie im anderen Tool genauso und kläre das mit deiner Steuerberatung.</p><div class="row"><button type="button" class="btn" data-tdcx>Krypto-Steuer hier ausschalten</button></div>'}
@@ -13037,14 +13250,37 @@ const cxSwOwn=c=>c.kind==='tauschein'&&c.cur!=='USD'&&!c.est;
 const cxSwLand=c=>cxSwOwn(c)&&!!c.evL&&c.evL!==cxLand()&&c.lwOk!==cxLand();
 // Ab 0.207: Tageswert der erhaltenen Coins am Tauschtag (wie ein Eintrag mit leerem Feld „Wert in Euro“: Menge als USD zum Kurs des Tages); NaN ohne Kurs
 const swTag=c=>kxEur(Object.assign({},c,{cur:'USD',usd:c.qty,eur:null,est:true}),(d,t)=>rateFor(d,'USD',t));
+/* Ab 0.211 (Florians Wunsch aus Werkstatt-Runde 14, Auftrag 0.211, Phase 2; Korrektur 1 zur Freigabe): Der eigene Wert für Österreich bleibt gemerkt, auch
+   wenn man in Deutschland „Tageswert nehmen“ wählt (bis 0.210 löschte der Knopf ew, ewT, evL und lwOk). Feld am Eintrag „Aus anderem Coin getauscht“:
+   ewM = {L: Land, für das der gemerkte Wert gilt, v: Wert ({eur, ew, ewT} eigener Wert, {tw:1, eOk} Tageswert bzw. Ersatzwert), fp: Fingerabdruck}.
+   Im Eintrag steht immer der Wert für das Land, das gerade gilt. Wechselt das Land auf L (landSetzen, alle Stellen, die das Land setzen), tauscht swMerkSync:
+   Der gemerkte Wert kommt in den Eintrag, der bisherige wird für das andere Land gemerkt. Ein eigener Wert, den man danach in Deutschland einträgt, ist
+   der deutsche Wert; der österreichische bleibt gemerkt. Ändern sich Datum, Coin oder Menge (in einer der beiden Zeilen „Bekommen“ und „Hergegeben“),
+   verfällt der gemerkte Wert: beim Speichern im Formular (addCx) und bei jedem anderen Weg über den Fingerabdruck (swMerkSync); im anderen Land kommt
+   dann der gelbe Punkt wieder („Einkaufswert fehlt“ bzw. „Wert stammt aus …“). */
+// Als Funktionen (nicht const), weil fixState sie schon beim Start braucht
+function swFp(c){return [c.date||'',c.coin||'',+(+c.qty||0).toFixed(8),String(c.other||'').trim().toUpperCase(),+(+c.otherQ||0).toFixed(8)].join('|')}
+function swWert(c){return c.cur==='USD'||c.est?{tw:1,eOk:c.eOk?1:0}:{eur:c.eur,ew:c.ew||'hand',ewT:c.ewT||''}}
+function swSetz(c,v,L){delete c.lwOk;
+  if(v.tw){c.cur='USD';c.usd=c.qty;c.eur=null;c.est=true;for(const f of ['ew','ewT','evL'])delete c[f];if(v.eOk)c.eOk=1;else delete c.eOk;return}
+  delete c.cur;delete c.usd;delete c.eOk;c.eur=v.eur;c.est=false;c.ew=v.ew||'hand';if(v.ewT)c.ewT=v.ewT;else delete c.ewT;c.evL=L}
+// true = der Eintrag tauscht beim Wechsel auf das Land neu (für die Warnung beim Landwechsel)
+function swMerkGilt(c,neu){return !!c.ewM&&c.kind==='tauschein'&&c.ewM.L===neu&&c.ewM.fp===swFp(c)}
+function swMerkSync(){const L=S.ui.country;if(L!=='AT'&&L!=='DE')return false;let n=0;
+  for(const c of S.cx||[]){const m=c.ewM;if(!m)continue;if(c.kind!=='tauschein'||m.fp!==swFp(c)){delete c.ewM;n++;continue}if(m.L!==L)continue;
+    const alt=swWert(c);swSetz(c,m.v,L);c.ewM={L:L==='AT'?'DE':'AT',v:alt,fp:m.fp};n++}
+  return n>0}
+// Eine Stelle, die das Land setzt (Reiter Steuer, Begrüßung, „Ohne Steuer“, Knöpfe in „Was du hier machst“), danach gemerkte Werte tauschen
+function landSetzen(v){S.ui.country=v;swMerkSync()}
 // Sätze der Warnung beim Landwechsel und des gelben Punkts. von, nach = Länder; coins = Coins der Einträge; n = Zahl der Einträge
 function landTx(von,nach,coins,n){const cs=[...new Set(coins)],c=cs.length>1?'USDC oder USDT':cs[0]||'USDC',DE=nach==='DE',LN=x=>x==='DE'?'Deutschland':'Österreich',eine=n===1,E=eine?'diesem Eintrag':'diesen Einträgen';
   const tw=`der Wert der ${c} am Tausch-Tag`,ek='der Einkaufswert der Coins, die du hergegeben hast';
   return {war:`In ${LN(von)} ist das ${DE?ek:tw}.`,statt:`In ${LN(nach)} zählt stattdessen ${DE?tw:ek}.`,lies:`Das Tool ändert deine Zahlen nicht. In ${LN(nach)} liest es sie aber als ${DE?'Wert am Tausch-Tag':'Einkaufswert'}. Dann ${eine?'stimmt dieser Eintrag':'stimmen diese Einträge'} nicht mehr:`,
-    zurueck:`<b>Nur ausprobieren?</b> Stellst du zurück auf ${LN(von)}, stimmt wieder alles.`,dauer:DE?`<b>Dauerhaft wechseln?</b> Leere bei ${E} das Feld „Wert in Euro“. Dann nimmt das Tool den Tageswert.`:`<b>Dauerhaft wechseln?</b> Trag bei ${E} den Einkaufswert ein oder setze „Weiß ich nicht“.`}}
+    zurueck:`<b>Nur ausprobieren?</b> Stellst du zurück auf ${LN(von)}, stimmt wieder alles.`,dauer:DE?`<b>Dauerhaft wechseln?</b> Leere bei ${E} das Feld „Wert der ${c} am Tausch-Tag“. Dann nimmt das Tool den Tageswert.`:`<b>Dauerhaft wechseln?</b> Trag bei ${E} den Einkaufswert ein oder setze „Weiß ich nicht“.`}}
 // Text der Warnung (HTML) oder '' ohne betroffene Einträge. Nur zwischen Österreich und Deutschland, bei „Ohne Steuer“ hin oder zurück keine.
 function landWarn(alt,neu){if(alt===neu||!['AT','DE'].includes(alt)||!['AT','DE'].includes(neu))return '';
-  const L=S.cx.filter(c=>cxSwOwn(c)&&!!c.evL&&c.evL!==neu&&!cxMissing(c).length).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);if(!L.length)return '';
+  // Ab 0.211: ohne Einträge, deren gemerkter Wert für das neue Land gilt (swMerkGilt), sie stimmen nach dem Wechsel
+  const L=S.cx.filter(c=>cxSwOwn(c)&&!!c.evL&&c.evL!==neu&&!cxMissing(c).length&&!swMerkGilt(c,neu)).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);if(!L.length)return '';
   const T=landTx(alt,neu,L.map(c=>c.coin),L.length),more=L.length-5;
   return `<p>Du hast ${L.length===1?'1 Eintrag':fI.format(L.length)+' Einträge'} „Aus anderem Coin getauscht“ mit einem eigenen Wert. ${T.war} ${T.statt}</p><p>${T.lies}</p><ul>${L.slice(0,5).map(c=>`<li>${fD(c.date)}, ${esc(c.wallet)}, aus ${esc(c.other)}: ${fE.format(c.eur)}</li>`).join('')}</ul>${more>0?`<p>und ${fI.format(more)} weitere</p>`:''}<p>Davon betroffen sind die Krypto-Steuer, die Karte „Andere Coins“ und die Bestände.</p><p>${T.zurueck}</p><p>${T.dauer}</p>`}
 // Vor jedem Wechsel des Lands (Reiter Steuer, Begrüßung): false = abgebrochen, das alte Land bleibt
@@ -13229,8 +13465,8 @@ const CX_HELP={
     DE:'<b>Geschenk erhalten</b>: Trage ein, was die schenkende Person für die Coins bezahlt hat und wann sie sie gekauft hat. Frage sie danach. Du übernimmst beides (§ 23 Abs. 1 Satz 3 EStG): Die Haltefrist läuft ab ihrem Kauf weiter. Weißt du den Betrag nicht, setze das Häkchen: Das Tool nimmt den Tageswert am Geschenktag (Menge ÷ EZB-Kurs) und markiert ihn als geschätzt. Weißt du das Datum nicht, beginnt die Haltefrist am Geschenktag.'},
   hatte:{AT:'<b>Hatte ich schon</b>: Coins, die du schon hattest, bevor du mit dem Tool angefangen hast. Datum = wann du sie bekommen hast. Rechnerisch ein Kauf, der eigene Name zeigt dir und deiner Steuerberatung, was gemeint ist. Kennst du den Wert nicht, klicke auf <b>≈</b>.',
     DE:'<b>Hatte ich schon</b>: Coins, die du schon hattest, bevor du mit dem Tool angefangen hast. <b>Datum = Kaufdatum</b>, es entscheidet über die Haltefrist: Ein Jahr nach dem Kauf ist ein Verkauf steuerfrei. Wert = was du damals bezahlt hast, inklusive Kaufgebühren. Kennst du ihn nicht, klicke auf <b>≈</b>.'},
-  tauschein:{AT:'<b>Aus anderem Coin getauscht</b>: Du hast einen anderen Coin, z. B. ETH, in USDC oder USDT getauscht. In Österreich ist das kein Verkauf. Deine USDC übernehmen den Einkaufswert der ETH, die du dafür hergegeben hast.<br><b>Menge</b> = die USDC, die du bekommen hast (nach der Gebühr).<br><b>Einkaufswert</b> = was diese ETH dich damals gekostet haben, in Euro, inklusive Gebühr. Nicht ihr Wert am Tausch-Tag.<br><b>So rechnest du:</b> Bezahlt ÷ gekaufte Menge = Preis für 1 ETH. Das mal die Menge, die du getauscht hast. Beispiel: 20 € ÷ 0,012 ETH × 0,003 ETH = 5 €. Die Rechenhilfe macht das für dich.<br><b>Mehrmals gekauft?</b> Alle bezahlten Beträge zusammen ÷ alle gekauften Mengen zusammen. Hast du zwischendurch schon Coins verkauft oder getauscht, stimmt das nur ungefähr.<br><b>Wo finde ich das?</b> In der Kaufbestätigung oder im Verlauf der Börse, bei der du die Coins gekauft hast. Bei Bitvavo: „Transaktionsverlauf“, Zeile „Kauf“, bezahlter Betrag. Hast du die Coins aus einer anderen Wallet geschickt, schau nach, woher sie dort kamen.<br><b>Weißt du ihn nicht:</b> Setze „Weiß ich nicht“. Das Tool nimmt dann als Ersatz den Wert deiner USDC am Tausch-Tag und markiert ihn als geschätzt. Der '+gl('ersatzwert','Ersatzwert')+' kann zu hoch oder zu niedrig sein, je nachdem, ob der Coin seit deinem Kauf gestiegen oder gefallen ist.',
-    DE:'<b>Aus anderem Coin getauscht</b>: Du hast einen anderen Coin, z. B. ETH, in USDC oder USDT getauscht. In Deutschland sind das zwei Vorgänge: ein Verkauf deiner ETH und ein Kauf der USDC.<br><b>Was das Tool rechnet:</b> Was die USDC am Tausch-Tag in Euro wert waren (Menge ÷ EZB-Kurs, 1 USDC = 1 USD). Dieser Wert ist der Einkaufswert deiner USDC, der Tausch-Tag ihr Kaufdatum. Das Tool merkt sich beides.<br><b>Was das Tool nicht rechnet:</b> den Gewinn oder Verlust deiner ETH. Für ihn nimmst du den gleichen Euro-Wert der USDC am Tausch-Tag. Schließlich hast du für deine ETH genau diese USDC bekommen. Das Tool zeigt ihn dir unter „Andere Coins“. Rechne den Gewinn mit einem Krypto-Steuertool oder deiner Steuerberatung und trag ihn unter „Andere private Veräußerungsgewinne“ ein, damit die Freigrenze stimmt.'},
+  // Ab 0.211 (Florians Auftrag 0.211, Phase 2): „Aus anderem Coin getauscht“, „In anderen Coin getauscht“ und „Tausch (USDC ↔ USDT)“ haben keinen Hilfetext
+  // mehr. Unter dem Formular steht ein Satz (cxSwSatz), der Rest steckt in den Begriffen (cxSwBegr, GL swbek bis swnft).
   verkauf:{b:'<b>Verkauf</b> gegen Euro oder Dollar. Wert = der Betrag, der bei dir angekommen ist, siehe deinen Kontoauszug oder die Verkaufsbestätigung der Börse. Hat die Börse eine Gebühr abgezogen, trage sie bei „Gebühr“ ein: Sie wird vom Erlös abgezogen. Hast du Dollar bekommen, wähle USD: Das Tool rechnet zum EZB-Kurs des Tages in Euro um.',
     AT:' Hat eine österreichische Börse wie Bitpanda die KESt schon abgezogen, setze das Häkchen „KESt abgezogen“.',DE:' Die Gebühr zählt als Werbungskosten.',tail:CX_CARD},
   // Ab 0.41 Lesart A (AT und DE): Wert = Kaufpreis laut Beleg, die Differenz zu den abgebuchten Coins mindert als Gebühr das Ergebnis
@@ -13242,11 +13478,6 @@ const CX_HELP={
     DE:'<b>Verschenkt oder weitergegeben</b>: Coins, die du ohne Gegenleistung weggegeben hast. Die Posten gehen nach FIFO weg, ohne Gewinn. Die beschenkte Person übernimmt Kaufdatum und Einkaufswert, das Tool zeigt dir die Posten zum Weitergeben. Hast du damit etwas bezahlt oder Schulden zurückgezahlt, wähle „Zahlung“, das ist steuerlich ein Verkauf.'},
   verloren:{AT:'<b>Verloren oder gestohlen</b>: Coins, die durch Diebstahl, Betrug, einen Hack oder einen verlorenen Schlüssel weg sind. Sie gehen zum Ø-Preis weg, ohne Gewinn oder Verlust. Diebstahl, Betrug, Hack oder ein verlorener Schlüssel sind in Österreich keine Veräußerung. Ein Verlust ist daher nicht absetzbar.',
     DE:'<b>Verloren oder gestohlen</b>: Coins, die durch Diebstahl, Betrug, einen Hack oder einen verlorenen Schlüssel weg sind. Die Posten gehen nach FIFO weg, ohne Gewinn und ohne Verlust. Ob ein Verlust absetzbar ist, ist in Deutschland nicht eindeutig geregelt. Kläre das mit deiner Steuerberatung.'},
-  tauschaus:{AT:'<b>In anderen Coin getauscht</b>: Du hast USDC oder USDT in einen anderen Coin getauscht, z. B. ETH. In Österreich ist das kein Verkauf. Der Einkaufswert deiner USDC geht auf die neuen Coins über.<br><b>Menge</b> = die USDC, die weggegangen sind, inklusive Gebühr. Sonst trägst du nichts ein.<br>Das Tool rechnet aus, welcher Einkaufswert mitwandert, und zeigt ihn dir unter „Andere Coins“. Diesen Wert brauchst du, wenn du die neuen Coins später verkaufst: Er ist ihr Einkaufswert.<br><b>Keine Kryptowährung bekommen</b>, z. B. ein NFT: Setze das Häkchen, dann ist es ein Verkauf. Trage den Wert dessen ein, was du bekommen hast. Lässt du das Feld leer, nimmt das Tool den Tageswert deiner USDC oder USDT.',
-    DE:'<b>In anderen Coin getauscht</b>: Du hast USDC oder USDT in einen anderen Coin getauscht, z. B. ETH. In Deutschland ist das ein Verkauf deiner USDC. Verkaufspreis = Euro-Wert der Coins, die du bekommen hast. Lässt du das Feld leer, nimmt das Tool den Tageswert der hergegebenen USDC. Das ist praktisch dasselbe, du hast für sie ja diese Coins bekommen.<br>Derselbe Wert ist der Einkaufswert deiner neuen Coins, der Tausch-Tag ihr Kaufdatum. Das Tool zeigt dir beides unter „Andere Coins“. Die neuen Coins rechnest du mit einem Krypto-Steuertool oder mit deiner Steuerberatung.'},
-  tausch:{AT:'<b>Tausch (USDC ↔ USDT)</b> von einer dieser Kryptowährungen in die andere. Menge und Menge erhalten siehst du im Verlauf deiner Börse oder Wallet. Das ist in Österreich kein steuerpflichtiger Verkauf, der Einkaufswert geht auf den neuen Coin über.',
-    DE:'<b>Tausch (USDC ↔ USDT)</b> von einer dieser Kryptowährungen in die andere. Menge und Menge erhalten siehst du im Verlauf deiner Börse oder Wallet. In Deutschland ist das ein Verkauf des einen Coins zum Tageswert und ein Kauf des anderen. Für die neuen Coins beginnt die Haltefrist am Tag des Tauschs.',
-    tail:' <b>Nach Wallet:</b> Kamen die neuen Coins in einer anderen Wallet an, z. B. beim Aufladen deiner Karte mit USDT, wähle sie hier.'},
   // Ab 0.44
   rueckerst:{AT:'<b>Rückerstattung</b>: Du hast etwas mit Coins bezahlt und bekommst Coins zurück, z. B. nach einer Rücksendung. Wähle die Zahlung, zu der sie gehört. Das Tool rechnet die Zahlung dann um die erstattete Menge als rückgängig: Diese Coins kommen mit ihrem ursprünglichen Einkaufswert zurück. Das gilt im selben Jahr. Kommt die Erstattung erst im nächsten Jahr, zählt sie als Zugang zum Tageswert.',
     DE:'<b>Rückerstattung</b>: Du hast etwas mit Coins bezahlt und bekommst Coins zurück, z. B. nach einer Rücksendung. Wähle die Zahlung, zu der sie gehört. Das Tool rechnet die Zahlung dann um die erstattete Menge als rückgängig: Diese Coins kommen mit ihrem ursprünglichen Einkaufswert und Kaufdatum zurück. Das gilt im selben Jahr. Kommt die Erstattung erst im nächsten Jahr, zählt sie als Kauf zum Tageswert.'},
@@ -13263,14 +13494,78 @@ const CX_HELP={
 function cxCardW(){const w=$('cx-wallet').value;return w==='+k'||(S.wallets.includes(w)&&payCardW(S,w))}
 // Altvermögen (AT): Kauf vor dem 01.03.2021 (Hatte ich schon, Geschenk mit Kaufdatum der schenkenden Person)
 const AT_ALT='2021-03-01',ALT_TXT='Altvermögen, es gelten andere Regeln. Kläre das mit deiner Steuerberatung.';
+/* ---------------- Ab 0.211: die drei Tausch-Arten im Formular „Neuer Eintrag“ (Florians Auftrag 0.211, Phase 2) ----------------
+   Karte „Bekommen“ / „Hergegeben“ (Reihenfolge: Florians Entscheidung) mit dem Baustein „Menge mit Coin“, darunter ein Block zum Wert, unter dem Formular
+   ein Satz (GESTALTUNG Abschnitt 26). CX_SW = Felder je Zeile (b = Bekommen, h = Hergegeben): Menge und Coin. Die Felder behalten ihre Kennungen. */
+const CX_SWA={'cx-qty':'Menge','cx-coin':'Coin','cx-qty2':'Menge','cx-coin2':'Coin','cx-otherq':'Menge','cx-other':'Coin'};
+let CX_SWK='';
+function cxSwSetz(k){const L=CX_SW[k];if(CX_SWK===(L?k:''))return;CX_SWK=L?k:'';
+  for(const id of Object.keys(CX_SWA)){const e=$(id);mcHeim(e);e.removeAttribute('aria-label')}
+  if(L)for(const [z,ids] of [['b',L.b],['h',L.h]]){const [f,c]=ids.map(x=>$(x));mcSetz($(z==='b'?'cx-swb':'cx-swh'),f,c);
+    for(const e of [f,c])e.setAttribute('aria-label',`${CX_SWA[e.id]} ${z==='b'?'bekommen':'hergegeben'}`)}
+  $('cx-swc').hidden=!L;$('cx-form').classList.toggle('sw',!!L)}
+// Coins der beiden Zeilen: b = bekommen, h = hergegeben ('' = noch nichts eingetragen)
+function cxSwCoins(k){const o=$('cx-other').value.trim(),c=$('cx-coin').value;return k==='tauschein'?{b:c,h:o}:k==='tauschaus'?{b:o,h:c}:{b:$('cx-coin2').value,h:c}}
+// Menge eines anderen Coins in einer Überschrift, so viele Stellen wie nötig (0,2 ETH, 0,003 ETH), wie Florian sie schreibt
+function fmtQO(v){const s=(+v).toFixed(8).replace(/0+$/,'').replace(/\.$/,''),d=(s.split('.')[1]||'').length;return fmtDec(+s,d)}
+// Begriff mit eigenem Text an dieser Stelle (data-glhh, fertiges HTML; Absätze aus \n)
+const glP=t=>t.split('\n').map(x=>`<p>${x}</p>`).join('');
+function glH(g,t){return g.replace('<span class="gl"',`<span class="gl" data-glhh="${esc(glP(t))}"`)}
+const SW_ANDERE='Rechne ihn mit einem Krypto-Steuertool oder deiner Steuerberatung und trag ihn im Reiter „Steuer“, Karte „Krypto“, bei „Andere private Veräußerungsgewinne dieses Jahres (EUR)“ ein.';
+// Texte der Begriffe mit den Coins des Formulars (Wortlaut aus dem Plan 0.211, Florians Korrekturen 3, 4 und 6)
+function cxSwBegr(k,B,H){return {
+  swek:`Was diese ${H} dich damals gekostet haben, in Euro, inklusive Gebühr. Nicht ihr Wert am Tausch-Tag.\n<b>Mehrmals gekauft?</b> Alle bezahlten Beträge zusammen ÷ alle gekauften Mengen zusammen. Hast du zwischendurch schon verkauft oder getauscht, stimmt das nur ungefähr.\n<b>Wo finde ich das?</b> In der Kaufbestätigung oder im Verlauf deiner Börse, Zeile Kauf, bezahlter Betrag. Hast du die Coins aus einer anderen Wallet geschickt, schau nach, woher sie dort kamen.`,
+  swekin:`Was die ${H}, die du hergegeben hast, gekostet haben: Menge × Ø-Preis deiner ${H} in dieser Wallet. Deine ${B} übernehmen ihn. Du brauchst ihn, wenn du sie später verkaufst. Er steht auch in der Karte „Andere Coins“.`,
+  rechenhilfe:`Bezahlt ÷ gekaufte Menge = Preis für 1 ${H}, mal die Menge, die du hergegeben hast. Beispiel: 20 € ÷ 0,012 ETH × 0,003 ETH = 5 €. Das Ergebnis steht danach im Feld darüber.`,
+  swunk:`Dann rechnet das Tool vorerst mit einem Ersatzwert: dem Wert deiner ${B} am Tausch-Tag. Er kann zu hoch oder zu niedrig sein. In „Noch offen“ steht ein gelber Punkt, bis du den Einkaufswert einträgst oder den Ersatzwert bestätigst.`,
+  swwde:`In Deutschland ist das der Einkaufswert deiner ${B}, der Tausch-Tag ihr Kaufdatum. Lässt du das Feld leer, nimmt das Tool den Tageswert: Menge ÷ EZB-Kurs (1 ${B} = 1 USD).`,
+  swnft:`Zum Beispiel ein NFT oder ein Gutschein. Dann ist der Tausch auch in Österreich ein Verkauf deiner ${H}. Verkaufspreis ist der Wert dessen, was du bekommen hast. Lässt du das Feld leer, nimmt das Tool den Tageswert deiner ${H}.`,
+  swvk:k==='tausch'?`Verkaufspreis deiner ${H} und Einkaufswert deiner ${B} sind derselbe Wert: der Tageswert am Tausch-Tag. Für die ${B} beginnt die Haltefrist am Tag des Tauschs. Das Tool rechnet beides.`
+    :k==='tauschaus'?`Verkaufspreis deiner ${H} und Einkaufswert deiner ${B} sind derselbe Wert: was du am Tausch-Tag bekommen hast, in Euro. Lässt du das Feld leer, nimmt das Tool den Tageswert deiner ${H}. Der Tausch-Tag ist das Kaufdatum deiner ${B}.\nDas Tool rechnet deine ${B} nicht. Verkaufst du sie später, rechne den Gewinn mit einem Krypto-Steuertool oder deiner Steuerberatung und trag ihn im Reiter „Steuer“, Karte „Krypto“, bei „Andere private Veräußerungsgewinne dieses Jahres (EUR)“ ein.`
+    :`Verkaufspreis deiner ${H} und Einkaufswert deiner ${B} sind derselbe Wert: was die ${B} am Tausch-Tag wert waren. Der Tausch-Tag ist ihr Kaufdatum.\nDas Tool rechnet den Gewinn deiner ${H} nicht. ${SW_ANDERE}`}}
+// Satz unter dem Formular (Florians Freigabe 0.211): höchstens einer, der Rest steckt in den Begriffen
+function cxSwSatz(k,DE,B,H,T){const kv=gl('swkv','kein Verkauf'),vk=glH(gl('swvk','ein Verkauf und ein Kauf'),T.swvk);
+  if(k==='tauschaus'&&!DE&&$('cx-nft').checked)return `Mit dem Häkchen ist dieser Tausch ein Verkauf deiner ${H}.`;
+  if(k==='tausch')return DE?`In Deutschland ist das ${vk}: Du verkaufst die ${H} zum Tageswert und kaufst die ${B}.`:`In Österreich ist das ${kv}. Der Einkaufswert der ${H} geht auf die ${B} über.`;
+  return DE?`In Deutschland ist dieser Tausch ${vk}: Du verkaufst die ${H} und kaufst die ${B}.`:`In Österreich ist dieser Tausch ${kv}. Deine ${B} übernehmen den Einkaufswert der ${H}.`}
+// Satz zum Tageswert unter einem Feld mit „leer = Tageswert“ (Wurzel swTag wie die Rechnung): q Coins c am Tag d
+function cxTwSatz(d,q,c,wo){if(!d||!(q>0))return `Leer lassen: Das Tool nimmt den Tageswert, sobald Datum und Menge bei „${wo}“ stehen.`;
+  const v=swTag({date:d,qty:q});return `Leer lassen: Das Tool nimmt ${fmtNum(q)} ${c} zum EZB-Kurs vom ${fD(d)}${isFinite(v)?`: ${fE.format(v)}.`:'. Der Kurs fehlt noch.'}`}
+// Überschriften, Begriffe und Sätze der Tausch-Arten (bei jeder Eingabe, ohne das Formular neu aufzubauen)
+function cxSwText(){const k=$('cx-kind').value;if(!CX_SW[k])return;const DE=cxLand()==='DE',C=cxSwCoins(k),B=esc(C.b||'neuen Coins'),H=esc(C.h||'hergegebenen Coins'),T=cxSwBegr(k,B,H);
+  const q=parseDe($('cx-qty').value),oq=parseDe($('cx-otherq').value),d=$('cx-date').value;
+  $('cx-swbl').innerHTML=k==='tauschaus'?gl('swbeko','Bekommen'):gl('swbek','Bekommen');$('cx-swhl').innerHTML=k==='tauschein'?gl('swhero','Hergegeben'):gl('swher','Hergegeben');
+  $('cx-unkg').dataset.glhh=glP(T.swunk);$('cx-nftg').dataset.glhh=glP(T.swnft);
+  const rg=$('cx-rh').querySelector('[data-gl="rechenhilfe"]');if(rg)rg.dataset.glhh=glP(T.rechenhilfe);if($('cx-rhc'))$('cx-rhc').textContent=C.h||'Coins';
+  if(k==='tauschein')$('cx-eur-t').innerHTML=DE?`${glH(gl('swwde','Wert'),T.swwde)} der ${q>0?fmtNum(q)+' ':''}${B} am Tausch-Tag`:`${glH(gl('swek','Einkaufswert'),T.swek)} der ${oq>0?fmtQO(oq)+' ':''}${H}`;
+  {const on=k==='tauschein'&&DE;$('cx-eurs').hidden=!on;if(on)$('cx-eurs').textContent=cxTwSatz(d,q,C.b||'Coins','Bekommen')}
+  {const on=k==='tauschaus'&&(DE||$('cx-nft').checked);$('cx-recvs').hidden=!on;if(on)$('cx-recvs').textContent=cxTwSatz(d,q,C.h||'Coins','Hergegeben')}
+  if(k==='tauschaus'&&!DE)$('cx-swxl').innerHTML=`${glH(gl('swekin','Einkaufswert'),T.swekin)} der ${oq>0?fmtQO(oq)+' ':''}${B}`;
+  $('cx-help').innerHTML=cxSwSatz(k,DE,B,H,T)+' '+gl('zahlen','Zahlen eingeben');cxSwxPlan()}
+// Ab 0.211 (Phase 2, A23): Einkaufswert, der bei „In anderen Coin getauscht“ (Österreich) auf den neuen Coin übergeht, schon im Formular. Dieselbe Wurzel
+// wie die Karte „Andere Coins“ (ocRows): cryptoCalc auf einer Kopie mit dem Entwurf (wSim), Zeile des Eintrags in C.flow: xfer (Einkaufswert), bef.avg
+// (Ø-Preis davor), miss (Einkauf fehlt), estV (Ersatzwerte im Topf). null = es fehlt noch Datum, Menge oder Wallet.
+function cxSwxWert(){const d=$('cx-date').value,q=parseDe($('cx-qty').value),w=$('cx-wallet').value;if(!d||!(q>0)||!S.wallets.includes(w))return null;
+  return wSim(()=>{const e={id:-1,date:d,time:cxTimeIn(),kind:'tauschaus',wallet:w,to:'',coin:$('cx-coin').value,coin2:'',qty:q,qty2:0,eur:0,est:false,note:'',other:$('cx-other').value.trim()||'?'};
+    const i=EDIT!=null?S.cx.findIndex(x=>x.id===EDIT):-1;if(i>=0){const o=S.cx[i];e.id=o.id;if(o.wk){e.wk=o.wk;e.time=o.time||e.time}S.cx[i]=e}else S.cx.push(e);
+    const j=S.cx.indexOf(e),C=cryptoCalc('AT'),f=C.flow.find(x=>x.cx===j&&x.move!=='in');return f?{v:f.xfer,avg:f.bef&&f.bef.q>1e-9?f.bef.avg:NaN,have:f.bef?f.bef.q:0,miss:!!f.miss,estV:f.estV||null}:null})}
+let CX_SWXT=0;
+function cxSwxPlan(){clearTimeout(CX_SWXT);const on=$('cx-kind').value==='tauschaus'&&cxLand()!=='DE'&&!$('cx-nft').checked;$('cx-swx').hidden=!on;if(on)CX_SWXT=setTimeout(cxSwxZeig,120)}
+function cxSwxZeig(){if($('cx-swx').hidden)return;const r=cxSwxWert(),q=parseDe($('cx-qty').value),c=esc($('cx-coin').value);
+  if(!r){$('cx-swxv').textContent='–';$('cx-swxs').textContent='Das Tool rechnet ihn, sobald Datum und Menge bei „Hergegeben“ stehen.';return}
+  $('cx-swxv').textContent=isFinite(r.v)?fE.format(r.v):'Kurs fehlt';
+  $('cx-swxs').innerHTML=`${fmtNum(q)}&nbsp;${c} × ${gl('opreis','Ø-Preis')} ${isFinite(r.avg)?fmtDec(r.avg,4)+'&nbsp;€':'–'}. Du trägst nichts ein.${r.estV?esc(ocErsT(r.estV)):''}${r.miss?(r.have>1e-9?` Für einen Teil der ${c} fehlt im Tool der Einkauf, siehe „Noch offen“.`:` Für die ${c} fehlt im Tool der Einkauf, siehe „Noch offen“.`):''}`}
 function cxHelp(){
   // Ab 0.46 (3.7): Das Formular kann ohne gewählte Art öffnen (k = ''), dann nur die gemeinsamen Felder
   const k=$('cx-kind').value,f=CX_FIELDS[k]||{},L=cxLand(),DE=L==='DE',sh=(id,on)=>{$(id).style.display=on?'':'none'};
   $('cx-form').classList.toggle('gift',k==='eingang');
+  // Ab 0.211 (Phase 2): die drei Tausch-Arten mit Karte „Bekommen“ / „Hergegeben“ (cxSwSetz), USDC ↔ USDT ohne Link zur Anleitung (swnl)
+  cxSwSetz(k);$('cx-form').classList.toggle('swnl',k==='tausch');
   sh('cx-to-l',f.to||f.to2);sh('cx-qin-l',!!f.qin);sh('cx-eur-l',f.eur&&!f.gift);sh('cx-coin2-l',f.coin2);sh('cx-qty2-l',f.qty2);sh('cx-other-l',f.other);
   // Ab 0.44: Tausch mit freiwilliger Ziel-Wallet (erste Wahl „dieselbe Wallet“), Rückerstattung mit Zahlung
   {const t=$('cx-to'),o0=t.querySelector('option[value=""]:not([data-ph])');if(f.to2&&!o0){t.insertAdjacentHTML('afterbegin','<option value="">dieselbe Wallet</option>');t.value=''}else if(!f.to2&&o0)o0.remove()}
-  $('cx-to-l').firstChild.textContent=f.to2?'nach Wallet (wenn anders)':'nach Wallet';sh('cx-of-l',!!f.of);
+  // Ab 0.211 (Phase 2, A19): „Angekommen in“ mit dem Hinweis daneben (bis 0.210 „nach Wallet (wenn anders)“)
+  $('cx-to-l').firstChild.textContent=f.to2?'Angekommen in':'nach Wallet';$('cx-to-h').hidden=!f.to2;sh('cx-of-l',!!f.of);if(f.of)requestAnimationFrame(cxOfFit);
   $('cx-other-t').textContent=k==='tauschein'?'aus':'in';
   sh('cx-cur',f.cur);if(!f.cur)$('cx-cur').value='EUR';
   // Geschenk: zwei Felder mit je „Weiß ich nicht“ (beide Länder). Preis unbekannt: beim Speichern Tageswert.
@@ -13297,7 +13592,9 @@ function cxHelp(){
   {const t=k==='tauschein'?(DE?'Wert in Euro':'Einkaufswert in Euro'):f.cur?'Wert':'Wert in Euro';$('cx-eur-t').innerHTML=k!=='bezahlung'?esc(t):card?gl('geschpayk',esc(t)):gl('geschpay',esc(t))}
   // Ab 0.74 (2.1 bis 2.3, 2.5): Österreich Einkaufswert mit „Weiß ich nicht“ und Rechenhilfe; Deutschland Feld freiwillig, leer = Tageswert. „Menge hergegeben“ in beiden Ländern.
   sh('cx-swlink',k==='tauschein'||k==='tauschaus');
-  {const sw=k==='tauschein',unk=sw&&!DE&&$('cx-unk').checked;sh('cx-otherq-l',!!f.otherQ);sh('cx-unk-l',sw&&!DE);sh('cx-rh',sw&&!DE&&!unk);if(unk)unkPair($('cx-unk'),$('cx-eur'));$('cx-eur').placeholder=sw&&DE?'leer = Tageswert':f.cur&&$('cx-cur').value==='USD'?'in USD':'Betrag in €';$('cx-eur').classList.toggle('phl',sw&&DE)}
+  {const sw=k==='tauschein',unk=sw&&!DE&&$('cx-unk').checked;sh('cx-otherq-l',!!f.otherQ);sh('cx-unk-l',sw&&!DE);sh('cx-rh',sw&&!DE);if(unk)unkPair($('cx-unk'),$('cx-eur'));$('cx-eur').placeholder=sw&&DE?'leer = Tageswert':sw?'Betrag':f.cur&&$('cx-cur').value==='USD'?'in USD':'Betrag in €';$('cx-eur').classList.toggle('phl',sw&&DE);
+   // Ab 0.211 (Phase 2): Block zum Wert (.swv) mit dem Baustein „Betrag mit Währung“ (Euro fest); die Rechenhilfe bleibt auch mit „Weiß ich nicht“ sichtbar
+   $('cx-eurw').classList.toggle('bw',sw);$('cx-eurc').hidden=!sw;$('cx-eur-l').classList.toggle('swv',sw);$('cx-recv-l').classList.toggle('swv',k==='tauschaus')}
   $('cx-wallet-t').textContent=k==='uebertrag'?'von Wallet':f.tag?'Wallet':'Wallet / Börse';
   $('btn-cxnext').hidden=!(EDIT==null&&EDIT_TAG==null&&!CX_META);
   // Ab 0.45 (4.10): Löschen nur beim Bearbeiten; bei einem Eintrag aus einer Datei mit dem Satz, was danach mit der Bewegung ist
@@ -13306,7 +13603,9 @@ function cxHelp(){
    const fh=c?cxFeeTxt(c.id):'';$('cx-delhint').hidden=!(c&&(c.wk||c.wkIn||fh));$('cx-delhint').textContent=fdlTxt(c&&(c.wk||c.wkIn||fh)?'Löschen: '+[c.wk||c.wkIn?'Das Tool fragt dann, ob die Bewegung aus der Datei wieder offen ist oder ignoriert wird.':'',fh].filter(Boolean).join(' '):'')}
   // Ab 0.45: Uhrzeit, bei einer Bewegung aus der Datei nur zum Lesen
   {const lk=!!(CX_META&&CX_META.time)||!!(EDIT!=null&&(cxById(EDIT)||{}).wk);$('cx-time').disabled=lk;$('cx-time').title=lk?'Die Uhrzeit kommt aus der Wallet-Datei.':''}
-  const H=CX_HELP[card?'bezkarte':k]||{b:'Wähle zuerst bei „Was?“, was es war. Danach zeigt das Formular die passenden Felder.'};$('cx-help').innerHTML=(H.b||'')+(H[L]||'')+(H.tail||'');
+  const H=CX_SW[k]?{}:CX_HELP[card?'bezkarte':k]||{b:'Wähle zuerst bei „Was?“, was es war. Danach zeigt das Formular die passenden Felder.'};$('cx-help').innerHTML=(H.b||'')+(H[L]||'')+(H.tail||'');
+  // Ab 0.211 (Phase 2): bei den drei Tausch-Arten ein Satz mit „Zahlen eingeben“ (cxSwText), A23 mit dem übergehenden Einkaufswert (cxSwxPlan)
+  $('cx-zahl').hidden=!!CX_SW[k];if(CX_SW[k])cxSwText();else{clearTimeout(CX_SWXT);$('cx-swx').hidden=true}
   // Altvermögen (nur Österreich)
   const d=$('cx-date').value,gd=$('cx-gd').value;
   const alt=!DE&&((k==='hatte'&&d&&d<AT_ALT)||(k==='eingang'&&!$('cx-unkd').checked&&gd&&gd<AT_ALT));
@@ -13359,11 +13658,10 @@ async function estValue(force){
 function fmtQ8(v){if(v==null||isNaN(v))return '–';const s=(+v).toFixed(8).replace(/0+$/,''),d=Math.max(2,(s.split('.')[1]||'').length);return fmtDec(+s,d)}
 // Ab 0.74 (2.3): Rechenhilfe: Betrag ÷ gekaufte Menge × Menge hergegeben. Das Ergebnis kommt ins Feld Einkaufswert (auf Cent), genau bleibt es in dataset.ewv,
 // der Satz in dataset.ewt (steht später in der Karte „Andere Coins“). Tippt man selbst einen Wert, gilt er als „eingetragen“.
-function cxRhCalc(){const q=parseDe($('cx-rhq').value),e=parseDe($('cx-rhe').value),o=parseDe($('cx-otherq').value),s=$('cx-rhs'),c=$('cx-other').value.trim()||'Coins',E=$('cx-eur');
-  if(!(q>0)||!(e>=0)){s.textContent='';return}
-  if(!(o>0)){s.textContent='Trage bei „Menge hergegeben“ ein, wie viel du getauscht hast, dann rechnet das Tool.';return}
-  const v=e/q*o,t=`${fE.format(e)} ÷ ${fmtQ8(q)} ${c} × ${fmtQ8(o)} ${c} = ${fE.format(v)}`;
-  s.textContent=t;E.value=numIn(v);E.dataset.ew='hilfe';E.dataset.ewt=t;E.dataset.ewv=String(v);unkPair($('cx-unk'),E,E);needClear(E);cxHelp()}
+// Ab 0.211 (Phase 1 und 2): Baustein „Rechenhilfe“ (rhRechne, rhZeig); sie rechnet auch mit gesetztem „Weiß ich nicht“, ein Ergebnis nimmt das Häkchen weg.
+function cxRhCalc(){const s=$('cx-rhs'),E=$('cx-eur');if(!$('cx-rhq').value.trim()||!$('cx-rhe').value.trim()){rhZeig(s,null);return}
+  const r=rhRechne(parseDe($('cx-rhq').value),parseDe($('cx-rhe').value),parseDe($('cx-otherq').value),$('cx-other').value.trim()||'Coins');rhZeig(s,r,'Hergegeben');if(!r||r.fehlt)return;
+  E.value=numIn(r.v);E.dataset.ew='hilfe';E.dataset.ewt=r.t;E.dataset.ewv=String(r.v);unkPair($('cx-unk'),E,E);needClear(E);cxHelp()}
 // Bearbeiteter Eintrag (ab 0.39 seine id) oder null = neuer Eintrag. CX_META = neuer Eintrag zu einer Bewegung aus der Wallet-Datei {wk, time}.
 let EDIT=null,CX_META=null,EDIT_TAG=null,CX_PROV=null;
 // Ab 0.45 (2.3): „Speichern und nächster“. CX_NEXT = gerade mit diesem Knopf gespeichert, CX_SESS = Einträge dieser Runde [{ref, txt}] (ref 'c:id' oder
@@ -13383,14 +13681,17 @@ function cxSessFlash(refs){if(!refs.length)return;vgJump(refs[0]);for(const r of
 // Ab 0.45: Uhrzeit aus dem Feld als HH:MM:SS ('' = keine)
 const cxTimeIn=()=>{const v=$('cx-time').value.trim();return /^\d\d:\d\d$/.test(v)?v+':00':/^\d\d:\d\d:\d\d$/.test(v)?v:''};
 const f8=v=>String(+(+v).toFixed(8)).replace('.',',');
+// Ab 0.211 (Florians Auftrag 0.211, Phase 4d, Antwort 2 zur Freigabe: ohne Tausenderpunkt): vorbelegte Mengen und Beträge mit mindestens 2 Stellen nach dem
+// Komma, wie in den Überschriften („500,00“ statt „500“, „1130,00“ statt „1130“). Mengen anderer Coins bleiben mit f8 („0,2“ wie „Einkaufswert der 0,2 ETH“).
+const numFeld=v=>{const s=f8(v),i=s.indexOf(',');return i<0?s+',00':s.length-i-1<2?s+'0':s};
 // Ab 0.74 (2): Felder von „Aus anderem Coin getauscht“ leeren
-function cxSwReset(){for(const id of ['cx-otherq','cx-rhq','cx-rhe'])$(id).value='';$('cx-rhs').textContent='';$('cx-unk').checked=false;const E=$('cx-eur');delete E.dataset.ew;delete E.dataset.ewt;delete E.dataset.ewv}
+function cxSwReset(){for(const id of ['cx-otherq','cx-rhq','cx-rhe'])$(id).value='';rhZeig($('cx-rhs'),null);$('cx-unk').checked=false;const E=$('cx-eur');delete E.dataset.ew;delete E.dataset.ewt;delete E.dataset.ewv}
 // Formular-Fenster öffnen: id = Eintrag bearbeiten (✎), sonst neu, pre = Vorbelegung (fehlender Einkauf oder Bewegung aus der Wallet-Datei:
 // Art, Datum, Wallet, nach Wallet, Coin, Menge, bei der Datei auch wk und time)
 // Ab 0.45 (1.11): Tag-Zeile von Hand im selben Formular bearbeiten (Art Einzahlung zu Tag oder Auszahlung von Tag)
 function openCxTag(id){const t=S.tag[id];if(!t)return;openCx(null,{kind:t.kind==='ein'?'tagein':'tagaus',date:t.date,wallet:t.wallet,coin:t.coin,qty:t.usd,time:t.time||''});
   // Ab 0.50 Nachtrag 5: cxHelp zeigt danach „Löschen“ (vorher erst nach einer Eingabe im Formular)
-  EDIT_TAG=id;$('cx-t').textContent='Eintrag bearbeiten';$('cx-fee').value=Math.abs(t.qty-t.usd)>1e-9?f8(+Math.abs(t.qty-t.usd).toFixed(8)):'';$('cx-note').value=t.note||'';cxHelp()}
+  EDIT_TAG=id;$('cx-t').textContent='Eintrag bearbeiten';$('cx-fee').value=Math.abs(t.qty-t.usd)>1e-9?numFeld(+Math.abs(t.qty-t.usd).toFixed(8)):'';$('cx-note').value=t.note||'';cxHelp()}
 // Ab 0.47 (3.1): Menü „Was?“ gefiltert: dir 'out' (Ausgang aus einer Datei, Auszahlung der Börse) nur „Coins gingen weg“, 'in' (Eingang,
 // „Einkauf fehlt“, Einzahlung bei der Börse) nur „Coins kamen dazu“, '' (von Hand, Bearbeiten) alle Gruppen. „Seltener“ immer zuletzt.
 // Namen: zuerst der Begriff, die Erklärung in Klammern.
@@ -13419,7 +13720,7 @@ function openCx(id,pre){
   $('cx-t').textContent=c?'Eintrag bearbeiten':CX_META&&CX_META.wk?'Bewegung aus der Wallet-Datei':pre?(pre.kind==='hatte'?'Hatte ich schon':'Eintragen, woher sie kamen'):'Neuer Eintrag';
   $('cx-kind').value=v.kind||'';if(v.kind==='uebertrag'&&pre&&pre.dir==='in'){const o=$('cx-kind').querySelector('option[value="uebertrag"][data-dir="in"]');if(o)o.selected=true}$('cx-date').value=v.date||'';cxHelp();
   // Ab 0.44: Zahlungen für „gehört zu“ (Rückerstattung), neueste zuerst
-  $('cx-of').innerHTML='<option value="">bitte wählen</option>'+S.cx.filter(x=>x.kind==='bezahlung'&&x.date).sort((a,b)=>a.date<b.date?1:-1).map(x=>`<option value="${x.id}" ${v.of===x.id?'selected':''}>Zahlung vom ${fD(x.date)}, ${fmtNum(x.qty)} ${x.coin} (${esc(x.wallet)})</option>`).join('');
+  $('cx-of').innerHTML='<option value="">bitte wählen</option>'+S.cx.filter(x=>x.kind==='bezahlung'&&x.date).sort((a,b)=>a.date<b.date?1:-1).map(x=>`<option value="${x.id}" ${v.of===x.id?'selected':''}>${fD(x.date)} · ${fmtNum(x.qty)} ${x.coin} · ${esc(x.wallet)}</option>`).join('');
   // Ab 0.44: Wallet-Liste frisch (eine eben angelegte Wallet fehlte sonst, und die Auswahl blieb auf der zuletzt gewählten)
   $('cx-wallet').innerHTML=walletOpts(null,S.wallets.includes(v.wallet)?v.wallet:S.wallets[0],1);
   // Ab 0.49 (2.5): ohne Wallet steht nur „+ Neue Wallet …“ da: das Namensfeld gleich zeigen (sonst gäbe es keine Wahl)
@@ -13428,12 +13729,14 @@ function openCx(id,pre){
   {const t=$('cx-to'),x=t.value;if(CX_PH.test(t.innerHTML)){t.innerHTML=t.innerHTML.replace(CX_PH,'');t.value=x}}
   if(S.wallets.includes(v.wallet))$('cx-wallet').value=v.wallet;$('cx-to').value=v.to||(v.kind==='tausch'?'':$('cx-to').value);
   if(!c&&pre&&pre.pick){const f=$(pre.pick==='to'?'cx-to':'cx-wallet');f.innerHTML=CX_PHO+f.innerHTML;f.value=''}$('cx-coin').value=v.coin||'USDC';if(v.coin2)$('cx-coin2').value=v.coin2;
-  $('cx-qty').value=v.qty?f8(v.qty):'';$('cx-qin').value=c&&c.qtyIn>0?f8(c.qtyIn):'';$('cx-qty2').value=v.qty2?f8(v.qty2):'';$('cx-other').value=v.other||'';
+  $('cx-qty').value=v.qty?numFeld(v.qty):'';$('cx-qin').value=c&&c.qtyIn>0?numFeld(c.qtyIn):'';$('cx-qty2').value=v.qty2?numFeld(v.qty2):'';$('cx-other').value=v.other||'';
   $('cx-cur').value=v.cur==='USD'?'USD':'EUR';
   // Ab 0.74 (2.1, 2.5): „Aus anderem Coin getauscht“: Ersatzwert (USD) = Feld leer, in Österreich mit „Weiß ich nicht“. Das gilt auch für einen alten festen Tageswert (est).
   const ef=CX_FIELDS[v.kind]||{},swc=c&&c.kind==='tauschein',swE=swc&&(c.cur==='USD'||(c.est&&cxLand()!=='DE'));cxSwReset();
-  $('cx-eur').value=!c||!ef.eur||swE?'':v.cur==='USD'?f8(v.usd):f8(v.eur);
-  if(swc){$('cx-otherq').value=c.otherQ>0?f8(c.otherQ):'';$('cx-unk').checked=swE;if(!swE&&c.ew){const E=$('cx-eur');E.dataset.ew=c.ew;if(c.ewT)E.dataset.ewt=c.ewT;if(c.ew==='hilfe'&&c.ewT)$('cx-rhs').textContent=c.ewT}}
+  $('cx-eur').value=!c||!ef.eur||swE?'':v.cur==='USD'?numFeld(v.usd):numFeld(v.eur);
+  if(swc){$('cx-otherq').value=c.otherQ>0?f8(c.otherQ):'';$('cx-unk').checked=swE;if(!swE&&c.ew){const E=$('cx-eur');E.dataset.ew=c.ew;if(c.ewT)E.dataset.ewt=c.ewT;if(c.ew==='hilfe'&&c.ewT)rhZeig($('cx-rhs'),{v:c.eur,t:c.ewT})}}
+  // Ab 0.211 (Phase 2, A23): bekommene Menge des anderen Coins
+  if(c&&c.kind==='tauschaus'&&c.otherQ>0)$('cx-otherq').value=f8(c.otherQ);
   if(c&&c.est&&c.kind!=='tauschaus')$('cx-eur').dataset.est='1';else delete $('cx-eur').dataset.est;
   // Ab 0.137: Kartenzahlung nach Weg 1 (Wert = abgebuchter Betrag minus Gebühr, in USD): eine geänderte Gebühr rechnet den Wert mit, wie nach „Berechnen“
   // Ab 0.138: mit dem Spielraum eines halben Cents (PAY_TOL), weil der Wert auf Cent gerundet ist
@@ -13442,9 +13745,9 @@ function openCx(id,pre){
   if(c&&c.est&&c.kind==='tauschaus')$('cx-recv').dataset.est='1';else delete $('cx-recv').dataset.est;
   // Ab 0.38: Geschenk (Preis/Datum unbekannt, Kaufdatum), Gebühr, KESt, NFT, Wert erhalten
   // Ab 0.55 (1): Baustein „Geschenk“ wie bisher vorbelegt (Wert, „Weiß ich nicht“ = geschätzt, Kaufdatum, „Weiß ich nicht“ = estD, Name)
-  giftFill(giftOf($('cx-gift')),{pn:c&&c.pn||'',eur:c&&c.kind==='eingang'&&c.eur!=null?f8(c.eur):'',unkp:!!(c&&c.kind==='eingang'&&c.est),gd:c&&c.gd||'',unkd:!!(c&&c.estD)});
-  $('cx-fee').value=c&&c.fee>0?f8(c.fee):c&&c.feeIn>0?f8(c.feeIn):'';$('cx-kest').checked=!!(c&&c.kest);$('cx-kestv').value=c&&c.kestEur>0?f8(c.kestEur):'';
-  $('cx-nft').checked=!!(c&&c.nft);$('cx-recv').value=c&&c.kind==='tauschaus'&&c.eur>0?f8(c.eur):'';
+  giftFill(giftOf($('cx-gift')),{pn:c&&c.pn||'',eur:c&&c.kind==='eingang'&&c.eur!=null?numFeld(c.eur):'',unkp:!!(c&&c.kind==='eingang'&&c.est),gd:c&&c.gd||'',unkd:!!(c&&c.estD)});
+  $('cx-fee').value=c&&c.fee>0?numFeld(c.fee):c&&c.feeIn>0?numFeld(c.feeIn):'';$('cx-kest').checked=!!(c&&c.kest);$('cx-kestv').value=c&&c.kestEur>0?numFeld(c.kestEur):'';
+  $('cx-nft').checked=!!(c&&c.nft);$('cx-recv').value=c&&c.kind==='tauschaus'&&c.eur>0?numFeld(c.eur):'';
   $('cx-note').value=c?(c.note||''):'';$('cx-time').value=(v.time||'').slice(0,8);EDIT_TAG=null;
   cxHelp();msg('cxmsg','','');if(!CX_EMB&&!(MODAL&&MODAL.id==='cx-modal'))openModal('cx-modal');
   // Ab 0.43: Zahlung mit vorbelegtem, geschätztem Wert (z. B. gesammelt angelegt): Hinweis zur Kartengebühr
@@ -13453,7 +13756,7 @@ function openCx(id,pre){
   // Bei Vorbelegung fehlt meist nur der Wert
   const fo=pre&&v.kind?((CX_FIELDS[v.kind]||{}).eur?$('cx-eur'):null):$('cx-kind');if(fo)fo.focus();
 }
-function endEdit(){EDIT=null;CX_META=null;EDIT_TAG=null;CX_PROV=null;$('cx-sug').innerHTML='';$('cx-feep').value='';cxSwReset();for(const id of ['cx-time','cx-qty','cx-qin','cx-qty2','cx-eur','cx-other','cx-note','cx-gd','cx-fee','cx-kestv','cx-recv'])$(id).value='';delete $('cx-eur').dataset.est;delete $('cx-eur').dataset.calc;delete $('cx-recv').dataset.est;
+function endEdit(){EDIT=null;CX_META=null;EDIT_TAG=null;CX_PROV=null;cxGelb(null);$('cx-sug').innerHTML='';$('cx-feep').value='';cxSwReset();for(const id of ['cx-time','cx-qty','cx-qin','cx-qty2','cx-eur','cx-other','cx-note','cx-gd','cx-fee','cx-kestv','cx-recv'])$(id).value='';delete $('cx-eur').dataset.est;delete $('cx-eur').dataset.calc;delete $('cx-recv').dataset.est;
   for(const id of ['cx-kest','cx-nft'])$(id).checked=false;giftFill(giftOf($('cx-gift')),{})}
 // Ab 0.45 (1.11): Ein- oder Auszahlung zu Tag von Hand als Tag-Zeile (id h1, h2 …, hand). Menge = Betrag laut Tag (usd), Gebühr = Unterschied
 // zur Wallet: Einzahlung qty = Menge + Gebühr (aus der Wallet weg), Auszahlung qty = Menge − Gebühr (in der Wallet angekommen). tz 'at' = Uhrzeit
@@ -13513,7 +13816,9 @@ function payOverAsk(v,fee,q,coin){const U=x=>fmtNum(x)+' USD';
   return askBox({title:'Wert und Gebühr passen nicht zusammen',text:fee>0?`Wert ${U(v)} und Gebühr ${U(fee)} sind zusammen ${U(v+fee)}. Abgebucht wurden ${fmtNum(q)} ${coin}. Prüfe die drei Zahlen in der Karten-App. Mit „Berechnen“ rechnet das Tool den Wert aus Menge minus Gebühr.`
     :`Wert ${U(v)} ist mehr als der abgebuchte Betrag. Abgebucht wurden ${fmtNum(q)} ${coin}. Prüfe die Zahlen in der Karten-App.`,ok:'Trotzdem speichern',no:'Zurück zum Formular',back:true})}
 async function addCx(){
-  if(!askDots([[$('cx-qty'),'Menge'],[$('cx-qin'),'Menge angekommen'],[$('cx-qty2'),'Menge erhalten'],[$('cx-otherq'),'Menge hergegeben'],[$('cx-eur'),$('cx-eur-t').textContent],[$('cx-geur'),GIFT_T.eur],[$('cx-fee'),'Gebühr'],[$('cx-kestv'),'Abgezogene KESt'],[$('cx-recv'),'Wert der erhaltenen Coins']],$('cxmsg'),addCx))return;
+  // Ab 0.211: Namen der Felder wie im Formular (cxFeldN), bei den Tausch-Arten „Bekommen (Menge)“ usw.
+  const fv={kind:$('cx-kind').value};
+  if(!askDots([[$('cx-qty'),cxFeldN(fv,'qty')],[$('cx-qin'),'Menge angekommen'],[$('cx-qty2'),cxFeldN(fv,'qty2')],[$('cx-otherq'),cxFeldN(fv,'otherQ')],[$('cx-eur'),$('cx-eur-t').textContent],[$('cx-geur'),GIFT_T.eur],[$('cx-fee'),'Gebühr'],[$('cx-kestv'),'Abgezogene KESt'],[$('cx-recv'),'Wert der erhaltenen Coins']],$('cxmsg'),addCx))return;
   const d=$('cx-date').value,k=$('cx-kind').value,w=$('cx-wallet').value,to=$('cx-to').value,c=$('cx-coin').value,c2=$('cx-coin2').value,q=parseDe($('cx-qty').value),q2=parseDe($('cx-qty2').value);
   // Ab 0.51 (2): Der Satz unter dem Formular bleibt, die Felder werden zusätzlich markiert (ohne zweiten Satz). nd(…) gibt false zurück.
   const nd=(...L)=>needMark($('cx-form'),L.map(x=>[x,'']));
@@ -13534,21 +13839,21 @@ async function addCx(){
   // Leere Zusatzfelder: nichts; sonst muss es eine Zahl ab 0 sein
   const opt=id=>{const s=$(id).value.trim();return s?parseDe(s):null};
   const qin=F.qin?opt('cx-qin'):null,fee=F.fee||F.feeIn?opt('cx-fee'):null,kest=F.kest&&!DE&&$('cx-kest').checked,kv=kest?opt('cx-kestv'):null,nft=F.recv&&!DE&&$('cx-nft').checked,recv=F.recv&&(DE||nft)?opt('cx-recv'):null;
-  const missing=[],ms=[];if(!d){missing.push('Datum');ms.push('#cx-date')}if(!(q>0)){missing.push('Menge');ms.push('#cx-qty')}
-  if(F.eur&&!F.gift&&!ersatz&&!(amt>=0)){missing.push(usdIn?'Betrag in USD':$('cx-eur-t').textContent);ms.push('#cx-eur')}
+  const missing=[],ms=[];if(!d){missing.push('Datum');ms.push('#cx-date')}if(!(q>0)){missing.push(cxFeldN({kind:k},'qty'));ms.push('#cx-qty')}
+  if(F.eur&&!F.gift&&!ersatz&&!(amt>=0)){missing.push($('cx-eur-t').textContent);ms.push('#cx-eur')}
   if(F.gift)for(const [el,nm] of GC.miss){missing.push(nm);ms.push(el)}
-  if(F.qty2&&!(q2>0)){missing.push('Menge erhalten');ms.push('#cx-qty2')}
-  if(F.other&&!other){missing.push(k==='tauschaus'?'in (anderer Coin, z. B. BTC)':'aus (anderer Coin, z. B. BTC)');ms.push('#cx-other')}
+  if(F.qty2&&!(q2>0)){missing.push(cxFeldN({kind:k},'qty2'));ms.push('#cx-qty2')}
+  if(F.other&&!other){missing.push(cxFeldN({kind:k},'other')+', z. B. BTC');ms.push('#cx-other')}
   const ofId=F.of?+$('cx-of').value||0:0;if(F.of&&!ofId){missing.push('gehört zu Zahlung');ms.push('#cx-of')}
   if(missing.length){msg('cxmsg','bad',('Es fehlt: '+missing.join(', ')+'. Trage es ein'+(F.gift||(sw&&!DE)?' oder setze „Weiß ich nicht“':'')+'.').replace('?. ','? '));return nd(...ms)}
-  const otherQ=F.otherQ?opt('cx-otherq'):null;if(otherQ!=null&&!(otherQ>0)){msg('cxmsg','bad','Menge hergegeben: Das ist keine gültige Zahl. Schreibe z. B. 0,0024865 oder lass das Feld leer.');return nd('#cx-otherq')}
+  const otherQ=F.otherQ?opt('cx-otherq'):null;if(otherQ!=null&&!(otherQ>0)){msg('cxmsg','bad',`${cxFeldN({kind:k},'otherQ')}: Das ist keine gültige Zahl. Schreibe z. B. 0,0024865 oder lass das Feld leer.`);return nd('#cx-otherq')}
   if(qin!=null&&!(qin>0)){msg('cxmsg','bad','Menge angekommen: Das ist keine gültige Zahl. Schreibe z. B. 998,90 oder lass das Feld leer.');return nd('#cx-qin')}
   for(const [v,n,id] of [[fee,'Gebühr','#cx-fee'],[kv,'Abgezogene KESt','#cx-kestv'],[recv,'Wert der erhaltenen Coins','#cx-recv']])if(v!=null&&!(v>=0)){msg('cxmsg','bad',`${n}: Das ist keine gültige Zahl. Schreibe z. B. 1,50 oder lass das Feld leer.`);return nd(id)}
   // Ab 0.48 (Nachtrag 1, 3.2): auch eine Zahlung braucht einen Wert über 0
   if(F.pos&&!(amt>0)){msg('cxmsg','bad',k==='bezahlung'?`Trage den Wert der Zahlung ein oder klicke auf ${cxCardW()?'„Berechnen“':'≈'}. Ein Wert von 0 geht hier nicht.`:'Trage den Euro-Wert ein oder klicke auf ≈. Ein Einkaufswert von 0 geht hier nicht.');return nd('#cx-eur')}
   if(F.to&&!to){msg('cxmsg','bad','Wähle bei „nach Wallet“ eine Wallet oder lege mit „+ Neue Wallet …“ bzw. „+ Neue Karte …“ eine an.');return nd('#cx-to')}
   if(k==='uebertrag'&&w===to){msg('cxmsg','bad','Wähle bei „nach Wallet“ eine andere Wallet als bei „von Wallet“.');return nd('#cx-to')}
-  if(k==='tausch'&&c===c2){msg('cxmsg','bad','Wähle bei „getauscht in“ einen anderen Coin als bei „Coin“.');return nd('#cx-coin2')}
+  if(k==='tausch'&&c===c2){msg('cxmsg','bad','Wähle bei „Bekommen“ einen anderen Coin als bei „Hergegeben“.');return nd('#cx-coin2')}
   if(GC&&GC.bad){msg('cxmsg','bad',GC.bad.msg);return nd(GC.bad.el,'#cx-date')}
   // Ab 0.107 (Florians Entscheidung, W-342): Kauf mit Wert 0 € fragt vorher nach, in Österreich und Deutschland, im Fenster und in „Noch offen“.
   // „Wert ändern“ (auch Esc und Klick daneben) speichert nichts und setzt den Cursor ins Feld des Werts.
@@ -13609,6 +13914,8 @@ async function addCx(){
     // Ab 0.207 (Florians Auftrag 0.207, Phase 3, Punkt 4, Freigabe Antwort F10): Das Land des eigenen Werts (evL) setzt das Formular nur neu, wenn du „Wert in Euro“
     // änderst. Speichern ohne Änderung ließ bis 0.206 den Punkt „Wert stammt aus …“ still verschwinden. lwOk bleibt ebenso nur beim gleichen Wert.
     if(swew&&o.evL&&o.cur!=='USD'&&!o.est&&o.eur!=null&&Math.abs(o.eur-entry.eur)<1e-9){entry.evL=o.evL;if(o.lwOk)entry.lwOk=o.lwOk}
+    // Ab 0.211 (Florians Korrektur 1 zur Freigabe 0.211): der gemerkte Wert des anderen Lands bleibt nur, wenn Datum, Coin und Mengen gleich bleiben
+    if(o.ewM&&k==='tauschein'&&o.ewM.fp===swFp(entry))entry.ewM=o.ewM;
     // Ab 0.45: Uhrzeit von Hand (ohne Bewegung aus der Datei)
     if(!entry.wk){if(tmIn)entry.time=tmIn;else delete entry.time}
     // Ab 0.49 (1.1): Kartenzahlung: Gebühr oder Wert von Hand geändert = beantwortet (fertig); einmal beantwortet bleibt beantwortet
@@ -15507,6 +15814,21 @@ ${ECB_CITE}`},
   // Ab 0.74 (5.2)
   ocstatus:{t:'Status',de:'<b>fertig:</b> Der Wert steht fest.\n<b>offen:</b> Es fehlt noch etwas, z. B. der Einkauf deiner USDC oder USDT, oder der Wert stammt aus Österreich. Dazu steht ein gelber Punkt in „Noch offen“.\n<b>Kurs fehlt:</b> Für diesen Tag ist noch kein Kurs geladen.',h:'<b>fertig:</b> Der Wert steht fest.\n<b>offen:</b> Ersatzwert, du hast noch nicht entschieden. Trag den echten Wert ein oder bestätige den Ersatzwert. Dazu steht ein gelber Punkt in „Noch offen“.\n<b>Ersatzwert bestätigt:</b> Du hast entschieden, den Ersatzwert zu behalten.\n<b>mit Ersatzwert:</b> Der Wert selbst ist richtig gerechnet. In seine Rechnung fließt aber ein Ersatzwert aus einem anderen Eintrag ein. Klärst du diesen Eintrag, wird er von selbst „fertig“. Ist der Ersatzwert bestätigt, bleibt er „mit Ersatzwert“.\n<b>Kurs fehlt:</b> Für diesen Tag ist noch kein Kurs geladen.'},
   ersatzwert:{t:'Ersatzwert',h:'Das Tool nimmt den Wert, wenn du den echten nicht kennst. Bei „Aus anderem Coin getauscht“ ist das der Wert deiner USDC oder USDT am Tausch-Tag. In Österreich zählt eigentlich, was dich die hergegebenen Coins damals gekostet haben. Der Ersatzwert kann deshalb zu hoch oder zu niedrig sein. In „Alle Vorgänge“ steht dafür „geschätzt“.'},
+  // Ab 0.211 (Florians Auftrag 0.211, Phase 2, Wortlaut aus dem Plan mit Florians Korrekturen 3, 4 und 6): Begriffe der drei Tausch-Formulare und der
+  // Börsen-Vorschau. Die Texte mit den Coins des Formulars setzt das Tool je Stelle (data-glhh, cxSwBegriffe); h ist die allgemeine Fassung.
+  swbek:{t:'Bekommen',h:'Die Menge, die bei dir angekommen ist, nach Abzug der Gebühr. So steht sie im Verlauf deiner Börse oder Wallet.'},
+  swbeko:{t:'Bekommen',h:'Die Menge, die bei dir angekommen ist, nach Abzug der Gebühr. So steht sie im Verlauf deiner Börse oder Wallet.\nBei einem anderen Coin ist die Menge optional. Trägst du sie ein, steht sie in der Karte „Andere Coins“.'},
+  swher:{t:'Hergegeben',h:'Die Menge, die weggegangen ist, mit Gebühr.'},
+  swhero:{t:'Hergegeben',h:'Die Menge, die weggegangen ist, mit Gebühr.\nOptional. Die Rechenhilfe braucht sie, und sie steht in der Karte „Andere Coins“.'},
+  swek:{t:'Einkaufswert',h:'Was diese Coins dich damals gekostet haben, in Euro, inklusive Gebühr. Nicht ihr Wert am Tausch-Tag.\n<b>Mehrmals gekauft?</b> Alle bezahlten Beträge zusammen ÷ alle gekauften Mengen zusammen. Hast du zwischendurch schon verkauft oder getauscht, stimmt das nur ungefähr.\n<b>Wo finde ich das?</b> In der Kaufbestätigung oder im Verlauf deiner Börse, Zeile Kauf, bezahlter Betrag. Hast du die Coins aus einer anderen Wallet geschickt, schau nach, woher sie dort kamen.',
+    de:'In Deutschland ist das der Wert der Coins, die du bekommen hast, am Tausch-Tag (Tageswert).'},
+  swekin:{t:'Einkaufswert',h:'Was die Coins, die du hergegeben hast, gekostet haben: Menge × Ø-Preis in dieser Wallet. Die neuen Coins übernehmen ihn. Du brauchst ihn, wenn du sie später verkaufst. Er steht auch in der Karte „Andere Coins“.'},
+  rechenhilfe:{t:'Rechenhilfe',h:'Bezahlt ÷ gekaufte Menge = Preis für 1 Coin, mal die Menge, die du hergegeben hast. Beispiel: 20 € ÷ 0,012 ETH × 0,003 ETH = 5 €. Das Ergebnis steht danach im Feld darüber.'},
+  swunk:{t:'Weiß ich nicht',h:'Dann rechnet das Tool vorerst mit einem Ersatzwert: dem Wert deiner Coins am Tausch-Tag. Er kann zu hoch oder zu niedrig sein. In „Noch offen“ steht ein gelber Punkt, bis du den Einkaufswert einträgst oder den Ersatzwert bestätigst.'},
+  swkv:{t:'kein Verkauf',h:'Ein Tausch zwischen Kryptowährungen ist in Österreich kein steuerpflichtiger Vorgang. Die neuen Coins übernehmen den Einkaufswert der hergegebenen. Gewinn oder Verlust entsteht erst, wenn du sie gegen Euro oder eine andere staatliche Währung verkaufst oder damit Waren oder Leistungen bezahlst.'},
+  swvk:{t:'ein Verkauf und ein Kauf',h:'In Deutschland ist ein Tausch ein Verkauf der hergegebenen Coins und ein Kauf der neuen. Verkaufspreis und Einkaufswert sind derselbe Wert: was die Coins am Tausch-Tag wert waren. Der Tausch-Tag ist das Kaufdatum der neuen Coins.'},
+  swwde:{t:'Wert',h:'In Deutschland ist das der Einkaufswert der Coins, die du bekommen hast, der Tausch-Tag ihr Kaufdatum. Lässt du das Feld leer, nimmt das Tool den Tageswert: Menge ÷ EZB-Kurs (1 USDC = 1 USD).'},
+  swnft:{t:'keine Kryptowährung',h:'Zum Beispiel ein NFT oder ein Gutschein. Dann ist der Tausch auch in Österreich ein Verkauf deiner Coins. Verkaufspreis ist der Wert dessen, was du bekommen hast. Lässt du das Feld leer, nimmt das Tool den Tageswert deiner Coins.'},
   'k-oc':{t:'Andere Coins',h:'<b>In anderen Coin getauscht:</b> Den Einkaufswert deiner USDC oder USDT übernehmen die neuen Coins. Du brauchst ihn, wenn du sie später verkaufst.<br><b>Aus anderem Coin getauscht:</b> Der Einkaufswert der hergegebenen Coins geht auf deine USDC oder USDT über. Fehlt er, rechnet das Tool mit einem Ersatzwert: dem Wert deiner USDC oder USDT am Tausch-Tag. Er kann zu hoch oder zu niedrig sein, denn in Österreich zählt, was dich die hergegebenen Coins damals gekostet haben.\n<a href="https://trading-bilanz.github.io/anleitung.html#tausch" target="_blank" rel="noopener">Anleitung mit Bildern&nbsp;↗ (braucht Internet)</a>',
     de:'<b>In anderen Coin getauscht:</b> steuerlich ein Verkauf deiner USDC oder USDT zum Wert am Tausch-Tag.<br><b>Aus anderem Coin getauscht:</b> steuerlich ein Kauf. Der Einkaufswert deiner USDC oder USDT ist ihr Wert am Tausch-Tag.\n<a href="https://trading-bilanz.github.io/anleitung.html#tausch" target="_blank" rel="noopener">Anleitung mit Bildern&nbsp;↗ (braucht Internet)</a>'},
   // Ab 0.202 (Florians Auftrag 0.202, Teil 3.1): Titel „So löst du das“, Text unverändert; bis 0.201 „Was heißt das?“
@@ -16989,12 +17311,9 @@ function renderTax(rows){
   // Schätzung
   if(document.activeElement!==$('other'))$('other').value=S.ui.other;
   const other=Math.max(0,parseFloat(S.ui.other)||0);
-  // Hochrechnung: Schnitt der letzten 4 abgeschlossenen Wochen mit Trades, fortgeschrieben bis 31.12.
+  // Hochrechnung: Schnitt der letzten 4 abgeschlossenen Wochen mit Trades, fortgeschrieben bis 31.12. Ab 0.211 über die Wurzel hochRechnung (wie Deutschland).
   let proj=null;
-  if(lastD&&lastD.slice(0,4)===y&&lastD<`${y}-12-31`){
-    const wm=new Map();for(const r of R){if(addDays(r.wk,6)>=lastD)continue;if(!wm.has(r.wk))wm.set(r.wk,[]);wm.get(r.wk).push(r)}
-    const done=[...wm.entries()].filter(([w,rr])=>rr.some(r=>r.cat==='close')).sort((p,q)=>p[0]<q[0]?-1:1).slice(-4);
-    if(done.length){const avg=done.reduce((s,[w,rr])=>s+agg(rr).tax,0)/done.length;const rest=(new Date(`${y}-12-31`)-new Date(lastD))/864e5;proj=T.tax+avg/7*rest;S.ui._projW=done.length;S.ui._projAvg=avg}
+  {const HR=hochRechnung(R,y,lastD,a=>a.tax,T.tax);if(HR){proj=HR.proj;S.ui._projW=HR.n;S.ui._projAvg=HR.avg}
   }
   const opt=hasCx&&S.ui.opt;$('opt').checked=!!S.ui.opt;const cxAdd=opt?Math.max(0,cxs):0;const cxFlat=(!opt&&hasCx)?Math.max(0,cxs)*0.275:0;
   const t0=est(other,+y),t1=est(other+Math.max(0,T.tax)+cxAdd,+y)+cxFlat-kestPaid;
@@ -17009,7 +17328,7 @@ function renderTax(rows){
   $('t-est').innerHTML=eh;
   // Ab 0.73 (2.6): Tarifstufen und Absetzbeträge im (i), die Fußnote zur Hochrechnung bleibt als Fußzeile
   glSet('k-taxest',`Grobe Schätzung mit den Tarifstufen ${TARIF[y]?y:'2026 (für '+y+' nicht hinterlegt)'}: bis 13.539 € 0 %, bis 21.992 € 20 %, bis 36.458 € 30 %, bis 70.365 € 40 %, bis 104.859 € 48 %, bis 1 Mio. € 50 %, darüber 55 %. Absetzbeträge und Sonderausgaben sind nicht berücksichtigt.`);
-  $('tarifnote').innerHTML=proj!=null?`<sup>1</sup> Annahme: Bis Jahresende läuft jede Woche wie der Schnitt der letzten ${S.ui._projW} abgeschlossenen Wochen (${fE.format(S.ui._projAvg)} pro Woche). Das ist nur eine Hochrechnung, keine Vorhersage.`:'';
+  $('tarifnote').innerHTML=proj!=null?hochSatz({n:S.ui._projW,avg:S.ui._projAvg}):'';
 }
 // Ab 0.72 (2.1): Zählt das Konto in Steuer, Zusammenfassung und Steuer-Excel? (S.accounts[a].taxEx = {why} heißt ausgeschlossen)
 function taxIn(a){return !((S.accounts[a]||{}).taxEx)}
@@ -17132,6 +17451,15 @@ const soLine=(y,k)=>FORM_SO[y]?'Anlage SO, '+FORM_SO[y][k]:'Anlage SO, Kryptower
 // Krypto-Zahlen Deutschland für das Steuerjahr y (auch für Zusammenfassung und Excel): Y = Jahressummen, has = es gibt Vorgänge
 function deCx(y){const C=cryptoCalc('DE');const Y=Object.assign({n:0,nT:0,vp:0,ak:0,wk:0,gain:0,loss:0,free:0,nF:0},C.byY[y]);return {C,Y,has:C.n>0,on:C.n>0&&S.ui.cxIncl!==false,g:Y.gain+Y.loss}}
 let DECX=null;
+/* Ab 0.211 (Florians Auftrag 0.211, Phase 4h): Hochrechnung der Steuer bis 31.12., eine Wurzel für Österreich und Deutschland (bis 0.210 je Land eine Kopie
+   derselben Rechnung, die Fußnote nur in Österreich mit Zahl). R = Buchungen des Steuerjahrs, f = Wert einer Woche aus agg (Österreich steuerliches Ergebnis
+   .tax, Deutschland CFD-Ergebnis .res), basis = Wert bisher. Wochen: die letzten 4 abgeschlossenen mit Trades. Rückgabe {proj, n, avg} oder null. */
+function hochRechnung(R,y,lastD,f,basis){if(!(lastD&&lastD.slice(0,4)===y&&lastD<`${y}-12-31`))return null;
+  const wm=new Map();for(const r of R){if(addDays(r.wk,6)>=lastD)continue;if(!wm.has(r.wk))wm.set(r.wk,[]);wm.get(r.wk).push(r)}
+  const done=[...wm.entries()].filter(([w,rr])=>rr.some(r=>r.cat==='close')).sort((p,q)=>p[0]<q[0]?-1:1).slice(-4);if(!done.length)return null;
+  const avg=done.reduce((s,[w,rr])=>s+f(agg(rr)),0)/done.length,rest=(new Date(`${y}-12-31`)-new Date(lastD))/864e5;return {proj:basis+avg/7*rest,n:done.length,avg}}
+// Fußnote der Hochrechnung, in beiden Ländern derselbe Satz („Gleich heißt gleich“)
+const hochSatz=H=>H?`<sup>1</sup> Annahme: Bis Jahresende läuft jede Woche wie der Schnitt der letzten ${H.n} abgeschlossenen Wochen (${fE.format(H.avg)} pro Woche). Das ist nur eine Hochrechnung, keine Vorhersage.`:'';
 function renderTaxDE(rows,y){
   const R=rows.filter(r=>r.y===y);const T=agg(R);const L22=lossDE(R);
   renderTaxDECx(y);
@@ -17151,19 +17479,15 @@ function renderTaxDE(rows,y){
   $('de-kist').value=String(S.ui.deKist||0);
   const pb=deFrei(S.ui.dePb),k=+(S.ui.deKist||0);
   const tax=v=>{const b=Math.max(0,v-pb);const est=k?b/(4+k):b*0.25;return {b,est,soli:est*0.055,kist:est*k,sum:est*1.055+est*k}};
-  let proj=null;
-  if(lastD&&lastD.slice(0,4)===y&&lastD<`${y}-12-31`){
-    const wm=new Map();for(const r of R){if(addDays(r.wk,6)>=lastD)continue;if(!wm.has(r.wk))wm.set(r.wk,[]);wm.get(r.wk).push(r)}
-    const done=[...wm.entries()].filter(([w,rr])=>rr.some(r=>r.cat==='close')).sort((p,q)=>p[0]<q[0]?-1:1).slice(-4);
-    if(done.length){const avg=done.reduce((s2,[w,rr])=>s2+agg(rr).res,0)/done.length;proj=T.res+avg/7*((new Date(`${y}-12-31`)-new Date(lastD))/864e5)}
-  }
+  // Ab 0.211 (Phase 4h): Hochrechnung über die Wurzel hochRechnung (gleiche Wochen wie Österreich), Fußnote mit Zahl wie in Österreich (hochSatz)
+  let proj=null;const HR=hochRechnung(R,y,lastD,a=>a.res,T.res);if(HR)proj=HR.proj;
   const a=tax(T.res),b=proj!=null?tax(proj):null;const c=(x,f)=>`<td>${eur(f(x))}</td>`;
   const row=(l,f,cls='')=>`<tr${cls}><td>${l}</td>${c(a,f)}${b?c(b,f):''}</tr>`;
   $('t-de-est').innerHTML=`<tr><th class="l"></th><th>Bisher</th>${b?'<th>Hoch&shy;gerechnet aufs Jahr<sup>1</sup></th>':''}</tr>
    <tr><td>CFD-Ergebnis</td><td>${eur(T.res)}</td>${b?`<td>${eur(proj)}</td>`:''}</tr>
    ${row('nach Abzug des Sparer-Pauschbetrags',x=>x.b)}${row('Kapitalertragsteuer',x=>x.est)}${row('Solidaritätszuschlag (5,5 %)',x=>x.soli)}${k?row('Kirchensteuer',x=>x.kist):''}
    ${row('Steuer gesamt (zurücklegen)',x=>x.sum,' class="sum"')}`;
-  $('de-estnote').innerHTML=b?'<sup>1</sup> Annahme: Bis Jahresende läuft jede Woche wie der Schnitt der letzten abgeschlossenen Wochen.':'';
+  $('de-estnote').innerHTML=b?hochSatz(HR):'';
 }
 function renderTaxDECx(y){
   const X=DECX=deCx(y),{C,Y}=X,inc=S.ui.cxIncl!==false;
@@ -17363,7 +17687,7 @@ function taxAckAuto(){const m=$('taxack-modal');if(!taxAckDue()||m.classList.con
 // „Verstanden“ merkt die Fassung. „Lieber ohne Steuer“ stellt auf „Ohne Steuer“ (ohne Warnung, wie jeder Wechsel dorthin) und merkt nichts.
 $('btn-taxack-ok').onclick=()=>{S.ui.taxAck=TAX_DISC_V;save();modalOn($('taxack-modal'),false)};
 // Ab 0.184 (Regel ab 0.180, GESTALTUNG Abschnitt 8; gemessen: 104 bis 112 ms, gedrosselt bis 464 ms): render() nach dem nächsten Bild
-$('btn-taxack-no').onclick=()=>{S.ui.country='none';save();modalOn($('taxack-modal'),false);nachBild(render)};
+$('btn-taxack-no').onclick=()=>{landSetzen('none');save();modalOn($('taxack-modal'),false);nachBild(render)};
 
 /* ---------------- Events ---------------- */
 $('drop').onclick=()=>$('file').click();
@@ -17410,6 +17734,13 @@ function cxFeeRe(){const e=$('cx-eur');if($('cx-kind').value!=='bezahlung'||$('c
 $('cx-fee').addEventListener('input',cxFeeRe);
 // Ab 0.55 (1): Baustein „Geschenk“ im Formular „Neuer Eintrag“ (ids cx-geur, cx-unkp, cx-gd, cx-unkd, cx-pn)
 $('cx-gift').innerHTML=giftH('cx','ein');
+// Ab 0.211 (Florians Auftrag 0.211, Phase 4c): Rückerstattung: Passt der Text der gewählten Zahlung nicht ins Feld (am Handy), steht er ganz darunter, zweizeilig erlaubt
+function cxOfFit(){const s=$('cx-of'),h=$('cx-of-h'),o=s.selectedOptions[0];h.textContent='';if(!o||!o.value||!s.getClientRects().length)return;
+  const cs=getComputedStyle(s),c=cxOfFit.c||(cxOfFit.c=document.createElement('canvas').getContext('2d'));c.font=`${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+  if(c.measureText(o.textContent).width>s.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)-24)h.textContent=o.textContent}
+$('cx-of').addEventListener('change',cxOfFit);addEventListener('resize',()=>{if($('cx-of-l').style.display!=='none')cxOfFit()});
+// Ab 0.211 (Phase 1 und 2): Rechenhilfe und „Wert dessen, was du bekommen hast (€)“ aus den Bausteinen (rhH, bwH)
+$('cx-rh').className='rh';$('cx-rh').innerHTML=rhInH('cx','');$('cx-recvw').innerHTML=bwH({id:'cx-recv',cls:'phl',ph:'leer = Tageswert'});
 for(const id of ['cx-unkp','cx-unkd','cx-kest','cx-nft','cx-date','cx-gd'])$(id).addEventListener('change',()=>cxHelp());
 $('btn-cx').onclick=()=>addCx();
 $('btn-cxdel').onclick=()=>{
@@ -17423,11 +17754,16 @@ $('cx-sess').addEventListener('click',e=>{const b=e.target.closest('[data-cxse]'
 $('btn-estval').onclick=()=>estValue();
 $('cxmsg').addEventListener('click',e=>{if(e.target.closest('[data-estload]'))estValue(true)});
 // Ab 0.74 (2.1, 2.3): „Weiß ich nicht“ und Rechenhilfe bei „Aus anderem Coin getauscht“
-$('cx-unk').addEventListener('change',e=>{const E=$('cx-eur');if(e.target.checked){delete E.dataset.ew;delete E.dataset.ewt;delete E.dataset.ewv;$('cx-rhs').textContent=''}cxHelp()});
-for(const id of ['cx-rhq','cx-rhe','cx-otherq','cx-other'])$(id).addEventListener('input',()=>{if($('cx-rhq').value.trim()&&$('cx-rhe').value.trim()&&$('cx-kind').value==='tauschein'&&cxLand()!=='DE'&&!$('cx-unk').checked)cxRhCalc()});
+$('cx-unk').addEventListener('change',e=>{const E=$('cx-eur');if(e.target.checked){delete E.dataset.ew;delete E.dataset.ewt;delete E.dataset.ewv;rhZeig($('cx-rhs'),null)}cxHelp()});
+// Ab 0.211 (Phase 2): die Rechenhilfe rechnet auch mit gesetztem „Weiß ich nicht“ (Florians Auftrag 0.211, A27-5)
+for(const id of ['cx-rhq','cx-rhe','cx-otherq','cx-other'])$(id).addEventListener('input',()=>{if($('cx-kind').value==='tauschein'&&cxLand()!=='DE')cxRhCalc()});
+// Ab 0.211 (Phase 2): Überschriften, Sätze und der übergehende Einkaufswert der Tausch-Arten folgen jeder Eingabe; USDC ↔ USDT: der andere Coin wechselt mit
+for(const id of ['cx-qty','cx-qty2','cx-otherq','cx-other','cx-date','cx-time'])$(id).addEventListener('input',cxSwText);
+for(const id of ['cx-coin','cx-coin2','cx-date','cx-wallet'])$(id).addEventListener('change',cxSwText);
+for(const [a,b] of [['cx-coin','cx-coin2'],['cx-coin2','cx-coin']])$(a).addEventListener('change',()=>{if($('cx-kind').value==='tausch'&&$(a).value===$(b).value){$(b).value=$(a).value==='USDC'?'USDT':'USDC';cxSwText()}},true);
 $('btn-cxcancel').onclick=()=>{endEdit();msg('cxmsg','','');closeModal()};
 // Selbst getippter Wert ist nicht geschätzt; ab 0.43 fällt eine vom Tool gesetzte Notiz „Schätzung: …“ dabei weg
-$('cx-eur').oninput=()=>{const E=$('cx-eur');delete E.dataset.est;delete E.dataset.calc;delete E.dataset.ew;delete E.dataset.ewt;delete E.dataset.ewv;$('cx-rhs').textContent='';const n=$('cx-note');if(/^Schätzung:/.test(n.value.trim()))n.value=''};
+$('cx-eur').oninput=()=>{const E=$('cx-eur');delete E.dataset.est;delete E.dataset.calc;delete E.dataset.ew;delete E.dataset.ewt;delete E.dataset.ewv;rhZeig($('cx-rhs'),null);const n=$('cx-note');if(/^Schätzung:/.test(n.value.trim()))n.value=''};
 $('cx-recv').oninput=()=>{delete $('cx-recv').dataset.est;const n=$('cx-note');if(/^Schätzung:/.test(n.value.trim()))n.value=''};
 // Aufklappen-Menü von „Pro Woche“. Klicks auf Knopf und Menü klappen die Karte nicht zu.
 $('fdd-wk').addEventListener('click',e=>{e.stopPropagation();
@@ -17554,7 +17890,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&FP_OPEN){e.preventD
 $('btn-printsum').onclick=()=>printSummary();
 $('disc-more').onclick=e=>{e.preventDefault();const f=$('disc-full');const o=f.style.display==='none';f.style.display=o?'':'none';e.target.textContent=o?'Weniger':'Mehr lesen'};
 // Ab 0.74 (Nachtrag Landwechsel): Warnung vor dem Wechsel, Abbrechen lässt das alte Land stehen (auch im Auswahlfeld)
-$('country').onchange=async e=>{const v=e.target.value;if(!(await landOk(v))){e.target.value=S.ui.country;return}S.ui.country=v;save();render()};
+$('country').onchange=async e=>{const v=e.target.value;if(!(await landOk(v))){e.target.value=S.ui.country;return}landSetzen(v);save();render()};
 // Ab 0.44: Leiste oben im Reiter Wallet: Wallets, Noch offen, Land (Menü)
 $('wb-wl').addEventListener('click',e=>{e.stopPropagation();msg('walletmsg','','');openModal('wl-modal')});
 $('wb-td').addEventListener('click',e=>{e.stopPropagation();todoOpen()});
@@ -17577,7 +17913,7 @@ async function introDone(steps){const g=$('intro-land');
   if(!(await landOk(INTRO_LAND)))return;
   // Ab 0.184 (Regel ab 0.180, GESTALTUNG Abschnitt 8; gemessen mit 10 Konten: 296 bis 392 ms, gedrosselt bis 1.472 ms): render() und msAutoLater
   // nach dem nächsten Bild, die Begrüßung verschwindet sofort
-  S.ui.ack=true;S.ui.country=INTRO_LAND;save();modalOn($('intro-modal'),false);nachBild(()=>{render();msAutoLater()});
+  S.ui.ack=true;landSetzen(INTRO_LAND);save();modalOn($('intro-modal'),false);nachBild(()=>{render();msAutoLater()});
   const bs=$('btn-steps');if(steps){openModal('steps-modal');MODAL_FROM=bs;return}
   // Ab 0.208 (Florians Auftrag 0.208, Phase 2d, und seine Antwort 4 zur Freigabe): „Erste Schritte“ und das „?“ leuchten gemeinsam auf, ein Schimmer läuft
   // dreimal darüber (Klasse glanz, 3 × 1,2 s); bei „Bewegung reduzieren“ steht 2,5 s ein ruhiger Ring. Ersetzt das Pulsieren von „Erste Schritte“ (.pulse).
@@ -17743,7 +18079,7 @@ $('btn-boot-wipe').onclick=()=>$('btn-wipe').onclick();
 // Ein Klick daneben schließt die Rückfrage wieder wie „Abbrechen“, auch aus dem Hinweis beim Start.
 $('btn-wipe').onclick=async()=>{if(!(await askBox({title:'Alles löschen',text:'Wirklich alle Daten aus diesem Browser löschen?',ok:'Alles löschen',danger:true,more:ASK_BK})))return;BOOT_BAD=false;S=blank();S.ui.tab='reports';save(true);try{sessionStorage.setItem(KEY+'-wiped','1')}catch(e){}location.reload()};
 // Version und Datum: bei der Weitergabe auf 1.0 und den Tag der Weitergabe setzen
-const VERSION='0.209',VDATE='28.11.2026',DL_URL='https://trading-bilanz.github.io';
+const VERSION='0.211',VDATE='29.11.2026',DL_URL='https://trading-bilanz.github.io';
 /* ================= TEXTE ZUM TAUSCHEN (ab 0.134) =================
    KOMMT: Punkte der Karte „Was vielleicht noch kommt“ im Reiter „Resonanz“, je Punkt ein Text in Anführungszeichen, getrennt mit Komma,
    z. B. const KOMMT=['Erster Punkt','Zweiter Punkt']. Solange die Liste leer ist, ist die ganze Karte unsichtbar.
