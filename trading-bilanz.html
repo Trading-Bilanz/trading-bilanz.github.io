@@ -2925,7 +2925,7 @@ tr.wk.open .wl{display:block;height:0;overflow:hidden;visibility:hidden}
   <p>Mit „Speichern und nächster“ trägst du mehrere Einträge hintereinander ein.</p>
   <p>Die Punkte in „Noch offen“ kannst du liegen lassen, bis du alles eingetragen hast.</p>
   <p>Trage am Ende den Kontostand aus jeder App ein (freiwillig). Dann prüft das Tool, ob etwas fehlt.</p>
-  <details class="dhc" id="kh-src"><summary>So trägst du die Karte von Hand ein</summary><p><b>Aufladung:</b> als Übertrag zur Karte, mit „Menge angekommen“ so, wie deine Karten-App sie zeigt. <b>Jede Kartenzahlung:</b> als Zahlung mit der USDC-Menge, die abgezogen wurde (mit Gebühr), nicht nur mit dem Euro-Betrag. <b>Rückbuchung:</b> als Übertrag von der Karte zurück. Trage am Ende den Kontostand aus der Karten-App ein (freiwillig), dann prüft das Tool, ob etwas fehlt.</p></details>
+  <details class="dhc" id="kh-src"><summary>So trägst du die Karte von Hand ein</summary><p><b>Aufladung:</b> als Übertrag zur Karte, mit „Angekommen“ so, wie deine Karten-App es zeigt. <b>Jede Kartenzahlung:</b> als Zahlung mit der USDC-Menge, die abgezogen wurde (mit Gebühr), nicht nur mit dem Euro-Betrag. <b>Rückbuchung:</b> als Übertrag von der Karte zurück. Trage am Ende den Kontostand aus der Karten-App ein (freiwillig), dann prüft das Tool, ob etwas fehlt.</p></details>
 </div></div>
 <!-- Ab 0.200 (Florians Auftrag 0.200, A2 und A5, Antwort F6): „So bekommst du die Datei deiner Börse“, Knopf im Bereich „Börsen“ von „＋ Daten“.
      Oben der Link zur Anleitung (#boerse-datei, dort stehen Bitvavo und DFX.swiss), die Einleitung aus dem Bereich („ins Tool“ statt „hierher“), dann
@@ -7227,7 +7227,7 @@ const SVC_NOTE='Gebühr des Diensts (Unterschied laut Wallet-Datei)',FEEOF_NOTE=
 const CALC_FEE_TXT={brk:'Die Gebühr ergibt sich aus der Wallet-Datei. Stimmt sie nicht, klicke bei der Brücke auf „keine Brücke“.',
   via:'Die Gebühr ergibt sich aus der Wallet-Datei. Stimmt sie nicht, klicke beim Dienst auf „keine Brücke“.',
   ldf:'Die Gebühr ergibt sich aus der Wallet-Datei. Stimmt sie nicht, klicke bei der Aufladung auf „Verknüpfung lösen“.',
-  feeOf:'Die Gebühr ergibt sich aus der Wallet-Datei. Stimmt sie nicht, ändere beim Übertrag „Menge angekommen“.'};
+  feeOf:'Die Gebühr ergibt sich aus der Wallet-Datei. Stimmt sie nicht, ändere beim Übertrag „Angekommen“.'};
 function cxCalcFee(c){if(!c||c.kind!=='gebuehr'||c.src!=='datei'||c.eur>0||c.est)return '';const eq=(a,b)=>Math.abs(a-b)<=1e-6;
   if(c.brk){const o=S.wtx[c.brk[0]],i=S.wtx[c.brk[1]];if(!o||!i||!eq(c.qty,o.qty-i.qty))return '';return c.via?(c.note===SVC_NOTE?'via':''):(c.note===BRK_NOTE?'brk':'')}
   if(c.ldf!=null){const u=cxById(c.ldf),i=u&&u.wkIn&&S.wtx[u.wkIn];return i&&c.note===LDF_NOTE&&eq(c.qty,u.qty-i.qty)?'ldf':''}
@@ -9695,8 +9695,8 @@ function wAskHTML(k,m,q){const K=esc(k),b=(a,t,id,cls)=>`<button type="button" c
   const c=q.c,d=wFeeDiff(k,c);
   const what=c.kind==='uebertrag'?`Dein Übertrag vom ${dm(c.date)}: ${fmtNum(c.qty)} ${esc(c.coin)} von ${esc(c.wallet)} nach ${esc(c.to)}.`:`Dein Eintrag „${kindL(c)}“ vom ${dm(c.date)}: ${fmtNum(c.qty)} ${esc(c.coin)} bei ${esc(c.wallet)}.`;
   // Ab 0.41 über „Menge angekommen“; hat der Übertrag schon Gebühr-Einträge aus 0.40, kein Angebot
-  const fee=wHasFee(c)?'':d>0&&d<=2?`<label class="fopt"><input type="checkbox" data-wfee="${K}" checked><span>Die ${fmtNum(d)} ${esc(c.coin)} Unterschied als Gebühr bei ${esc(c.wallet)} rechnen (Menge angekommen)</span></label>`:
-    d>2?`<p class="small">Bei ${esc(c.wallet)} gingen ${fmtNum(d)} ${esc(c.coin)} mehr weg, als hier ankam. War das eine Gebühr, trage nach dem Verknüpfen mit ✎ bei „Menge“ ein, was wegging, und bei „Menge angekommen“, was ankam.</p>`:'';
+  const fee=wHasFee(c)?'':d>0&&d<=2?`<label class="fopt"><input type="checkbox" data-wfee="${K}" checked><span>Die ${fmtNum(d)} ${esc(c.coin)} Unterschied als Gebühr bei ${esc(c.wallet)} rechnen (Angekommen)</span></label>`:
+    d>2?`<p class="small">Bei ${esc(c.wallet)} gingen ${fmtNum(d)} ${esc(c.coin)} mehr weg, als hier ankam. War das eine Gebühr, trage nach dem Verknüpfen mit ✎ bei „Abgeschickt“ ein, was wegging, und bei „Angekommen“, was ankam.</p>`:'';
   return sugBox({fq:1,frage:c.kind==='uebertrag'?`Gehört dieser Betrag zu deinem Übertrag von ${esc(c.wallet)} vom ${dm(c.date)}?`:`Gehört dieser Betrag zu deinem Eintrag „${esc(kindL(c))}“ vom ${dm(c.date)}?`,name:c.kind==='uebertrag'?'Zuordnung zum Übertrag':`Zuordnung zum Eintrag „${esc(kindL(c))}“`,kurz:`${fmtNum(c.qty)} ${esc(c.coin)} vom ${dm(c.date)}`,warum:[ml,['',what]],
     wenn:`ein Vorgang statt zwei${Math.abs(c.qty-m.qty)>1e-9?`, die Menge im Eintrag wird ${fmtNum(m.qty)}`:''}.`,btns:`${fee}<div class="row">${b('cxyes','Übernehmen',c.id,'primary')}${b('cxno','Nein',c.id)}</div>`})}
 // Kurzer Name einer Rückfrage mit Vorschlag (für „Alle Punkte“ und das Fenster „Alle Vorschläge ansehen und übernehmen“)
@@ -13552,10 +13552,10 @@ function cxKaSetz(k,card,DE,oc){const key=[k,card?1:0,DE?1:0,oc?1:0].join('|');i
   if(W){for(const [z,ids] of [['b',W.b],['h',W.h]]){const [f,c]=ids.map(x=>$(x));cxKaRahmen(cxKaZeile(K,'swr',z==='b'?'cx-swb':'cx-swh'),'mc',f,c);
       for(const e of [f,c])e.setAttribute('aria-label',`${CX_SWA[e.id]} ${z==='b'?'bekommen':'hergegeben'}`)}
     leer('cx-coin-l','cx-qty-l','cx-coin2-l','cx-qty2-l','cx-other-l','cx-otherq-l');return}
-  leer('cx-coin-l','cx-qty-l','cx-qin-l','cx-of-l','cx-eur-l','cx-fee-l','cx-kest-l','cx-gift');
+  leer('cx-coin-l','cx-qty-l','cx-qin-l','cx-of-l','cx-eur-l','cx-fee-l','cx-gift');
   // Wert [Betrag | EUR ▾] (bzw. [Betrag | EUR]) mit „≈“ bzw. „Berechnen“; Gebühr [Betrag | Währung des Werts] bzw. [Menge | Coin] mit „%“
   const wert=s=>{cxKaHin(s,$('cx-eurw'));cxKaHin(s,$('btn-estval'))},geb=(s,z)=>{cxKaRahmen(s,z==='coin'?'mc':'bw',$('cx-fee'),z);cxKaHin(s,$('cx-feep-w'))};
-  if(k==='uebertrag'){const V=$('cx-vn');V.innerHTML='<label><span>Von</span><br><span id="cx-vnv"></span></label><span class="fnp" aria-hidden="true"><span class="fnpr">→</span><span class="fnpd">↓</span></span><label><span>Nach</span><br><span id="cx-vnn"></span></label>';
+  if(k==='uebertrag'){const V=$('cx-vn');V.innerHTML='<label id="cx-vnvl"><span>Von</span><br><span id="cx-vnv"></span></label><span class="fnp" aria-hidden="true"><span class="fnpr">→</span><span class="fnpd">↓</span></span><label id="cx-vnnl"><span>Nach</span><br><span id="cx-vnn"></span></label>';
     cxKaHin($('cx-vnv'),$('cx-wallet'));cxKaHin($('cx-vnn'),$('cx-to'));V.hidden=false;leer('cx-wallet-l','cx-to-l')}
   // K4 (Florians Korrektur zur Freigabe 0.213): „Anderer Coin“ bei Tag: der Betrag in USD und der Coin je in einer eigenen Zeile
   if(oc){mc(Z('cx-kq','cx-qty'),'cx-qty','USD');cxKaHin(Z('cx-kc','cx-coin'),$('cx-coin'))}else mc(Z('cx-kq','cx-qty'),'cx-qty','cx-coin');
@@ -13983,18 +13983,20 @@ async function addCx(){
   const qin=F.qin?opt('cx-qin'):null,fee=F.fee||F.feeIn?opt('cx-fee'):null,kest=F.kest&&!DE&&$('cx-kest').checked,kv=kest?opt('cx-kestv'):null,nft=F.recv&&!DE&&$('cx-nft').checked,recv=F.recv&&(DE||nft)?opt('cx-recv'):null;
   const missing=[],ms=[];if(!d){missing.push('Datum');ms.push('#cx-date')}if(!(q>0)){missing.push(cxFeldN({kind:k},'qty'));ms.push('#cx-qty')}
   if(F.eur&&!F.gift&&!ersatz&&!(amt>=0)){missing.push(CX_SW[k]?$('cx-eur-t').textContent:cxFeldN(fv,'eur'));ms.push('#cx-eur')}
-  if(F.gift)for(const [el,nm] of GC.miss){missing.push(nm);ms.push(el)}
+  // Ab 0.213: im Formular mit den Namen der Zeilen im Block (cxKaText), z. B. „Was Anna dafür bezahlt hat“
+  if(F.gift)for(const [el,nm] of GC.miss){const z=el&&el.id==='cx-geur'?$('cx-kel'):el&&el.id==='cx-gd'?$('cx-kdl'):null;missing.push(z&&z.textContent?z.textContent:nm);ms.push(el)}
   if(F.qty2&&!(q2>0)){missing.push(cxFeldN({kind:k},'qty2'));ms.push('#cx-qty2')}
   if(F.other&&!other){missing.push(cxFeldN({kind:k},'other')+', z. B. BTC');ms.push('#cx-other')}
   const ofId=F.of?+$('cx-of').value||0:0;if(F.of&&!ofId){missing.push('gehört zu Zahlung');ms.push('#cx-of')}
   if(missing.length){msg('cxmsg','bad',('Es fehlt: '+missing.join(', ')+'. Trage es ein'+(F.gift||(sw&&!DE)?' oder setze „Weiß ich nicht“':'')+'.').replace('?. ','? '));return nd(...ms)}
   const otherQ=F.otherQ?opt('cx-otherq'):null;if(otherQ!=null&&!(otherQ>0)){msg('cxmsg','bad',`${cxFeldN({kind:k},'otherQ')}: Das ist keine gültige Zahl. Schreibe z. B. 0,0024865 oder lass das Feld leer.`);return nd('#cx-otherq')}
-  if(qin!=null&&!(qin>0)){msg('cxmsg','bad','Menge angekommen: Das ist keine gültige Zahl. Schreibe z. B. 998,90 oder lass das Feld leer.');return nd('#cx-qin')}
+  // Ab 0.213: Namen der Felder wie im Formular („Angekommen“, „Nach“, „Von“; bis 0.212 „Menge angekommen“, „nach Wallet“, „von Wallet“)
+  if(qin!=null&&!(qin>0)){msg('cxmsg','bad',`${cxFeldN(fv,'qin')}: Das ist keine gültige Zahl. Schreibe z. B. 998,90 oder lass das Feld leer.`);return nd('#cx-qin')}
   for(const [v,n,id] of [[fee,cxFeldN(fv,'fee'),'#cx-fee'],[kv,'Abgezogene KESt','#cx-kestv'],[recv,'Wert der erhaltenen Coins','#cx-recv']])if(v!=null&&!(v>=0)){msg('cxmsg','bad',`${n}: Das ist keine gültige Zahl. Schreibe z. B. 1,50 oder lass das Feld leer.`);return nd(id)}
   // Ab 0.48 (Nachtrag 1, 3.2): auch eine Zahlung braucht einen Wert über 0
   if(F.pos&&!(amt>0)){msg('cxmsg','bad',k==='bezahlung'?`Trage den Wert der Zahlung ein oder klicke auf ${cxCardW()?'„Berechnen“':'≈'}. Ein Wert von 0 geht hier nicht.`:'Trage den Euro-Wert ein oder klicke auf ≈. Ein Einkaufswert von 0 geht hier nicht.');return nd('#cx-eur')}
-  if(F.to&&!to){msg('cxmsg','bad','Wähle bei „nach Wallet“ eine Wallet oder lege mit „+ Neue Wallet …“ bzw. „+ Neue Karte …“ eine an.');return nd('#cx-to')}
-  if(k==='uebertrag'&&w===to){msg('cxmsg','bad','Wähle bei „nach Wallet“ eine andere Wallet als bei „von Wallet“.');return nd('#cx-to')}
+  if(F.to&&!to){msg('cxmsg','bad','Wähle bei „Nach“ eine Wallet oder lege mit „+ Neue Wallet …“ bzw. „+ Neue Karte …“ eine an.');return nd('#cx-to')}
+  if(k==='uebertrag'&&w===to){msg('cxmsg','bad','Wähle bei „Nach“ eine andere Wallet als bei „Von“.');return nd('#cx-to')}
   if(k==='tausch'&&c===c2){msg('cxmsg','bad','Wähle bei „Bekommen“ einen anderen Coin als bei „Hergegeben“.');return nd('#cx-coin2')}
   if(GC&&GC.bad){msg('cxmsg','bad',GC.bad.msg);return nd(GC.bad.el,'#cx-date')}
   // Ab 0.107 (Florians Entscheidung, W-342): Kauf mit Wert 0 € fragt vorher nach, in Österreich und Deutschland, im Fenster und in „Noch offen“.
@@ -14045,8 +14047,8 @@ async function addCx(){
   // Ab 0.41: Menge angekommen (Übertrag). Gibt es schon Gebühr-Einträge aus 0.40 (feeOf), ersetzt sie das Feld nur nach Rückfrage (qinFee).
   const wasEdit=EDIT!=null,old=wasEdit?cxById(EDIT):null;let QF=null;
   if(F.qin&&qin>0){entry.qtyIn=qin;QF=qinFee(S,old,entry);const eq=QF?QF.qty:q;
-    if(qin>eq+1e-9){msg('cxmsg','bad','Menge angekommen ist größer als Menge. Prüfe die beiden Zahlen.');return nd('#cx-qin','#cx-qty')}
-    if(QF){if(!askOk('qf:'+(old?old.id:'neu'),`Zu diesem Übertrag gibt es schon ${QF.fees.length===1?'einen Gebühr-Eintrag':QF.fees.length+' Gebühr-Einträge'} (${fmtNum(QF.sum)} ${QF.coin}). Durch „Menge angekommen“ ersetzen?${Math.abs(QF.qty-q)>1e-9?` Die Menge wird dann ${fmtNum(QF.qty)} ${c}.`:''}`,()=>addCx(),{title:'Gebühr-Einträge ersetzen',ok:'Ersetzen',danger:true,more:ASK_BK}))return;entry.qty=QF.qty}
+    if(qin>eq+1e-9){msg('cxmsg','bad','„Angekommen“ ist größer als „Abgeschickt“. Prüfe die beiden Zahlen.');return nd('#cx-qin','#cx-qty')}
+    if(QF){if(!askOk('qf:'+(old?old.id:'neu'),`Zu diesem Übertrag gibt es schon ${QF.fees.length===1?'einen Gebühr-Eintrag':QF.fees.length+' Gebühr-Einträge'} (${fmtNum(QF.sum)} ${QF.coin}). Durch „Angekommen“ ersetzen?${Math.abs(QF.qty-q)>1e-9?` Die Menge wird dann ${fmtNum(QF.qty)} ${c}.`:''}`,()=>addCx(),{title:'Gebühr-Einträge ersetzen',ok:'Ersetzen',danger:true,more:ASK_BK}))return;entry.qty=QF.qty}
     if(Math.abs(entry.qtyIn-entry.qty)<1e-9)delete entry.qtyIn}
   // Ab 0.39: feste id; beim Bearbeiten bleiben Herkunft, Verknüpfung, Uhrzeit und Gebühr-Bezug. Neu zu einer Bewegung: Herkunft „aus Datei“.
   let idx=wasEdit?S.cx.findIndex(x=>x.id===EDIT):-1;const tmIn=cxTimeIn();
@@ -18272,7 +18274,7 @@ $('btn-boot-wipe').onclick=()=>$('btn-wipe').onclick();
 // Ein Klick daneben schließt die Rückfrage wieder wie „Abbrechen“, auch aus dem Hinweis beim Start.
 $('btn-wipe').onclick=async()=>{if(!(await askBox({title:'Alles löschen',text:'Wirklich alle Daten aus diesem Browser löschen?',ok:'Alles löschen',danger:true,more:ASK_BK})))return;BOOT_BAD=false;S=blank();S.ui.tab='reports';save(true);try{sessionStorage.setItem(KEY+'-wiped','1')}catch(e){}location.reload()};
 // Version und Datum: bei der Weitergabe auf 1.0 und den Tag der Weitergabe setzen
-const VERSION='0.212',VDATE='29.11.2026',DL_URL='https://trading-bilanz.github.io';
+const VERSION='0.213',VDATE='29.11.2026',DL_URL='https://trading-bilanz.github.io';
 /* ================= TEXTE ZUM TAUSCHEN (ab 0.134) =================
    KOMMT: Punkte der Karte „Was vielleicht noch kommt“ im Reiter „Resonanz“, je Punkt ein Text in Anführungszeichen, getrennt mit Komma,
    z. B. const KOMMT=['Erster Punkt','Zweiter Punkt']. Solange die Liste leer ist, ist die ganze Karte unsichtbar.
