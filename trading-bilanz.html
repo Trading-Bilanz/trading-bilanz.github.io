@@ -733,6 +733,11 @@ tr.hide{display:none}
 #t-taxparts tr.txg td,#t-de-parts tr.txg td,#t-taxcx tr.txg td,#t-de-cx tr.txg td{font-weight:700;padding-top:14px;white-space:normal}
 #t-taxparts tr.txp td:first-child,#t-de-parts tr.txp td:first-child,#t-taxcx tr.txp td:first-child,#t-de-cx tr.txp td:first-child{padding-left:22px}
 p.txck{margin:4px 0 10px}
+/* Ab 0.215 (A4): Häkchen der Krypto-Liste mit dem grauen Satz bündig unter seinem Text (Raster: Häkchen | Text, darunter Satz in Spalte 2) */
+.txli{display:grid;grid-template-columns:auto 1fr;align-items:baseline;margin:8px 0 10px}
+.txli>input{margin:3px 3px 3px 4px}
+.txli>label{padding-left:.25em}
+.txli>.small{grid-column:2;padding-left:.25em;margin-top:2px}
 @media(max-width:700px){
   /* Ab 0.99: Spalte „Kennzahl E1kv“ 72 px (vorher 66) und „Anlage und Zeile“ 96 px (vorher 88), damit „Kennzahl“ und „Kryptowerte“ auch mit
      breiterer Schrift ganz hineinpassen (Chromium unter Linux bei 412 px: 2 bzw. 3 px zu breit) */
@@ -2428,7 +2433,8 @@ tr.wk.open .wl{display:block;height:0;overflow:hidden;visibility:hidden}
 <!-- 3 TAG WALLET -->
 <section id="s-wallet">
   <!-- Ab 0.46 (2.3): Ein- und Auszahlungen per Bank oder mit Krypto; der Hinweis zur Bank steht als Satz im Überblick (Regel 3) -->
-  <p class="hint">Hier trägst du deine Ein- und Auszahlungen bei Tag ein, per Bank oder mit Krypto. Daraus rechnet das Tool „Dein echtes Geld“ in der Auswertung. Hast du mit USDC oder USDT ein- oder ausgezahlt, rechnet das Tool hier auch die Krypto-Steuer. <button type="button" class="ib" data-wiopen aria-label="Was du hier machst: So gehst du vor">i</button></p>
+  <!-- Ab 0.215 (Florians Auftrag 0.215, A2.5 und A2.7, Freigabe R4): „dafür genügen die Tag-Daten“; der letzte Satz hängt vom Schalter ab (wHintCx) -->
+  <p class="hint">Hier trägst du deine Ein- und Auszahlungen bei Tag ein, per Bank oder mit Krypto. Daraus rechnet das Tool „Dein echtes Geld“ in der Auswertung, dafür genügen die Tag-Daten. <span id="w-cxs">Die Krypto-Steuer für USDC und USDT kannst du dazuschalten.</span> <button type="button" class="ib" data-wiopen aria-label="Was du hier machst: So gehst du vor">i</button></p>
   <!-- Ab 0.40: oben Überblick und „Noch offen“, dann „Daten einlesen“, darunter „Details“ (die bisherigen Karten, beim ersten Öffnen zu) -->
   <div class="card fold" data-fold="cxres-card" id="cxres-card" style="display:none">
     <!-- Ab 0.45 (4.1): Titel und Spaltenköpfe des Bestands stehen (Kopie der Kopfzeile wie in der Auswertung).
@@ -2827,7 +2833,8 @@ tr.wk.open .wl{display:block;height:0;overflow:hidden;visibility:hidden}
   <!-- Ab 0.78: Überschrift im Kästchen, Knöpfe gleich breit (am Handy untereinander), Haftung als roter Streifen (.dstr) -->
   <div class="ibox" id="intro-tax">
     <h3 id="intro-tax-t">Wo zahlst du Steuern?</h3>
-    <p>Das Tool kann dir auch zeigen, was du für die Steuer brauchst. Dafür muss es wissen, wo du steuerpflichtig bist. Es kennt Österreich und Deutschland, für CFD und für Ein- und Auszahlungen mit USDC und USDT.</p>
+    <!-- Ab 0.215 (Florians Auftrag 0.215, A2.1, Wortlaut freigegeben): Krypto-Steuer standardmäßig aus, zuschaltbar im Reiter Wallet -->
+    <p>Das Tool kann dir auch zeigen, was du für die Steuer brauchst. Dafür muss es wissen, wo du steuerpflichtig bist. Es kennt Österreich und Deutschland und rechnet die Steuerzahlen für CFD. Die Krypto-Steuer für USDC und USDT kannst du im Reiter „Wallet“ dazuschalten.</p>
     <p>Wenn du woanders steuerpflichtig bist oder nur deine Ergebnisse sehen willst, wähle „Ohne Steuer“.</p>
     <div id="intro-land" role="group" aria-labelledby="intro-tax-t"><button type="button" class="btn" data-icountry="AT" aria-pressed="false">Österreich</button><button type="button" class="btn" data-icountry="DE" aria-pressed="false">Deutschland</button><button type="button" class="btn" data-icountry="none" aria-pressed="false">Ohne Steuer</button></div>
     <!-- Ab 0.97: zuerst der Satz zum Ändern, darunter die Haftung ohne ⚠️ -->
@@ -3273,7 +3280,7 @@ tr.wk.open .wl{display:block;height:0;overflow:hidden;visibility:hidden}
   <h2 id="wi-t">Was du hier machst</h2>
   <!-- Ab 0.53: zum Teil „Reiter Wallet“ der Anleitung (alle drei Schritte), bis 0.52 zu den Tag-Daten. Ab 0.64 direkt unter dem Titel -->
   <p class="gimg"><a href="https://trading-bilanz.github.io/anleitung.html#reiter-wallet" target="_blank" rel="noopener">Anleitung mit Bildern&nbsp;↗ (braucht Internet)</a></p>
-  <p id="wi-p">Hier hältst du fest, wie dein Geld zu Tag und von Tag zurück geflossen ist. Daraus rechnet das Tool „Dein echtes Geld“ (was du wirklich eingezahlt und ausgezahlt hast) und, wenn du mit Krypto bezahlt hast, die Krypto-Steuer.</p>
+  <p id="wi-p">Hier hältst du fest, wie dein Geld zu Tag und von Tag zurück geflossen ist. Daraus rechnet das Tool „Dein echtes Geld“ (was du wirklich eingezahlt und ausgezahlt hast).</p>
   <p><b>So gehst du vor:</b></p>
   <ol>
     <!-- Ab 0.51 (4): die Schritte nennen den Ort -->
@@ -3282,7 +3289,7 @@ tr.wk.open .wl{display:block;height:0;overflow:hidden;visibility:hidden}
     <li><b>Sieh dir „Noch offen“ oben in der Leiste an:</b> Dort steht, was dem Tool noch fehlt.</li>
   </ol>
   <p class="small">Wallet-Dateien sind ein zusätzlicher Weg für Fortgeschrittene.</p>
-  <!-- Ab 0.74 (7.1): Schon ein anderes Krypto-Tool? (wiCxFill) -->
+  <!-- Ab 0.74 (7.1): Schon ein anderes Krypto-Tool? (wiCxFill). Ab 0.215 Abschnitt „Krypto-Steuer“ mit Einschalten bzw. Ausschalten -->
   <div id="wi-cx"></div>
   <p class="small">Diese Erklärung findest du wieder über das (i) oben im Reiter Wallet.</p>
   <!-- Ab 0.48 (4.3): Börse oder eigene Wallet (derselbe Text wie im (i) beim Anlegen, aus GL.wkind) -->
@@ -11299,7 +11306,10 @@ const dxEndNote=x=>x.t==='sold'?'verkauft am '+fD(x.d):x.t==='back'?'zurück am 
 const wMetaSet=w=>{const x=(S.wmeta||{})[w];return !!x&&Object.keys(x).some(k=>!(k==='kind'&&x.kind==='wallet'))};
 const wHasOwnW=()=>Object.keys(S.wbal||{}).some(k=>S.wallets.includes(k.slice(0,k.lastIndexOf('|'))))||
   S.wallets.some(w=>!wProv(w)&&(w!=='Meine Wallet'||wMetaSet(w)||Object.values(S.addr).some(x=>x&&(x.wallet===w||x.load===w))));
+// Ab 0.215 (Florians Freigabe 0.215, R4): letzter Satz oben im Reiter Wallet; aus (und „Ohne Steuer“) Florians Satz aus A2.5, an „… ist an.“
+const wHintCx=()=>{$('w-cxs').textContent=taxOff()?'Die Krypto-Steuer für USDC und USDT kannst du dazuschalten.':'Die Krypto-Steuer für USDC und USDT ist an.'};
 function renderWallet(){
+  wHintCx();
   // Ab 0.43: wFix lief bis 0.42 in renderWf (jede Anzeige), die Bewegungen stehen jetzt in „Alle Vorgänge“
   renderTagPrev();renderWfPrev();if(Object.keys(S.wtx).length)wFix();renderWfTok();if(DT.open)dtRender();
   const L=cxLand(),DEw=L==='DE',rg=wRange(),today=todayLocal();
@@ -13274,7 +13284,8 @@ function renderTodo(C){
     const on=gi?gi.includes(TD_POS):i===TD_POS;
     return `<tr class="${on?'on':''}" data-tdgo="${i}"${on?' aria-current="true"':''}><td><span class="sdot sd-${x.lv}" role="img" aria-label="${esc(TD_LV[x.lv])}"></span></td><td>${l.d?dS(l.d):''}<span class="small tdlw">${esc(wDispW(l.w||''))}</span></td><td>${esc(wDispW(l.w||''))}</td><td><button type="button" class="zlink" data-tdgo="${i}">${esc(l.what).replace(/(0x[0-9a-fA-F]{4}…[0-9a-fA-F]{4})/g,'<span class="nw">$1</span>')}</button></td><td>${esc(l.q||'').replace(/([\d.,]+ [A-Za-z.]+)/g,'<span class="nw">$1</span>')}</td></tr>`}).join('')}</tbody></table>`;
   // Ab 0.46 (2.7a): unten klein der Schalter für die Krypto-Steuer (derselbe wie im Reiter Steuer); bei „Ohne Steuer“ nicht
-  const cxt=S.ui.country==='none'?'':`<p class="small tdcx">${S.ui.cxIncl===false?'Die Krypto-Steuer ist aus. ':'Du rechnest die Krypto-Steuer nicht mit diesem Tool? '}<button type="button" class="zlink" data-tdcx>${S.ui.cxIncl===false?'Krypto-Steuer einschalten':'Krypto-Steuer ausschalten'}</button></p>`;
+  // Ab 0.215 (Florians Freigabe 0.215, R3): an „Die Krypto-Steuer ist an.“ (bis 0.214 „Du rechnest die Krypto-Steuer nicht mit diesem Tool?“)
+  const cxt=S.ui.country==='none'?'':`<p class="small tdcx">${S.ui.cxIncl===false?'Die Krypto-Steuer ist aus. ':'Die Krypto-Steuer ist an. '}<button type="button" class="zlink" data-tdcx>${S.ui.cxIncl===false?'Krypto-Steuer einschalten':'Krypto-Steuer ausschalten'}</button></p>`;
   // Ab 0.70: „Alle Vorschläge ansehen und übernehmen (n)“ direkt unter dem Titel, über der Karte (vorher in „Alle Punkte“)
   $('wtodo').innerHTML=(V.length?(WZ_FOCUS?`<p class="small">Nur „${esc(WZ_FOCUS)}“ <button type="button" class="zlink" data-vgall>alle zeigen</button></p>`:'')+(nU?`<div class="row tdsa"><button type="button" class="btn primary" data-sugall>Alle Vorschläge ansehen und übernehmen (${fI.format(nU)})</button></div>`:'')+card(x)+
     `<details class="tdall"${TD_ALL?' open':''}><summary>Alle Punkte (${fI.format(V.length)})</summary>${allL()}${keepH()}</details>`:
@@ -13493,16 +13504,24 @@ let TD_KEEP=false;
 function bvFeeM(c){return c.bv&&c.kind==='kauf'&&/^Gebühr ([\d.,]+) (\S+) \(Bitvavo\)$/.exec(String(c.note||''))}
 // Ab 0.74 (7.1): Krypto-Steuer aus- oder einschalten: dieselbe Rückfrage aus „Noch offen“ und „Was du hier machst“
 // Ab 0.85 (Fund 3 aus 0.84): an allen drei Stellen gleich, auch beim Häkchen „Krypto in diese Abrechnung aufnehmen“ im Reiter Steuer (keep: dort
-// renderKeepFocus wie bisher). Ausschalten mit Rückfrage (S-22), Einschalten ohne, beides mit Toast (S-23). Abbrechen ändert nichts. Rückgabe: geschaltet?
-async function cxTaxSet(on,keep){if(!on&&!(await askBox({title:'Krypto-Steuer ausschalten',text:'Krypto-Steuer ausschalten? Dann fehlt Krypto in Abrechnung, Zusammenfassung, Excel und Steuerschätzung, und „Noch offen“ zeigt nur noch Punkte zu deinen Beständen. Du kannst sie jederzeit wieder einschalten.',ok:'Ausschalten'})))return false;
+// renderKeepFocus wie bisher). Beides mit Toast (S-23). Abbrechen ändert nichts. Rückgabe: geschaltet?
+// Ab 0.215 (Florians Auftrag 0.215, A1.3, A1.4, neue Regel in GESTALTUNG Abschnitt 17): Einschalten fragt mit der Grenze (S-59, Knopf
+// „Verstanden, einschalten“, Florians Wortlaut), Ausschalten fragt nicht mehr (bis 0.214 die Rückfrage S-22 „Krypto-Steuer ausschalten“).
+const CX_EIN_TXT='Das Tool rechnet die Krypto-Steuer nur für USDC und USDT. Es rechnet nicht: andere Coins (z. B. BTC, ETH) und Netzwerkgebühren, die du in anderen Coins bezahlt hast (z. B. ETH, BNB). Hast du solche Gebühren bezahlt, sind die Zahlen nicht vollständig. Kläre das mit deiner Steuerberatung oder nutze ein Tool für Krypto-Steuern.';
+async function cxTaxSet(on,keep){if(on&&!(await askBox({title:'Krypto-Steuer einschalten',text:CX_EIN_TXT,ok:'Verstanden, einschalten'})))return false;
   S.ui.cxIncl=on;save();if(keep)renderKeepFocus();else render();toast(on?'Krypto-Steuer ist an.':'Krypto-Steuer ist aus.');return true}
 function cxTaxToggle(){return cxTaxSet(S.ui.cxIncl===false)}
 // Ab 0.131 (Florians Auftrag): beim Land „Ohne Steuer“ der Satz mit den Knöpfen „Österreich“ und „Deutschland“ (WI_LAND). Einschalten ohne Rückfrage, mit Toast.
-const WI_LAND='Du arbeitest ohne Steuer. Wähle dein Land, dann rechnet das Tool auch die Krypto-Steuer:';
-function wiLandSet(v){if(!['AT','DE'].includes(v))return;landSetzen(v);S.ui.cxIncl=true;save();render();wiCxFill();toast(`Land: ${v==='AT'?'Österreich':'Deutschland'}. Krypto-Steuer ist an.`)}
+// Ab 0.215 (Florians Freigabe 0.215, A2.3): Land wählen schaltet die Krypto-Steuer nicht mehr ein
+const WI_LAND='Du arbeitest ohne Steuer. Wähle dein Land, dann kannst du hier die Krypto-Steuer dazuschalten:';
+// Ab 0.215 (Florians Auftrag 0.215, A1.5): Land wählen schaltet die Krypto-Steuer nicht mehr ein, der Toast nennt nur das Land
+function wiLandSet(v){if(!['AT','DE'].includes(v))return;landSetzen(v);save();render();wiCxFill();toast(`Land: ${v==='AT'?'Österreich':'Deutschland'}.`)}
 // Ab 0.170 (Florians Auftrag) ohne den Link „Anleitung mit Bildern ↗“ (#anderes-tool) über dem Abschnitt zum anderen Krypto-Tool: Der Knopf
 // „Krypto-Steuer hier ausschalten“ steht im selben Fenster, der Link führte nur zur Anleitung für ihn. Der Link oben im Fenster (#reiter-wallet) bleibt.
-function wiCxFill(){$('wi-cx').innerHTML=S.ui.country==='none'?`<p>${WI_LAND}</p><div class="row"><button type="button" class="btn" data-wiland="AT">Österreich</button><button type="button" class="btn" data-wiland="DE">Deutschland</button></div>`:S.ui.cxIncl===false?'<p>Die Krypto-Steuer ist aus.</p><div class="row"><button type="button" class="btn" data-tdcx>Krypto-Steuer einschalten</button></div>':'<p><b>Rechnest du deine Kryptos schon mit einem anderen Tool</b>, z. B. Blockpit? Dann bleib dort und schalte die Krypto-Steuer hier aus. Sonst zählen deine USDC und USDT doppelt. Das Tool rechnet dann nur den CFD-Teil der Steuer.</p><p>Wichtig für das andere Tool: Eine Einzahlung bei Tag zählt als Verkauf deiner USDC oder USDT, eine Auszahlung von Tag als Kauf. So rechnet dieses Tool. Markiere sie im anderen Tool genauso und kläre das mit deiner Steuerberatung.</p><div class="row"><button type="button" class="btn" data-tdcx>Krypto-Steuer hier ausschalten</button></div>'}
+// Ab 0.215 (Florians Auftrag 0.215, A2.3, Wortlaute freigegeben): Abschnitt „Krypto-Steuer“. Aus (jetzt der Normalfall): zwei Wege, mit diesem Tool
+// (Knopf „Krypto-Steuer einschalten“, Rückfrage S-59) oder mit einem Tool für Krypto-Steuern. An: ein Satz mit „Krypto-Steuer ausschalten“ (ohne
+// Rückfrage). Kein Name eines anderen Tools mehr (bis 0.214 „z. B. Blockpit“ und der Absatz „Wichtig für das andere Tool …“ im Zustand an).
+function wiCxFill(){$('wi-cx').innerHTML=S.ui.country==='none'?`<p>${WI_LAND}</p><div class="row"><button type="button" class="btn" data-wiland="AT">Österreich</button><button type="button" class="btn" data-wiland="DE">Deutschland</button></div>`:S.ui.cxIncl===false?'<p><b>Krypto-Steuer</b></p><p>Hast du mit USDC oder USDT bei Tag eingezahlt, ist das steuerlich ein Verkauf dieser Coins. Eine Auszahlung von Tag ist ein Kauf. Dafür hast du zwei Wege:</p><p><b>Mit diesem Tool:</b> Es rechnet nur USDC und USDT. Das passt, wenn du nie Netzwerkgebühren in anderen Coins (z. B. ETH, BNB) bezahlt hast.</p><div class="row"><button type="button" class="btn" data-tdcx>Krypto-Steuer einschalten</button></div><p><b>Mit einem Tool für Krypto-Steuern:</b> Dann lass die Krypto-Steuer hier aus. Wichtig für das andere Tool: Markiere dort eine Einzahlung bei Tag als Verkauf deiner USDC oder USDT und eine Auszahlung von Tag als Kauf. Kläre das mit deiner Steuerberatung.</p>':'<p>Die Krypto-Steuer ist an. Rechnest du deine Kryptos auch mit einem anderen Tool, schalte sie hier aus. Sonst zählen deine USDC und USDT doppelt.</p><div class="row"><button type="button" class="btn" data-tdcx>Krypto-Steuer ausschalten</button></div>'}
 $('wi-cx').addEventListener('click',e=>{const l=e.target.closest('[data-wiland]');if(l){wiLandSet(l.dataset.wiland);return}const b=e.target.closest('[data-tdcx]');if(b)cxTaxToggle(b)});
 // Ab 0.74 (2.4): „Aus anderem Coin getauscht“ in Österreich mit Ersatzwert, noch nicht bestätigt
 const cxSwOpen=c=>c.kind==='tauschein'&&!!c.est&&!c.eOk&&cxLand()!=='DE';
@@ -13538,7 +13557,11 @@ function swMerkSync(){const L=S.ui.country;if(L!=='AT'&&L!=='DE')return false;le
     const alt=swWert(c);swSetz(c,m.v,L);c.ewM={L:L==='AT'?'DE':'AT',v:alt,fp:m.fp};n++}
   return n>0}
 // Eine Stelle, die das Land setzt (Reiter Steuer, Begrüßung, „Ohne Steuer“, Knöpfe in „Was du hier machst“), danach gemerkte Werte tauschen
-function landSetzen(v){S.ui.country=v;swMerkSync()}
+// Ab 0.215 (Florians Auftrag 0.215, A1, Freigabe R1): Krypto-Steuer standardmäßig aus. Wird ein Land gewählt (Österreich oder Deutschland) bei
+// einem neuen Stand (Begrüßung noch nicht bestätigt, S.ui.ack) oder von „Ohne Steuer“ aus, ist die Krypto-Steuer danach aus, außer sie ist schon
+// ausdrücklich an (S.ui.cxIncl===true). Ein alter Stand mit Land und ohne Feld bleibt an (Feld fehlt = an, taxOff), auch beim Wechsel AT ↔ DE und
+// beim Laden einer Sicherung (die Sicherung bringt ihr eigenes S.ui mit). Land wählen schaltet nie ein (bis 0.214 setzte wiLandSet cxIncl=true).
+function landSetzen(v){const vor=S.ui.country;if((v==='AT'||v==='DE')&&(!S.ui.ack||vor==='none')&&S.ui.cxIncl!==true)S.ui.cxIncl=false;S.ui.country=v;swMerkSync()}
 // Sätze der Warnung beim Landwechsel und des gelben Punkts. von, nach = Länder; coins = Coins der Einträge; n = Zahl der Einträge
 function landTx(von,nach,coins,n){const cs=[...new Set(coins)],c=cs.length>1?'USDC oder USDT':cs[0]||'USDC',DE=nach==='DE',LN=x=>x==='DE'?'Deutschland':'Österreich',eine=n===1,E=eine?'diesem Eintrag':'diesen Einträgen';
   const tw=`der Wert der ${c} am Tausch-Tag`,ek='der Einkaufswert der Coins, die du hergegeben hast';
@@ -13851,7 +13874,8 @@ function fmtQO(v){const s=(+v).toFixed(8).replace(/0+$/,'').replace(/\.$/,''),d=
 // Begriff mit eigenem Text an dieser Stelle (data-glhh, fertiges HTML; Absätze aus \n)
 const glP=t=>t.split('\n').map(x=>`<p>${x}</p>`).join('');
 function glH(g,t){return g.replace('<span class="gl"',`<span class="gl" data-glhh="${esc(glP(t))}"`)}
-const SW_ANDERE='Rechne ihn mit einem Krypto-Steuertool oder deiner Steuerberatung und trag ihn im Reiter „Steuer“, Karte „Krypto“, bei „Andere private Veräußerungsgewinne dieses Jahres (EUR)“ ein.';
+// Ab 0.215 (Florians Freigabe 0.215, R3): „Tool für Krypto-Steuern“ wie in „Was du hier machst“ (bis 0.214 „Krypto-Steuertool“)
+const SW_ANDERE='Rechne ihn mit einem Tool für Krypto-Steuern oder deiner Steuerberatung und trag ihn im Reiter „Steuer“, Karte „Krypto“, bei „Andere private Veräußerungsgewinne dieses Jahres (EUR)“ ein.';
 // Texte der Begriffe mit den Coins des Formulars (Wortlaut aus dem Plan 0.211, Florians Korrekturen 3, 4 und 6)
 function cxSwBegr(k,B,H){return {
   swek:`Was diese ${H} dich damals gekostet haben, in Euro, inklusive Gebühr. Nicht ihr Wert am Tausch-Tag.\n<b>Mehrmals gekauft?</b> Alle bezahlten Beträge zusammen ÷ alle gekauften Mengen zusammen. Hast du zwischendurch schon verkauft oder getauscht, stimmt das nur ungefähr.\n<b>Wo finde ich das?</b> In der Kaufbestätigung oder im Verlauf deiner Börse, Zeile Kauf, bezahlter Betrag. Hast du die Coins aus einer anderen Wallet geschickt, schau nach, woher sie dort kamen.`,
@@ -13861,7 +13885,7 @@ function cxSwBegr(k,B,H){return {
   swwde:`In Deutschland ist das der Einkaufswert deiner ${B}, der Tausch-Tag ihr Kaufdatum. Lässt du das Feld leer, nimmt das Tool den Tageswert: Menge ÷ EZB-Kurs (1 ${B} = 1 USD).`,
   swnft:`Zum Beispiel ein NFT oder ein Gutschein. Dann ist der Tausch auch in Österreich ein Verkauf deiner ${H}. Verkaufspreis ist der Wert dessen, was du bekommen hast. Lässt du das Feld leer, nimmt das Tool den Tageswert deiner ${H}.`,
   swvk:k==='tausch'?`Verkaufspreis deiner ${H} und Einkaufswert deiner ${B} sind derselbe Wert: der Tageswert am Tausch-Tag. Für die ${B} beginnt die Haltefrist am Tag des Tauschs. Das Tool rechnet beides.`
-    :k==='tauschaus'?`Verkaufspreis deiner ${H} und Einkaufswert deiner ${B} sind derselbe Wert: was du am Tausch-Tag bekommen hast, in Euro. Lässt du das Feld leer, nimmt das Tool den Tageswert deiner ${H}. Der Tausch-Tag ist das Kaufdatum deiner ${B}.\nDas Tool rechnet deine ${B} nicht. Verkaufst du sie später, rechne den Gewinn mit einem Krypto-Steuertool oder deiner Steuerberatung und trag ihn im Reiter „Steuer“, Karte „Krypto“, bei „Andere private Veräußerungsgewinne dieses Jahres (EUR)“ ein.`
+    :k==='tauschaus'?`Verkaufspreis deiner ${H} und Einkaufswert deiner ${B} sind derselbe Wert: was du am Tausch-Tag bekommen hast, in Euro. Lässt du das Feld leer, nimmt das Tool den Tageswert deiner ${H}. Der Tausch-Tag ist das Kaufdatum deiner ${B}.\nDas Tool rechnet deine ${B} nicht. Verkaufst du sie später, rechne den Gewinn mit einem Tool für Krypto-Steuern oder deiner Steuerberatung und trag ihn im Reiter „Steuer“, Karte „Krypto“, bei „Andere private Veräußerungsgewinne dieses Jahres (EUR)“ ein.`
     :`Verkaufspreis deiner ${H} und Einkaufswert deiner ${B} sind derselbe Wert: was die ${B} am Tausch-Tag wert waren. Der Tausch-Tag ist ihr Kaufdatum.\nDen Gewinn deiner ${H} rechnet das Tool nicht. ${SW_ANDERE}`}}
 // Satz unter dem Formular (Florians Freigabe 0.211): höchstens einer, der Rest steckt in den Begriffen
 function cxSwSatz(k,DE,B,H,T){const kv=gl('swkv','kein Verkauf'),vk=glH(gl('swvk','ein Verkauf und ein Kauf'),T.swvk);
@@ -14576,7 +14600,11 @@ function xlTagBroker(tags,o){const ST=!!o.steuer,HW=Object.keys(S.wtx).length>0,
 // Spalte „Menge angekommen“ nur, wenn ein Übertrag sie hat. Ab 0.74 Nachtrag 1: Spalte „Menge hergegeben“ nur im Excel mit allen Daten und nur, wenn ein
 // Eintrag sie hat; Zahl ohne Format (X.N zeigt nur 2 Stellen, 0,0024865 stünde als 0,00 da). Ab 0.74 (4): „Euro geschätzt“ auch, wenn der weitergegebene
 // Einkaufswert geschätzte Werte enthält. Ab 0.120: „Bezahlung erhalten“ mit dem Wert beim Erhalt (Tageswert aus der Rechnung) in der Spalte „Euro“.
-function xlEigene(list,o){const ST=!!o.steuer,DE=!!o.DE,C0=o.C0,HW=Object.keys(S.wtx).length>0;
+// Ab 0.215 (Florians Auftrag 0.215, A4, Freigabe R7): o.liste = Blatt „Krypto-Liste“ der Steuer-Excel aus demselben Baustein (Regel „Eine Wurzel“):
+// nur Käufe, Verkäufe, Zahlungen und Rückerstattungen (KL_ARTEN), Spalten Datum · Art · Wallet · Coin · Menge, dazu Betrag USD, Euro, Euro geschätzt und
+// Gebühr EUR/USD nur mit Inhalt; keine Spalte „Nr.“. Coin „USDC (Kartenguthaben)“ nur, wo es wirklich Kartenguthaben ist (verknüpfte Bewegung mit dem
+// Token des Kartenanbieters, wie im Blatt „Wallet-Bewegungen“), die Rückerstattung „Rückerstattung (zur Zahlung vom …)“.
+function xlEigene(list,o){const ST=!!o.steuer,DE=!!o.DE,C0=o.C0,HW=Object.keys(S.wtx).length>0,LI=!!o.liste;if(LI)list=list.filter(c=>KL_ARTEN.includes(c.kind));
   const QI=ST||list.some(c=>c.kind==='uebertrag'&&c.qtyIn>0),OQ=!ST&&list.some(c=>c.kind==='tauschein'&&c.otherQ>0);
   const gv={};for(const f of C0.flow)if(f.give&&f.cx!=null)gv[f.cx]=f;
   const bzE={};for(const f of C0.flow)if(f.k==='bzein'&&f.cx!=null&&isFinite(f.eur))bzE[f.cx]=f.eur;
@@ -14592,6 +14620,11 @@ function xlEigene(list,o){const ST=!!o.steuer,DE=!!o.DE,C0=o.C0,HW=Object.keys(S
   const rows=[...list].sort((a,b)=>a.date<b.date?-1:1).map(c=>{const ev=CX_FIELDS[c.kind]&&CX_FIELDS[c.kind].eur,ve=ev?cxEur(c):null;
     const g=gv[c.i],gt=!g?'':DE?g.give.map(x=>`${fmtNum(x.q)} ${c.coin} gekauft am ${fD(x.kd)}, Einkaufswert ${fE.format(x.ak)}`).join(', '):`${fmtNum(g.give.q)} ${c.coin}, Ø-Preis ${fmtDec(g.give.avg,4)} €, Einkaufswert ${fE.format(g.give.q*g.give.avg)}`;
     return col.map(k=>k[2](c,ev,ve,gt))});
+  if(LI){const LK=['Datum','Was','Wallet','Coin','Menge','Betrag USD','Euro','Euro geschätzt',...CX_GEB_H];
+    const cl=col.map((k,j)=>[k,j]).filter(([k])=>LK.includes(k[0])).map(([k,j])=>k[0]==='Was'?[['Art',34],c=>klArt(c)]:k[0]==='Coin'?[['Coin',20],c=>klCoin(c)]:[[k[0],k[1]],null,j]);
+    const L2=[...list].sort((a,b)=>a.date<b.date?-1:1),R2=L2.map((c,n)=>cl.map(([h,f,j])=>f?f(c):rows[n][j]));
+    const kp=cl.map(([h],j)=>['Datum','Art','Wallet','Coin','Menge'].includes(h[0])||R2.some(r=>r[j]!==''&&r[j]!=null));
+    return {name:'Krypto-Liste',rows:[cl.filter((x,j)=>kp[j]).map(([h])=>X.B(h[0])),...R2.map(r=>r.filter((v,j)=>kp[j]))],freeze:1,widths:cl.filter((x,j)=>kp[j]).map(([h])=>h[1])}}
   const keep=col.map((k,j)=>!ST||['Datum','Was','Wallet','Coin','Menge'].includes(k[0])||rows.some(r=>r[j]!==''&&r[j]!=null));
   return {name:'Eigene Krypto-Einträge',rows:[col.filter((k,j)=>keep[j]).map(k=>X.B(k[0])),...rows.map(r=>r.filter((v,j)=>keep[j]))],freeze:1,widths:col.filter((k,j)=>keep[j]).map(k=>k[1])}}
 function exportXlsx(){
@@ -15024,7 +15057,7 @@ function taxCtx(y){const L=S.ui.country==='DE'?'DE':'AT',DE=L==='DE',rows=(windo
     // Ab 0.200 (Teil C): Tag-Zeilen mit anderem Coin im Steuerjahr (nur mit Krypto in der Abrechnung), für die offene Frage q-oc
     oc:S.ui.cxIncl!==false?tagOcJahr(y):[],
     usd:{on:Object.values(S.tag).some(t=>t.status==='ok'&&yr(tagD(t))===y),bank:Object.values(S.tag).some(t=>t.fiat&&t.kind==='ein'&&yr(tagD(t))<=y)},
-    ny:nyData(rows,y),cxSaldo:cy.gain+cy.loss,not:taxNotItems(L),f:{E:v=>fE.format(v).replace(' €',' €'),D:fD,N:v=>fN.format(v),U:v=>usd(v).replace(' USD',' USD')}};
+    ny:nyData(rows,y),cxSaldo:cy.gain+cy.loss,not:taxNotItems(L).filter(x=>S.ui.cxIncl!==false||!TAX_NOT_CX.includes(x.id)),f:{E:v=>fE.format(v).replace(' €',' €'),D:fD,N:v=>fN.format(v),U:v=>usd(v).replace(' USD',' USD')}};
   // Ab 0.203: Buchungen „noch unklar“ des Steuerjahres von Konten mit „Zählt“ für die offene Frage q-unklar, aus derselben Wurzel wie der Hinweis der
   // Karte „CFD {Jahr}“ (unklarDeals, unklarEur), mit den Zahlenformaten der Bausteine
   c.unklar=unklarListe(unklarDeals({jahr:y,zaehlt:true}).map(x=>({a:x.a,t:unklarAm(x,c.f.E,c.f.U)})),0);
@@ -15060,7 +15093,15 @@ function taxTabH(X,teil){const DE=X.DE;let g='';const L=taxRows(X,1).filter(x=>{
   return `<colgroup><col><col class="txe"><col class="txk"></colgroup><tr><th>Posten</th><th>EUR</th><th>${DE?'Anlage und Zeile':'Kennzahl E1kv'}</th></tr>`+(body||'<tr><td colspan="3" class="small">In diesem Jahr gibt es keine Buchungen der zählenden Konten.</td></tr>')}
 // Ab 0.195: das Häkchen „Krypto in diese Abrechnung aufnehmen“ in der Karte „Krypto {Jahr}“ (Österreich und Deutschland), eigene Zeile direkt unter
 // dem Titel, an und aus an derselben Stelle (Florians Freigabe 0.195, A1 und A2). Wortlaut wie bis 0.194. Nicht im Druck.
-const taxCxTickH=inc=>`<p class="txck noprint"><label><input type="checkbox" data-cxincl="1"${inc?' checked':''}> Krypto in diese Abrechnung aufnehmen <span class="small">(normalerweise angehakt lassen)</span></label></p>`;
+// Ab 0.215 (Florians Freigabe 0.215, R3): ohne „(normalerweise angehakt lassen)“, die Krypto-Steuer ist standardmäßig aus
+const taxCxTickH=inc=>`<p class="txck noprint"><label><input type="checkbox" data-cxincl="1"${inc?' checked':''}> Krypto in diese Abrechnung aufnehmen</label></p>`;
+// Ab 0.215 (Florians Auftrag 0.215, A2.4, AT freigegeben, DE Florians Freigabe): Satz der Karte „Krypto {Jahr}“ bei „aus“ (S-24, S-25), ohne Satz,
+// dass Krypto in Zusammenfassung, Excel und Steuerschätzung fehlt (A3) und ohne Namen eines Tools
+// Ab 0.215 (Florians Auftrag 0.215, A4, Freigabe R6 und R7): Häkchen „Krypto-Liste in die Steuer-Excel aufnehmen“ unter dem Satz der Karte bei „aus“,
+// nur wenn das Jahr Zeilen für die Liste hat (klZeilen); darunter klein und grau, bündig unter dem Text des Häkchens, Florians Satz. Nicht im Druck.
+const taxCxListeH=(k,y)=>klZeilen(y).length?`<div class="txck txli noprint"><input type="checkbox" id="tx-cxl-${k}" data-cxliste="1"${S.ui.cxListe===true?' checked':''}><label for="tx-cxl-${k}">Krypto-Liste in die Steuer-Excel aufnehmen</label><span class="small">Nur Tatsachen, ohne Steuerrechnung: Käufe, Verkäufe, Zahlungen mit Coins und Rückerstattungen.</span></div>`:'';
+const TAX_CX_AUS={AT:'Eine Einzahlung bei Tag mit USDC oder USDT ist steuerlich ein Verkauf dieser Coins. Die Krypto-Steuer ist in diesem Tool aus. Krypto-Gewinne sind trotzdem steuerpflichtig.',
+  DE:'Eine Einzahlung bei Tag mit USDC oder USDT ist steuerlich ein Verkauf dieser Coins. Die Krypto-Steuer ist in diesem Tool aus. Gewinne aus Coins, die du höchstens ein Jahr gehalten hast, können trotzdem steuerpflichtig sein.'};
 // Ab 0.73: Begriff oder (i) mit Zusatz, der von den Daten abhängt; der feste Text bleibt in h0
 function glSet(k,extra,t){const x=GL[k]||(GL[k]={t:t||k,h:''});if(x.h0==null)x.h0=x.h;x.h=x.h0+(x.h0&&extra?'\n':'')+(extra||'')}
 // Ab 0.72 (3.3): Zusammenfassung für die Steuerberatung. Seite 1 nur Zahlen, ab Seite 2 Annahmen, geschätzte Werte, offene Fragen, was nicht enthalten ist.
@@ -15110,6 +15151,11 @@ const bzAny=()=>S.cx.some(c=>c.kind==='bzein');
 const BZ_TAX='bezahlungen in Coins versteuerst du gesondert. Bei Coins rechnet das Tool nur, was danach mit ihnen passiert';
 const bzLine=(C,y)=>{const v=bzSum(C,y);return v>0?`<p class="sigl">Bezahlungen in Coins erhalten ${y}: ${fE.format(v)} (Wert beim Erhalt).</p>`:''};
 const txKind=k=>k==='hatte'?'Bestand von früher':KIND[k];
+// Ab 0.215 (Florians Auftrag 0.215, A4, Freigabe R7): Arten der Krypto-Liste und ihre eine Auswahl (Häkchen und Blatt), Name der Art und Coin je Zeile
+const KL_ARTEN=['kauf','verkauf','bezahlung','rueckerst'];
+const klZeilen=y=>S.cx.map((c,i)=>Object.assign({i},c)).filter(c=>KL_ARTEN.includes(c.kind)&&String(c.date||'').slice(0,4)===String(y));
+const klArt=c=>{if(c.kind!=='rueckerst')return KIND[c.kind];const p=S.cx.find(x=>x.id===c.of&&x.kind==='bezahlung');return p&&p.date?`Rückerstattung (zur Zahlung vom ${fD(p.date)})`:KIND[c.kind]};
+const klCoin=c=>c.wk&&S.wtx[c.wk]&&S.wtx[c.wk].card?`${c.coin} (Kartenguthaben)`:c.coin;
 function taxXlsx(y){
   const Z=taxCtx(y),{B,R,T,DE,ds}=Z,L=DE?'DE':'AT',cxOn=S.ui.cxIncl!==false,C0=Z.C,C=cxOn?C0:{flow:[],byY:{},byM:{},n:0,short:[],sales:[],fees:[],pots:[]};
   const cy=Object.assign({gain:0,loss:0,gainK:0,lossK:0,nK:0,kest:0,fee:0,vp:0,ak:0,wk:0,free:0,n:0,nT:0},C.byY[y]);
@@ -15156,11 +15202,18 @@ function taxXlsx(y){
   const shWb=xlWallet(Object.values(S.wtx).filter(m=>yr(m.date)===y&&!(m.st==='tag'&&S.tag[m.ref]&&fremd(S.tag[m.ref]))).sort((a,b)=>a.ts-b.ts),{steuer:true});
   // Kurse: nur Tage, die die Rechnung des Jahres verwendet (CFD im Jahr, Krypto bis 31.12.), Quelle „EZB“ (4.8). Ab 0.166 aus der Wurzel kursTage:
   // eigene Tag-Zeilen, die durchgeführt sind, und die Tage, an denen die Krypto-Rechnung den Kurs holt (bis 0.165 jeder Tag eines eigenen Eintrags)
-  const shKu=xlKurse(kursTage(R,Object.values(S.tag).filter(t=>!fremd(t)&&t.status==='ok'&&yr(tagD(t))<=y),cxOn?C:null,y),{});
+  // Ab 0.215 (Florians Auftrag 0.215, A3): Bei „aus“ fehlen Krypto-Rechnung, FIFO, Bestand, Gebühren in Coins, Krypto-Einträge und Wallet-Bewegungen
+  // ohne Satz dazu. Das Blatt der Ein- und Auszahlungen behält seine Bedingung bis 0.214 (bis 0.214 stand es mit den Krypto-Einträgen in einer Bedingung).
+  // Kurse: die Tag-Zeilen nur, wenn ihr Blatt in der Excel steht (bis 0.214 immer); bei „aus“ die Krypto-Rechnung nicht (wie bis 0.214).
+  const mitTg=(cxOn&&C.n)||(DE&&(Object.keys(S.tag).length||S.cx.length));
+  // Ab 0.215 (A4): Krypto-Liste nur bei „aus“, mit Häkchen und mit Zeilen im Jahr; ihre Kurse sind die Tage der Zeilen in USD
+  const KLz=!cxOn&&S.ui.cxListe===true?klZeilen(y):[],shKl=KLz.length?xlEigene(KLz,{steuer:true,DE,C0,liste:true}):null;
+  const klTage=KLz.filter(c=>c.cur==='USD'&&c.usd!=null).map(c=>rateDateFor(c.date,'USD',c.time||''));
+  const shKu=xlKurse(new Set([...kursTage(R,mitTg?Object.values(S.tag).filter(t=>!fremd(t)&&t.status==='ok'&&yr(tagD(t))<=y):[],cxOn?C:null,y),...klTage].filter(Boolean)),{});
   const sheets=[ovS,shMo,shWo,shKo,shTr,shBu];
   if(cxOn&&C.n){sheets.push(shKr);if(DE)sheets.push(shFf);sheets.push(shBe);if(shGe.rows.length>1)sheets.push(shGe)}
-  if((cxOn&&C.n)||(DE&&(Object.keys(S.tag).length||S.cx.length)))sheets.push(shTg,shCx);
-  if(shWb.rows.length>1)sheets.push(shWb);
+  if(mitTg)sheets.push(shTg);if(cxOn&&C.n)sheets.push(shCx);if(shKl)sheets.push(shKl);
+  if(cxOn&&shWb.rows.length>1)sheets.push(shWb);
   sheets.push(shKu);
   const blob=buildXlsx(sheets,false);const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`Trading-Bilanz-${y}.xlsx`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);maybeDonate('steuer',y);
 }
@@ -16109,7 +16162,7 @@ const GL={
   // Ab 0.86 (AU-19)
   // Ab 0.202 (Florians Auftrag 0.202, Teil 2.1, Text aus dem Plan, Antwort 2 zur Freigabe): Titel wie die Überschrift der Liste; „Anderer Coin“ aus 0.201
   // (bis 0.201 „… außer für Zeilen, bei denen du Woher/Wohin oder den Coin selbst gewählt hast.“)
-  'k-tagmeth':{t:'Per Bank oder mit Krypto?',h:'Tag nennt bei jeder Ein- und Auszahlung eine Methode. Kennt das Tool eine Methode noch nicht, fragt es beim Einfügen einmal, ob sie per Bank oder mit Krypto lief, und merkt sich die Antwort.\nHier kannst du die Antwort später ändern. Sie gilt dann für alle Buchungen mit dieser Methode, außer für die, die du schon selbst zugeordnet hast, und die mit „Anderer Coin“. Vorher fragt das Tool nach.\n<b>Per Bank</b> heißt: Überweisung in Euro, keine Wallet, keine Krypto-Steuer. <b>Mit Krypto</b> heißt: Die Buchung braucht eine Wallet und zählt für die Krypto-Steuer.'},
+  'k-tagmeth':{t:'Per Bank oder mit Krypto?',h:'Tag nennt bei jeder Ein- und Auszahlung eine Methode. Kennt das Tool eine Methode noch nicht, fragt es beim Einfügen einmal, ob sie per Bank oder mit Krypto lief, und merkt sich die Antwort.\nHier kannst du die Antwort später ändern. Sie gilt dann für alle Buchungen mit dieser Methode, außer für die, die du schon selbst zugeordnet hast, und die mit „Anderer Coin“. Vorher fragt das Tool nach.\n<b>Per Bank</b> heißt: Überweisung in Euro, keine Wallet, keine Krypto-Steuer. <b>Mit Krypto</b> heißt: Die Buchung braucht eine Wallet und zählt für die Krypto-Steuer, wenn sie an ist.'},
   'k-buchungsarten':{t:'Buchungsarten',h:'Jede Buchung im MT5-Report, die kein Trade ist, braucht eine Bedeutung. Danach rechnet das Tool:\n• Einzahlung von Kapital (z. B. Deposit, Reinvestition): Geld, das auf dein MT5-Konto kommt, mit Trading Benefit. Die Investition steigt um Betrag ÷ Trading Benefit. Das ist kein Gewinn.\n• Kapitalabzug: Du nimmst eingesetztes Geld wieder vom Konto, zum Beispiel wenn du ein Konto verkleinerst oder auflöst. Die Investition sinkt. Das ist kein Verlust.\n• Gewinnauszahlung (Profit Withdrawal): Du hebst Gewinn vom MT5-Konto ab. Ergebnis und Investition bleiben gleich. Versteuert werden die Trades, nicht die Auszahlung.\n• Performance Fee / Gebühr (z. B. PF Deduction): Sie mindert deinen Gewinn. Ob sie auch die Steuer mindert, hängt vom Land ab. Das steht im Reiter Steuer.\n• Noch unklar: Die Buchung zählt vorerst nirgends, und das Tool zeigt einen Hinweis. Ordne sie zu, sobald du weißt, was sie ist.'},
   'k-konten':{t:'Deine Konten',h:'Alle Konten aus deinen Reports. Wähle bei jedem den Trading Benefit und, wenn du möchtest, einen Namen.'},
   'k-kurse':{t:'Wechselkurse',h:`Ohne Kurse funktioniert die Auswertung in USD vollständig. Für Euro und für die Steuer braucht das Tool den Kurs jedes Tages, an dem du eine Buchung hast. Es rechnet jede Buchung mit dem Referenzkurs der Europäischen Zentralbank (EZB) vom Tag der Buchung um. An Wochenenden und Feiertagen gilt der letzte Kurs davor.
@@ -16197,8 +16250,8 @@ ${ECB_CITE}`},
   wallet:{t:'Wallet',h:'Eine Wallet im Tool ist eine Netzwerk-Adresse (z. B. 0xea01…) oder ein Konto bei einer Börse. Nutzt du dieselbe Netzwerk-Adresse in mehreren Apps, zum Beispiel in Bix und in einer Hardware-Wallet, lege sie hier nur einmal an.'},
   'k-rund':{t:'Rundherum',h:'Alles aus deinen Wallets innerhalb von 2 Stunden. Ist da wenig, zeigt das Tool bis zu 3 Bewegungen davor und danach, höchstens einen Tag entfernt.'},
   // Ab 0.207 (Florians Auftrag 0.207, Phase 1): Karte „Bestand“ als eine Zeile; die Tabelle steht im Fenster hinter dem Knopf
-  'k-cxres':{t:'Bestand',h:'Wie viele Coins im Tool am Ende des gewählten Zeitraums stehen (bei einem Jahr zum 31.12.), zusammen über alle Wallets, und was sie gekostet haben (Einkaufswert). Die Tabelle je Wallet steht im Fenster hinter dem Knopf. Dort trägst du auch ein, was deine Wallet-App zeigt. Rechnest du deine Kryptos mit einem anderen Tool, schalte die Krypto-Steuer im Reiter Steuer aus.',
-    de:'Wie viele Coins im Tool am Ende des gewählten Zeitraums stehen (bei einem Jahr zum 31.12.), zusammen über alle Wallets, und was sie gekostet haben (Einkaufswert). Die Tabelle je Wallet mit den offenen Posten und dem Tag, ab dem ein Verkauf steuerfrei ist, steht im Fenster hinter dem Knopf. Dort trägst du auch ein, was deine Wallet-App zeigt. Rechnest du deine Kryptos mit einem anderen Tool, schalte die Krypto-Steuer im Reiter Steuer aus.'},
+  'k-cxres':{t:'Bestand',h:'Wie viele Coins im Tool am Ende des gewählten Zeitraums stehen (bei einem Jahr zum 31.12.), zusammen über alle Wallets, und was sie gekostet haben (Einkaufswert). Die Tabelle je Wallet steht im Fenster hinter dem Knopf. Dort trägst du auch ein, was deine Wallet-App zeigt.',
+    de:'Wie viele Coins im Tool am Ende des gewählten Zeitraums stehen (bei einem Jahr zum 31.12.), zusammen über alle Wallets, und was sie gekostet haben (Einkaufswert). Die Tabelle je Wallet mit den offenen Posten und dem Tag, ab dem ein Verkauf steuerfrei ist, steht im Fenster hinter dem Knopf. Dort trägst du auch ein, was deine Wallet-App zeigt.'},
   // Ab 0.74 (5.2)
   ocstatus:{t:'Status',de:'<b>fertig:</b> Der Wert steht fest.\n<b>offen:</b> Es fehlt noch etwas, z. B. der Einkauf deiner USDC oder USDT, oder der Wert stammt aus Österreich. Dazu steht ein gelber Punkt in „Noch offen“.\n<b>Kurs fehlt:</b> Für diesen Tag ist noch kein Kurs geladen.',h:'<b>fertig:</b> Der Wert steht fest.\n<b>offen:</b> Ersatzwert, du hast noch nicht entschieden. Trag den echten Wert ein oder bestätige den Ersatzwert. Dazu steht ein gelber Punkt in „Noch offen“.\n<b>Ersatzwert bestätigt:</b> Du hast entschieden, den Ersatzwert zu behalten.\n<b>mit Ersatzwert:</b> Der Wert selbst ist richtig gerechnet. In seine Rechnung fließt aber ein Ersatzwert aus einem anderen Eintrag ein. Klärst du diesen Eintrag, wird er von selbst „fertig“. Ist der Ersatzwert bestätigt, bleibt er „mit Ersatzwert“.\n<b>Kurs fehlt:</b> Für diesen Tag ist noch kein Kurs geladen.'},
   ersatzwert:{t:'Ersatzwert',h:'Das Tool nimmt den Wert, wenn du den echten nicht kennst. Bei „Aus anderem Coin getauscht“ ist das der Wert deiner USDC oder USDT am Tausch-Tag. In Österreich zählt eigentlich, was dich die hergegebenen Coins damals gekostet haben. Der Ersatzwert kann deshalb zu hoch oder zu niedrig sein. In „Alle Vorgänge“ steht dafür „geschätzt“.'},
@@ -17744,7 +17797,7 @@ function renderTax(rows){
   $('tax-cx-tick').innerHTML=hasCxData?taxCxTickH(cxIncl):'';
   const cxTab=hasCx?taxTabH(XT,'cx'):'';$('t-taxcx').innerHTML=cxTab;$('tax-cx-tab').style.display=cxTab?'':'none';
   // Ab 0.120: Jahressumme „Bezahlungen in Coins erhalten“ (grau, nur über 0) nach dem Satz zum Herausnehmen
-  $('taxcx-warn').innerHTML=ocY?tagOcNoteH(y):(hasCxData&&!cxIncl?'<p class="sigl y">Krypto ist aus dieser Abrechnung herausgenommen (auch aus Zusammenfassung, Excel und Steuerschätzung). Krypto-Gewinne sind trotzdem steuerpflichtig. Nimm sie nur heraus, wenn du sie anders erklärst, z. B. mit einem eigenen Krypto-Steuertool oder über deine Steuerberatung.</p>':hasCxData?taxCxNote(C,y):'')+(hasCxData?bzLine(C,y):'');
+  $('taxcx-warn').innerHTML=ocY?tagOcNoteH(y):(hasCxData&&!cxIncl?'<p class="sigl y">'+TAX_CX_AUS.AT+'</p>'+taxCxListeH('at',y):hasCxData?taxCxNote(C,y):'')+(hasCxData?bzLine(C,y):'');
   $('tx-not-l').innerHTML=taxNotList('AT');
   // Schätzung
   if(document.activeElement!==$('other'))$('other').value=S.ui.other;
@@ -17867,6 +17920,9 @@ function taxCxNote(C,y){const L=S.ui.country==='DE'?'DE':'AT',fx=s=>s.e.t==='v'|
   return (p.length?`<p class="sigl ${sho||inc?'r':'y'} noprint">Diese Werte können sich noch ändern: In „Noch offen“ ${p.length===1&&/^1 /.test(l)?'steht':'stehen'} ${l}. <button type="button" class="btn sm" data-wfgo>Zu „Noch offen“</button></p>`:'')+
     tagOcNoteH(y)+(kt?`<p class="sigl">${kt}</p>`:'')}
 // Ab 0.72 (1.6, 3.10): Punkte von „Was das Tool nicht rechnet“ (Karte im Reiter; ohne tab die Liste für Zusammenfassung und Excel, ohne „Steuer geschätzt“)
+// Ab 0.215 (Florians Freigabe 0.215, R5): Bei „aus“ fehlen diese zwei Punkte in Zusammenfassung und Steuer-Excel (Krypto einfach weg); in der Karte
+// „Was das Tool nicht rechnet“ bleiben sie (taxNotList)
+const TAX_NOT_CX=['n-coins','n-netfee'];
 function taxNotItems(L,tab){const o=[{id:'n-coins',t:'andere Kryptowährungen als USDC und USDT (z. B. BTC, ETH)'},{id:'n-netfee',t:'Netzwerkgebühren, die in anderen Coins bezahlt wurden (z. B. ETH, BNB)'},
     {id:'n-kap',t:'andere Kapitalerträge (z. B. Zinsen, Dividenden) und der Verlustausgleich mit ihnen'}];
   // Ab 0.120 (Florians Wortlaut): nur im Reiter und nur, wenn es Einträge „Bezahlung erhalten“ gibt
@@ -17940,7 +17996,7 @@ function renderTaxDECx(y){
   $('de-cx-tick').innerHTML=X.has?taxCxTickH(inc):'';
   $('de-cx-body').style.display=X.has&&inc?'':'none';
   // Ab 0.120: Jahressumme „Bezahlungen in Coins erhalten“ (grau, nur über 0)
-  $('de-cx-warn').innerHTML=!X.has?(ocY?tagOcNoteH(y):''):(inc?taxCxNote(C,y):'<p class="sigl y">Krypto ist aus dieser Abrechnung herausgenommen (auch aus Zusammenfassung und Excel). Gewinne aus Coins, die du höchstens ein Jahr gehalten hast, sind trotzdem steuerpflichtig. Nimm sie nur heraus, wenn du sie anders erklärst, z. B. mit einem eigenen Krypto-Steuertool oder über deine Steuerberatung.</p>')+bzLine(C,y);
+  $('de-cx-warn').innerHTML=!X.has?(ocY?tagOcNoteH(y):''):(inc?taxCxNote(C,y):'<p class="sigl y">'+TAX_CX_AUS.DE+'</p>'+taxCxListeH('de',y))+bzLine(C,y);
   const form=FORM_SO[y]?`Eintragen: Anlage SO, Abschnitt „Kryptowerte“ (Formular ${y}): ${FORM_SO[y].ja} „Ja“, ${FORM_SO[y].bez} Bezeichnung (z. B. „USDC/USDT, siehe Aufstellung“), ${FORM_SO[y].zeit} Zeitpunkte laut Aufstellung, ${FORM_SO[y].vp} bis ${FORM_SO[y].wk} die Summen oben, ${FORM_SO[y].g} Gewinn/Verlust, Übertrag in ${FORM_SO[y].zur}. Als gesonderte Aufstellung dient das Excel-Blatt „Verkäufe nach FIFO“. Ob alle Verkäufe in einer Zeile stehen dürfen oder in ${FORM_SO[y].weitere}, klärst du mit deiner Steuerberatung.`:
     `Trag Verkäufe von USDC und USDT im Abschnitt Kryptowerte der Anlage SO ein. Fass sie zusammen und leg eine Aufstellung bei. Prüf die Zeilennummern im aktuellen Formular. Als gesonderte Aufstellung dient das Excel-Blatt „Verkäufe nach FIFO“.`;
   // Ab 0.195 (Freigabe A3): das (i) der Karte „Krypto“ ist k-decx mit dem Satz zu Zahlungen mit Coins und „Eintragen: …“ (bis 0.194 nach „Krypto:“ an k-taxde)
@@ -18357,6 +18413,8 @@ $('wb-td').addEventListener('click',e=>{e.stopPropagation();todoOpen()});
 // Ab 0.73 (2.1): Das Häkchen steht in der Tabelle der Jahresabrechnung, die neu gezeichnet wird
 // Ab 0.85: wie der Link in „Noch offen“ (cxTaxSet). Bricht jemand die Rückfrage ab, bleibt das Häkchen gesetzt
 document.addEventListener('change',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.cxincl)return cxTaxSet(t.checked,true).then(ok=>{if(!ok)t.checked=S.ui.cxIncl!==false})});
+// Ab 0.215 (A4): Häkchen der Krypto-Liste, wirkt nur auf die Steuer-Excel (S.ui.cxListe, Vorgabe aus; ein alter Stand ohne Feld ist aus)
+document.addEventListener('change',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.cxliste){S.ui.cxListe=t.checked;save()}});
 $('de-other').addEventListener('change',e=>{if(!askDots([[e.target,'Andere private Veräußerungsgewinne']],$('de-fg'),()=>e.target.dispatchEvent(new Event('change'))))return;S.ui.deOther=e.target.value.trim();save();render()});
 $('de-pb').oninput=e=>{S.ui.dePb=e.target.value;save();render()};
 $('de-kist').onchange=e=>{S.ui.deKist=+e.target.value;save();render()};
@@ -18373,7 +18431,8 @@ async function introDone(steps){const g=$('intro-land');
   if(!(await landOk(INTRO_LAND)))return;
   // Ab 0.184 (Regel ab 0.180, GESTALTUNG Abschnitt 8; gemessen mit 10 Konten: 296 bis 392 ms, gedrosselt bis 1.472 ms): render() und msAutoLater
   // nach dem nächsten Bild, die Begrüßung verschwindet sofort
-  S.ui.ack=true;landSetzen(INTRO_LAND);save();modalOn($('intro-modal'),false);nachBild(()=>{render();msAutoLater()});
+  // Ab 0.215: landSetzen vor S.ui.ack, damit es den neuen Stand erkennt (Krypto-Steuer aus)
+  landSetzen(INTRO_LAND);S.ui.ack=true;save();modalOn($('intro-modal'),false);nachBild(()=>{render();msAutoLater()});
   const bs=$('btn-steps');if(steps){openModal('steps-modal');MODAL_FROM=bs;return}
   // Ab 0.208 (Florians Auftrag 0.208, Phase 2d, und seine Antwort 4 zur Freigabe): „Erste Schritte“ und das „?“ leuchten gemeinsam auf, ein Schimmer läuft
   // dreimal darüber (Klasse glanz, 3 × 1,2 s); bei „Bewegung reduzieren“ steht 2,5 s ein ruhiger Ring. Ersetzt das Pulsieren von „Erste Schritte“ (.pulse).
@@ -18539,7 +18598,7 @@ $('btn-boot-wipe').onclick=()=>$('btn-wipe').onclick();
 // Ein Klick daneben schließt die Rückfrage wieder wie „Abbrechen“, auch aus dem Hinweis beim Start.
 $('btn-wipe').onclick=async()=>{if(!(await askBox({title:'Alles löschen',text:'Wirklich alle Daten aus diesem Browser löschen?',ok:'Alles löschen',danger:true,more:ASK_BK})))return;BOOT_BAD=false;S=blank();S.ui.tab='reports';save(true);try{sessionStorage.setItem(KEY+'-wiped','1')}catch(e){}location.reload()};
 // Version und Datum: bei der Weitergabe auf 1.0 und den Tag der Weitergabe setzen
-const VERSION='0.214',VDATE='29.11.2026',DL_URL='https://trading-bilanz.github.io';
+const VERSION='0.215',VDATE='30.11.2026',DL_URL='https://trading-bilanz.github.io';
 /* ================= TEXTE ZUM TAUSCHEN (ab 0.134) =================
    KOMMT: Punkte der Karte „Was vielleicht noch kommt“ im Reiter „Resonanz“, je Punkt ein Text in Anführungszeichen, getrennt mit Komma,
    z. B. const KOMMT=['Erster Punkt','Zweiter Punkt']. Solange die Liste leer ist, ist die ganze Karte unsichtbar.
@@ -19124,7 +19183,9 @@ const STEPS_ORT='Tipp: Lege die Datei an einen festen Ort, bevor du anfängst, u
 document.querySelectorAll('[data-orig]').forEach(e=>{e.innerHTML=ORIG_HTML});
 document.querySelectorAll('[data-gtk]').forEach(e=>{e.textContent=GTK});
 // Ab 0.63: „Genieße die Auswertung“ vor Wallet, damit man zuerst die Zahlen sieht
-const STEPS=['Verbinde MetaTrader 5 mit deinen Konten (einmalig, am Computer).','Speichere die Reports aus MetaTrader 5 und lade sie ins Tool.','Wähle den Trading Benefit (z. B. ×24).','Prüfe die Wechselkurse (für Euro und Steuer). Das Tool lädt fehlende Kurse von selbst.','Genieße die Auswertung.','Wallet: Füge die Tag-Daten ein und trage ein, woher die Coins kamen (von Hand oder mit der Börsen-Datei). Empfohlen für „Dein echtes Geld“ in der Auswertung und die Krypto-Steuer. Wallet-Dateien sind ein zusätzlicher Weg für Fortgeschrittene.','Sieh dir die Steuer an.','Speichere eine Sicherung.'];
+// Ab 0.215 (Florians Auftrag 0.215, A2.2, Wortlaut freigegeben): Schritt 6 nur noch mit den Tag-Daten, die Krypto-Steuer ist zuschaltbar.
+// Status von Schritt 6 unverändert: ✓, sobald es Tag-Daten gibt (stepState).
+const STEPS=['Verbinde MetaTrader 5 mit deinen Konten (einmalig, am Computer).','Speichere die Reports aus MetaTrader 5 und lade sie ins Tool.','Wähle den Trading Benefit (z. B. ×24).','Prüfe die Wechselkurse (für Euro und Steuer). Das Tool lädt fehlende Kurse von selbst.','Genieße die Auswertung.','Wallet: Füge die Tag-Daten ein. Daraus rechnet das Tool „Dein echtes Geld“ in der Auswertung. Die Krypto-Steuer für USDC und USDT kannst du dort dazuschalten.','Sieh dir die Steuer an.','Speichere eine Sicherung.'];
 // Ziel je Schritt: Reiter und Element (aufklappen und hinscrollen), bei 1 und 2 das Anleitungs-Fenster ('guide') über dem Reiter Reports
 const STEP_GO=[null,['guide','connect'],['guide','save'],['reports','acc-card'],['rates'],['stats'],['wallet','dt'],['tax'],['data']];
 // Status je Schritt: 'ok' erledigt, 'todo' offen, '' neutral (6 ohne Tag-Daten, 5 und 7 immer). Schritt 1 kann das Tool nicht prüfen, er gilt wie 2.
