@@ -14407,7 +14407,7 @@ const X4=v=>typeof v==='number'&&isFinite(v)?Math.round(v*1e4)/1e4+0:v;
 const X={E:v=>({v:centRund(v),s:2}),EB:v=>({v:centRund(v),s:6}),Q:v=>({v:typeof v==='number'&&isFinite(v)?+(+v).toFixed(8)+0:v,s:11}),W:t=>({v:t,s:10}),D:d=>d?({v:(Date.UTC(+d.slice(0,4),+d.slice(5,7)-1,+d.slice(8,10))-Date.UTC(1899,11,30))/864e5,s:4}):'',R:v=>({v:X4(v),s:3}),N:v=>({v,s:5}),B:t=>({v:t,s:1}),T:t=>({v:t,s:7}),P:v=>({v,s:8}),F:(f,v,s)=>({f,v,s})};
 function colL(i){let s='';i++;while(i){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26)}return s}
 function xe(t){return String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'')}
-// reg, sh.heights, sh.merges, sh.freezeCol nur in der Excel mit allen Daten (siehe xNice); ohne sie ist die Ausgabe wie bisher
+// reg, sh.heights, sh.merges, sh.freezeCol aus xNice (bis 0.215 nur in der Excel mit allen Daten, ab 0.216 reg und sh.heights auch in der Steuer-Excel)
 function sheetXML(sh,reg){
   let x='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">';
   // Ab 0.215 (Florians Auftrag 0.215, B4): sh.fitW = beim Drucken auf Seitenbreite (eine Seite breit, so viele Seiten hoch wie nötig), A4 hoch
@@ -14425,7 +14425,7 @@ function sheetXML(sh,reg){
   return x+'</sheetData>'+(sh.merges&&sh.merges.length?`<mergeCells count="${sh.merges.length}">${sh.merges.map(m=>`<mergeCell ref="${m}"/>`).join('')}</mergeCells>`:'')+(sh.fitW?'<pageMargins left="0.5" right="0.5" top="0.6" bottom="0.6" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="portrait" fitToWidth="1" fitToHeight="0"/>':'')+'</worksheet>';
 }
 function buildXlsx(sheets,hm){
-  // hm: Excel mit allen Daten (zusätzliche Stile, siehe xReg); die Blätter zuerst, damit alle Stile angemeldet sind
+  // hm: zusätzliche Stile (siehe xReg), ab 0.216 in beiden Excel (bis 0.215 nur im Excel mit allen Daten); die Blätter zuerst, damit alle Stile angemeldet sind
   const reg=hm?xReg():null,sx=sheets.map(s=>sheetXML(s,reg));
   const ct='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'+sheets.map((s,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')+'</Types>';
   const rels='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>';
@@ -14620,7 +14620,8 @@ function xlKrypto(fl,o){const DE=!!o.DE,NR=o.nr||(()=>''),lab0=o.lab;o=Object.as
   if(o.bz&&o.bz.length){kr.push([]);for(const [t,v] of o.bz)kr.push(['','',t,'','','',X.E(v)])}
   const widths=DE?[6,11,40,14,6,13,16,14,14,12,14,12,14]:[6,11,40,14,6,13,14,10,14,12,12,14,12];
   // Ab 0.215 (B1): Name „Krypto-Rechnung“ (bis 0.214 „Krypto“), Satz oben (KR_SATZ), im Excel mit allen Daten darunter wie bisher KR_NOTE darüber
-  return o.alle?{name:'Krypto-Rechnung',rows:[[KR_NOTE],[KR_SATZ(true)],[],...kr],hdr:[3],skip:[0,1],freeze:4,widths}:{name:'Krypto-Rechnung',rows:[[KR_SATZ(false)],[],...kr],freeze:3,widths}}
+  // Ab 0.216: hdr und skip auch in der Steuer-Excel (Kopf in Zeile 3, der Satz zählt nicht zur Breite; xNice mit o.min)
+  return o.alle?{name:'Krypto-Rechnung',rows:[[KR_NOTE],[KR_SATZ(true)],[],...kr],hdr:[3],skip:[0,1],freeze:4,widths}:{name:'Krypto-Rechnung',rows:[[KR_SATZ(false)],[],...kr],hdr:[2],skip:[0],freeze:3,widths}}
 function xlFifo(sales,o){const NR=(o||{}).nr||(()=>''),ff=[[X.B('aus'),X.B('Verkauf am'),X.B('Vorgang'),X.B('Wallet'),X.B('Coin'),X.B('Kaufdatum'),X.B('Menge'),X.B('Einkaufswert'),X.B('Veräußerungspreis'),X.B('Werbungskosten'),X.B('Haltedauer (Tage)'),X.B('steuerpflichtig'),X.B('Gewinn/Verlust')]];
   const sm={vp:0,ak:0,wk:0,g:0};
   for(const s of sales)for(const x of s.parts||[]){
@@ -14700,8 +14701,9 @@ function xlEigene(list,o){const ST=!!o.steuer,DE=!!o.DE,C0=o.C0,LI=!!o.liste;if(
     const kp=cl.map(([h],j)=>['Datum','Art','Wallet','Coin','Menge'].includes(h[0])||R2.some(r=>r[j]!==''&&r[j]!=null));
     return {name:'Krypto-Liste',rows:[cl.filter((x,j)=>kp[j]).map(([h])=>X.B(h[0])),...R2.map(r=>r.filter((v,j)=>kp[j]))],freeze:1,widths:cl.filter((x,j)=>kp[j]).map(([h])=>h[1])}}
   const keep=col.map((k,j)=>!ST||['Datum','Was','Wallet','Coin','Menge'].includes(k[0])||rows.some(r=>r[j]!==''&&r[j]!=null));
+  // Ab 0.216: hdr und skip in beiden Excel (Kopf in Zeile 3, der Satz zählt nicht zur Breite; bis 0.215 nur im Excel mit allen Daten)
   const kopf=[X.B('Nr.'),...col.filter((k,j)=>keep[j]).map(k=>X.B(k[0]))],Z=rows.map((r,n)=>['E'+(n+1),...r.filter((v,j)=>keep[j])]),W=[6,...col.filter((k,j)=>keep[j]).map(k=>k[1])];
-  return ST?{name:'Krypto-Einträge',rows:[[KE_SATZ],[],kopf,...Z],freeze:3,widths:W}:{name:'Krypto-Einträge',rows:[[KE_SATZ],[],kopf,...Z],hdr:[2],skip:[0],freeze:3,widths:W}}
+  return ST?{name:'Krypto-Einträge',rows:[[KE_SATZ],[],kopf,...Z],hdr:[2],skip:[0],freeze:3,widths:W}:{name:'Krypto-Einträge',rows:[[KE_SATZ],[],kopf,...Z],hdr:[2],skip:[0],freeze:3,widths:W}}
 function exportXlsx(){
   // Ab 0.38: Krypto in beiden Ländern (AT gleitender Ø-Preis, DE FIFO mit Haltefrist)
   // Ab 0.77 (Teil 3): ohne Land und ohne Steuersprache. Bis 0.76 rechnete alles außer DE, auch „Ohne Steuer“, als Österreich. Jetzt immer der
@@ -14766,8 +14768,11 @@ function exportXlsx(){
     sheets.splice(at('Übersicht')+1,0,XA.avgS,XA.hut);sheets.splice(at('Wochen')+1,0,XA.tage);sheets.splice(at('Trades')+1,0,XA.inv);
     sheets[0].skip=[0];
     for(const sh of sheets)xNice(sh,sh.name==='Übersicht'?{noHdr:true}:{})}
+  // Ab 0.216 (Florians Auftrag 0.216, Freigabe R4 a): ohne Trades wie die Steuer-Excel, die Breiten der Bausteine sind die Mindestbreite (bis 0.215 feste
+  // Breiten); die Stile der Zellen meldet buildXlsx immer an (bis 0.215 nur mit Trades)
+  else for(const sh of sheets)xNice(sh,{min:true,noHdr:sh.name==='Übersicht'});
   if(mrX&&mrX.n)for(const sh of sheets)sh.nanBlank=true;
-  const blob=buildXlsx(sheets,!!XA);const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='Trading-Bilanz-alle.xlsx';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);maybeDonate('export');
+  const blob=buildXlsx(sheets,true);const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='Trading-Bilanz-alle.xlsx';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);maybeDonate('export');
 }
 
 // Haltedauer: je Konto und Symbol die Buchungen der Zeit nach, jede Schließung gehört zur Eröffnung davor. Unklar (Ergebnis null) sind
@@ -14811,7 +14816,7 @@ function xSheet(name,cols,items,extra){
   return {name,rows,freeze:1,widths:cols.map(c=>c.w||12)};
 }
 /* ---------------- Excel mit allen Daten: lesbare Blätter ----------------
-   Nur für die „Excel mit allen Daten“. Die Jahres-Excel nutzt nichts davon und bleibt byte-gleich.
+   Bis 0.215 nur für die „Excel mit allen Daten“. Ab 0.216 nutzen auch die Steuer-Excel und das Excel mit allen Daten ohne Trades xNice (mit o.min) und xReg.
    Zellstile dürfen dort ein Objekt sein: {n: Zahlenformat, b: fett, f: 'h' Kopf grau | 'g' Gruppe hinterlegt, l: 'm' dicke | 't' dünne Linie links,
    bt: dünne Linie unten, w: Umbruch, c: zentriert, i: Text mit Einzug, t: oben ausgerichtet}. xReg() legt dafür Einträge in styles.xml an (hinter den bisherigen). */
 // Zahlenformat zu den festen Stilen von X (2 €, 3 Kurs, 4 Datum, 5 Zahl, 6 € fett, 8 %, 9 Kurs genau, 10 Dauer)
@@ -14851,36 +14856,68 @@ function xGroupTable(sh,label,groups,items){
   sh.rows.push(row1,row2);sh.grp.push(r1);sh.hdr.push(r1+1);
   for(const it of items){const row=[it.l];let k=0;for(const g of groups)for(const c of g.cols)row.push(xCell(c.c(it),fm[k++]));sh.rows.push(row)}
 }
-// Geschätzte Zeichenbreite einer Zelle, wie Excel sie zeigt
-function xLen(c){if(c==null||c==='')return 0;if(typeof c!=='object')return String(c).length;const v=c.v;if(typeof v!=='number')return String(v==null?'':v).length;if(!isFinite(v))return 0; // leer (z. B. fehlender Kurs)
+/* ---------------- Ab 0.216: Spaltenbreiten beider Excel nach dem Inhalt ----------------
+   Florians Auftrag 0.216 „Spaltenbreiten in beiden Excel nach dem Inhalt“ mit Freigabe R1 a bis R6. Jede Spalte ist so breit, dass ihr längster
+   Eintrag ganz zu sehen ist, auch in LibreOffice unter Windows. Bis 0.215 zählte xLen Zeichen (jedes so breit wie eine Ziffer) und xNice zählte
+   den Einzug der Textzellen nicht mit (z. B. Konto „90000201“ in „Investition“ 10 breit, abgeschnitten); die Steuer-Excel hatte feste Breiten.
+   - XBR: Breiten der Zeichen von Arial (r Regular, f Bold) in 1/2048 em, aus Liberation Sans 2.1.5 (gleiche Breiten wie Arial, SIL Open Font
+     License 1.1), erzeugt mit Tests/werkzeuge/arial-breiten.js der Werkstatt. Jedes Gerät rechnet dieselben Breiten (R1 a). Ein Zeichen, das
+     nicht in der Tabelle steht, zählt 1 em breit (breiter als „W“).
+   - xPx(Text, fett, Punkt): Breite in px bei 96 dpi (Arial 10 = 13,33 px, Kopf fett, Titel 14 Punkt).
+   - xText(Zelle): der Text, wie er in der Zelle steht (Zahlenformat aus styles.xml: „1.234,56 €“, „12,50%“, Datum, Coin-Menge bis 8 Stellen).
+   - xBreite(Zelle): die eine Wurzel für die Breite eines Eintrags in px (Text, Schnitt und Größe der Zelle), für beide Excel.
+   - xZeichen(px): Breite der Datei für px Inhalt: aufrunden((px + 5 px Rand + 7 px Luft) / 7). 1 Zeichen der Datei = die größte Ziffernbreite
+     von Arial 10 bei 96 dpi, 7 px; 5 px Rand (ECMA-376 Teil 1, 18.3.1.13, Attribut width von col); 7 px = 1 Zeichen Luft (Freigabe R5).
+     Einzug 1 = 3 Leerzeichen (ECMA-376 Teil 1, 18.8.1, Attribut indent), gerechnet mit 12 px (XEIN). Beispiele: „90000201“ als Text mit Einzug
+     59,3 + 12 + 12 = 83,3 px → 12 (bis 0.215 10), „USDC“ mit Einzug 37,8 + 12 + 12 = 61,8 px → 9 (bis 0.215 7). */
+const XBR={z:" !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~\u00a0\u00a1\u00a2\u00a3\u00a4\u00a5\u00a6\u00a7\u00a8\u00a9\u00aa\u00ab\u00ac\u00ad\u00ae\u00af\u00b0\u00b1\u00b2\u00b3\u00b4\u00b5\u00b6\u00b7\u00b8\u00b9\u00ba\u00bb\u00bc\u00bd\u00be\u00bf\u00c0\u00c1\u00c2\u00c3\u00c4\u00c5\u00c6\u00c7\u00c8\u00c9\u00ca\u00cb\u00cc\u00cd\u00ce\u00cf\u00d0\u00d1\u00d2\u00d3\u00d4\u00d5\u00d6\u00d7\u00d8\u00d9\u00da\u00db\u00dc\u00dd\u00de\u00df\u00e0\u00e1\u00e2\u00e3\u00e4\u00e5\u00e6\u00e7\u00e8\u00e9\u00ea\u00eb\u00ec\u00ed\u00ee\u00ef\u00f0\u00f1\u00f2\u00f3\u00f4\u00f5\u00f6\u00f7\u00f8\u00f9\u00fa\u00fb\u00fc\u00fd\u00fe\u00ff\u0100\u0101\u0102\u0103\u0104\u0105\u0106\u0107\u0108\u0109\u010a\u010b\u010c\u010d\u010e\u010f\u0110\u0111\u0112\u0113\u0114\u0115\u0116\u0117\u0118\u0119\u011a\u011b\u011c\u011d\u011e\u011f\u0120\u0121\u0122\u0123\u0124\u0125\u0126\u0127\u0128\u0129\u012a\u012b\u012c\u012d\u012e\u012f\u0130\u0131\u0132\u0133\u0134\u0135\u0136\u0137\u0138\u0139\u013a\u013b\u013c\u013d\u013e\u013f\u0140\u0141\u0142\u0143\u0144\u0145\u0146\u0147\u0148\u0149\u014a\u014b\u014c\u014d\u014e\u014f\u0150\u0151\u0152\u0153\u0154\u0155\u0156\u0157\u0158\u0159\u015a\u015b\u015c\u015d\u015e\u015f\u0160\u0161\u0162\u0163\u0164\u0165\u0166\u0167\u0168\u0169\u016a\u016b\u016c\u016d\u016e\u016f\u0170\u0171\u0172\u0173\u0174\u0175\u0176\u0177\u0178\u0179\u017a\u017b\u017c\u017d\u017e\u017f\u20ac\u201e\u201c\u201d\u201a\u2018\u2019\u2013\u2014\u2026\u2022\u2212\u2039\u203a\u2030\u2190\u2191\u2192\u2193\u2194\u2195\u2248\u2260\u2264\u2265",r:[569,569,727,1139,1139,1821,1366,391,682,682,797,1196,569,682,569,569,1139,1139,1139,1139,1139,1139,1139,1139,1139,1139,569,569,1196,1196,1196,1139,2079,1366,1366,1479,1479,1366,1251,1593,1479,569,1024,1366,1139,1706,1479,1593,1366,1593,1479,1366,1251,1479,1366,1933,1366,1366,1251,569,569,569,961,1139,682,1139,1139,1024,1139,1139,569,1139,1139,455,455,1024,455,1706,1139,1139,1139,1139,682,1024,569,1139,1024,1479,1024,1024,1024,684,532,684,1196,569,682,1139,1139,1139,1139,532,1139,682,1509,758,1139,1196,682,1509,1131,819,1124,682,682,682,1180,1100,682,682,682,748,1139,1708,1708,1708,1251,1366,1366,1366,1366,1366,1366,2048,1479,1366,1366,1366,1366,569,569,569,569,1479,1479,1593,1593,1593,1593,1593,1196,1593,1479,1479,1479,1479,1366,1366,1251,1139,1139,1139,1139,1139,1139,1821,1024,1139,1139,1139,1139,569,569,569,569,1139,1139,1139,1139,1139,1139,1139,1124,1251,1139,1139,1139,1139,1024,1139,1024,1366,1139,1366,1139,1366,1139,1479,1024,1479,1024,1479,1024,1479,1024,1479,1259,1479,1139,1366,1139,1366,1139,1366,1139,1366,1139,1366,1139,1593,1139,1593,1139,1593,1139,1593,1139,1479,1139,1479,1139,569,569,569,569,569,569,569,455,569,569,1505,909,1024,455,1366,1024,1024,1139,455,1139,455,1139,597,1139,684,1139,455,1479,1139,1479,1139,1479,1139,1237,1481,1139,1593,1139,1593,1139,1593,1139,2048,1933,1479,682,1479,682,1479,682,1366,1024,1366,1024,1366,1024,1366,1024,1251,569,1251,768,1251,569,1479,1139,1479,1139,1479,1139,1479,1139,1479,1139,1479,1139,1933,1479,1366,1024,1366,1251,1024,1251,1024,1251,1024,455,1139,682,682,682,455,455,455,1139,2048,2048,717,1196,682,682,2048,2048,1024,2048,1024,2048,1024,1124,1124,1124,1124],f:[569,682,971,1139,1139,1821,1479,487,682,682,797,1196,569,682,569,569,1139,1139,1139,1139,1139,1139,1139,1139,1139,1139,682,682,1196,1196,1196,1251,1997,1479,1479,1479,1479,1366,1251,1593,1479,569,1139,1479,1251,1706,1479,1593,1366,1593,1479,1366,1251,1479,1366,1933,1366,1366,1251,682,569,682,1196,1139,682,1139,1251,1139,1251,1139,682,1251,1251,569,569,1139,569,1821,1251,1251,1251,1251,797,1139,682,1251,1139,1593,1139,1139,1024,797,573,797,1196,569,682,1139,1139,1139,1139,573,1139,682,1509,758,1139,1196,682,1509,1131,819,1124,682,682,682,1180,1139,682,682,682,748,1139,1708,1708,1708,1251,1479,1479,1479,1479,1479,1479,2048,1479,1366,1366,1366,1366,569,569,569,569,1479,1479,1593,1593,1593,1593,1593,1196,1593,1479,1479,1479,1479,1366,1366,1251,1139,1139,1139,1139,1139,1139,1821,1139,1139,1139,1139,1139,569,569,569,569,1251,1251,1251,1251,1251,1251,1251,1124,1251,1251,1251,1251,1251,1139,1251,1139,1479,1139,1479,1139,1479,1139,1479,1139,1479,1139,1479,1139,1479,1139,1479,1472,1479,1251,1366,1139,1366,1139,1366,1139,1366,1139,1366,1139,1593,1251,1593,1251,1593,1251,1593,1251,1479,1251,1479,1251,569,569,569,569,569,569,569,569,569,569,1607,1139,1139,569,1479,1139,1139,1251,569,1251,569,1251,789,1251,981,1251,569,1479,1251,1479,1251,1479,1251,1451,1481,1251,1593,1251,1593,1251,1593,1251,2048,1933,1479,797,1479,797,1479,797,1366,1139,1366,1139,1366,1139,1366,1139,1251,682,1251,981,1251,682,1479,1251,1479,1251,1479,1251,1479,1251,1479,1251,1479,1251,1933,1593,1366,1139,1366,1251,1024,1251,1024,1251,1024,569,1139,1024,1024,1024,569,569,569,1139,2048,2048,717,1196,682,682,2048,2048,1024,2048,1024,2048,1024,1124,1124,1124,1124]};
+let XBRM=null;
+const XPX=7,XRAND=12,XEIN=12,XMIN=6,XMAX=52;
+function xPx(t,b,pt){if(!XBRM){XBRM=[new Map(),new Map()];[...XBR.z].forEach((ch,i)=>{XBRM[0].set(ch,XBR.r[i]);XBRM[1].set(ch,XBR.f[i])})}
+  const m=XBRM[b?1:0];let u=0;for(const ch of String(t))u+=m.has(ch)?m.get(ch):2048;return u/2048*(pt||10)*4/3}
+function xText(c){if(c==null||c==='')return '';if(typeof c!=='object')return String(c);const v=c.v;if(typeof v!=='number')return String(v==null?'':v);if(!isFinite(v))return '';
   const n=typeof c.s==='object'?c.s.n:XNF[c.s]||0;
-  switch(n){case 164:return fmtDec(v,2).length+2;case 167:return fmtDec(v,2).length;case 10:return fmtDec(v*100,2).length+2;case 166:return 10;case 170:return 19;case 165:return 6;case 168:return 8;case 169:return 6;case 171:return fmtQ8(v).length;
-    default:return Math.min(String(Math.round(v*1e6)/1e6).length,12)}}
-// Zeilen, die ein Text bei Breite w (Zeichen) braucht
-function xLines(t,w){w=Math.max(4,w);let n=1,x=0;for(const word of String(t).split(/\s+/)){const l=word.length;if(x&&x+1+l>w){n++;x=l}else x+=(x?1:0)+l}return n}
-// Lesbar machen: Kopf fett, grau, Umbruch und passende Höhe; jede Spalte so breit wie das längste Wort im Kopf und der längste Wert,
-// höchstens 50 Zeichen (längere Texte brechen in der Zelle um); Kopf und erste Spalte fixiert. sh.hdr = Kopfzeilen, sh.grp/sh.skip zählen nicht zur Breite.
+  switch(n){case 164:return fmtDec(v,2)+' €';case 167:return fmtDec(v,2);case 10:return fmtDec(v*100,2)+'%';case 165:return fmtDec(v,4);case 168:return fmtDec(v,6);
+    case 166:return '00.00.0000';case 170:return '00.00.0000 00:00:00';case 169:return Math.floor(Math.abs(v)*24)+':00';case 171:return fmtQ8(v);
+    default:{const s=String(Math.round(v*1e6)/1e6).replace('.',',');return s.length>11?s.slice(0,11):s}}}
+// fett: feste Stile 1 und 6 (bzw. b im Stil-Objekt); Stil 7 ist der Titel (14 Punkt, fett)
+const xFett=c=>!!c&&typeof c==='object'&&(typeof c.s==='object'?!!c.s.b:c.s===1||c.s===6||c.s===7);
+const xBreite=c=>xPx(xText(c),xFett(c),c&&typeof c==='object'&&c.s===7?14:10);
+const xZeichen=px=>Math.ceil((px+XRAND)/XPX);
+// Zeilen, die ein Text (fett b) bei av px Platz braucht, Umbruch an Leerzeichen
+function xZeilen(t,b,av){const sp=xPx(' ',b);let n=1,x=0;for(const w of String(t).split(/\s+/)){const l=xPx(w,b);if(x&&x+sp+l>av){n++;x=l}else x+=(x?sp:0)+l}return n}
+// Lesbar machen: Kopf fett, Umbruch und passende Höhe; jede Spalte so breit wie das längste Wort im Kopf und der längste Wert (xBreite, mit Einzug),
+// höchstens 52 (50 Zeichen wie bis 0.215; längere Texte brechen in der Zelle um). sh.hdr = Kopfzeilen, sh.grp/sh.skip zählen nicht zur Breite.
+// Excel mit allen Daten mit Trades (o.min nicht gesetzt): Kopf grau und zentriert, Text mit Einzug, Kopf und erste Spalte fixiert (wie bis 0.215).
+// Ab 0.216 o.min (Steuer-Excel und Excel mit allen Daten ohne Trades, Freigabe R2 a, R3 a, R4 a, R6): die Breiten des Bausteins (sh.widths) sind die
+// Mindestbreite, eine Spalte wird nur breiter; der Kopf bleibt fett und bricht um, lange Texte brechen um, sonst bleibt alles wie bis 0.215 (kein Einzug,
+// keine Fläche); eine Zeile mit nur einer Zelle (Satz, Fußzeile) zählt nicht, sie läuft in die leeren Zellen daneben.
 function xNice(sh,o){
-  o=o||{};const hdr=sh.hdr||(o.noHdr?[]:[0]),skip=new Set([...(sh.grp||[]),...(sh.skip||[])]);
+  o=o||{};const M=!!o.min,MW=M?(sh.widths||[]):[],hdr=sh.hdr||(o.noHdr?[]:[0]),skip=new Set([...(sh.grp||[]),...(sh.skip||[])]);
   const txt=c=>c==null?'':typeof c==='object'?(c.v==null?'':c.v):c;
-  const nc=Math.max(1,...sh.rows.map(r=>(r||[]).length)),ww=new Array(nc).fill(0);
-  sh.rows.forEach((r,ri)=>{if(!r||skip.has(ri))return;r.forEach((c,ci)=>{
-    if(hdr.includes(ri))ww[ci]=Math.max(ww[ci],Math.max(0,...String(txt(c)).split(/\s+/).map(x=>x.length))*1.15);
-    else ww[ci]=Math.max(ww[ci],xLen(c))})});
-  const W=sh.widths=ww.map(w=>Math.round(Math.min(50,Math.max(4,w))+2));
+  const zaehlt=(r,ri)=>!!r&&!skip.has(ri)&&!(M&&r.filter(c=>txt(c)!=='').length<2);
+  // Einzug: Text ab der zweiten Spalte (nicht im Modus min, nicht bei Formeln)
+  const ein=(c,ci)=>!M&&ci>0&&typeof txt(c)==='string'&&txt(c)!==''&&!(typeof c==='object'&&c.f!=null)?XEIN:0;
+  const sty=b=>typeof b.s==='object'?b.s:Object.assign({n:XNF[b.s]||0,b:b.s===1||b.s===6?1:0},b.s===10?{w:1,t:1}:{});
+  const nc=Math.max(1,...sh.rows.map(r=>(r||[]).length)),px=new Array(nc).fill(0);
+  sh.rows.forEach((r,ri)=>{if(!zaehlt(r,ri))return;r.forEach((c,ci)=>{
+    if(hdr.includes(ri))px[ci]=Math.max(px[ci],...String(txt(c)).split(/\s+/).map(x=>xPx(x,1)));
+    else px[ci]=Math.max(px[ci],xBreite(c)+ein(c,ci))})});
+  const W=sh.widths=px.map((p,ci)=>{const w=Math.min(XMAX,Math.max(XMIN,xZeichen(p)));return M?Math.max(MW[ci]||0,w):w});
   sh.heights=sh.heights||{};
-  for(const ri of hdr){const r=sh.rows[ri];let lines=1;
-    r.forEach((c,ci)=>{if(c==null||c==='')return;if(!(typeof c==='object'&&typeof c.s==='object'))r[ci]={v:txt(c),s:{b:1,f:'h',c:1,w:1,bt:1}};
-      lines=Math.max(lines,xLines(txt(c),(W[ci]-2)/1.1))});
-    sh.heights[ri]=13*lines+4}
+  for(const ri of hdr){const r=sh.rows[ri];if(!r)continue;let lines=1;
+    r.forEach((c,ci)=>{if(c==null||c==='')return;if(!(typeof c==='object'&&typeof c.s==='object'))r[ci]={v:txt(c),s:M?{b:1,w:1}:{b:1,f:'h',c:1,w:1,bt:1}};
+      lines=Math.max(lines,xZeilen(txt(c),1,W[ci]*XPX-XRAND))});
+    if(!M||lines>1)sh.heights[ri]=13*lines+4}
   // Text in den Daten: etwas Einzug (klebt sonst an der Zahl links daneben), zu lange Texte brechen um
-  sh.rows.forEach((r,ri)=>{if(!r||hdr.includes(ri)||skip.has(ri))return;let lines=1;
-    r.forEach((c,ci)=>{const t=txt(c);if(typeof t!=='string'||t===''||ci===0&&t.length<=W[ci]-2||(typeof c==='object'&&c.f!=null))return;
-      const long=t.length>W[ci]-2;if(long)lines=Math.max(lines,xLines(t,(W[ci]-2)*1.25));
-      const b=typeof c==='object'?c:{v:c},s=typeof b.s==='object'?b.s:{n:XNF[b.s]||0,b:b.s===1||b.s===6?1:0};r[ci]=Object.assign({},b,{s:Object.assign({},s,long?{w:1}:{},ci?{i:1}:{})})});
+  sh.rows.forEach((r,ri)=>{if(hdr.includes(ri)||!zaehlt(r,ri))return;let lines=1;
+    r.forEach((c,ci)=>{const t=txt(c);if(typeof t!=='string'||t===''||(typeof c==='object'&&c.f!=null))return;
+      const e=ein(c,ci),long=xZeichen(xBreite(c)+e)>W[ci];if(!long&&(M||ci===0))return;
+      if(long)lines=Math.max(lines,xZeilen(t,xFett(c),W[ci]*XPX-XRAND-e));
+      const b=typeof c==='object'?c:{v:c};r[ci]=Object.assign({},b,{s:Object.assign({},sty(b),long?{w:1}:{},e?{i:1}:{})})});
     // Zeile mit Umbruch: höher und alle Zellen oben ausgerichtet
-    if(lines>1){sh.heights[ri]=13*lines+2;r.forEach((c,ci)=>{if(c==null||c==='')return;const b=typeof c==='object'?c:{v:c},s=typeof b.s==='object'?b.s:{n:XNF[b.s]||0,b:b.s===1||b.s===6?1:0};r[ci]=Object.assign({},b,{s:Object.assign({},s,{t:1})})})}});
-  if(!o.noHdr){if(sh.freeze==null)sh.freeze=hdr.length?hdr[hdr.length-1]+1:0;sh.freezeCol=1}
+    if(lines>1){sh.heights[ri]=13*lines+2;r.forEach((c,ci)=>{if(c==null||c===''||typeof c==='object'&&c.s===7)return;const b=typeof c==='object'?c:{v:c};r[ci]=Object.assign({},b,{s:Object.assign({},sty(b),{t:1})})})}});
+  if(!o.noHdr&&!M){if(sh.freeze==null)sh.freeze=hdr.length?hdr[hdr.length-1]+1:0;sh.freezeCol=1}
   return sh;
 }
 // Zusätzliche Blätter und Spalten der „Excel mit allen Daten“: immer alle Konten und der ganze Zeitraum, Rendite auf die Investition
@@ -14944,7 +14981,8 @@ function xlsxAll(rows,o){
   const opn=new Set(tr.filter(r=>r.opn).map(r=>r.x.t+'|'+r.x.sym));
   // Ab 0.165 (Schritte 11a und 11d): Baustein beider Excel (xlTrades, Reihenfolge aus posFolge) mit den Spalten nur dieses Excel
   const trades=xlTrades(P,accs,{zeitDT:true,
-    nachZeit:[{h:'Eröffnung im MT5-Report',w:19,k:'o',c:p=>p.op?xDT(p.op):''},{h:'Haltedauer',w:10,c:(p,n,L)=>p.op?X.F(`${L.t}${n}-${L.o}${n}`,(tmUTC(p.t)-tmUTC(p.op))/864e5,10):''}],
+    // Ab 0.216 (Fund 0.216): Haltedauer mit dem Stil der Dauer 12 ([h]:mm); 0.215 schrieb hier noch Stil 10 (ab 0.215 Umbruch), die Zelle zeigte eine Zahl
+    nachZeit:[{h:'Eröffnung im MT5-Report',w:19,k:'o',c:p=>p.op?xDT(p.op):''},{h:'Haltedauer',w:10,c:(p,n,L)=>p.op?X.F(`${L.t}${n}-${L.o}${n}`,(tmUTC(p.t)-tmUTC(p.op))/864e5,12):''}],
     nachDatum:[{h:'Wochentag',w:11,c:p=>WDL[wdIdx(p.d)]},{h:'KW',w:5,c:p=>isoWeek(p.d)}],
     nachErgebnis:[{h:'PF-Anteil EUR',w:13,k:'f',c:p=>X.E(p.exE-p.eur)},{h:'Netto nach PF EUR',w:15,c:(p,n,L)=>X.F(`${L.e}${n}+${L.f}${n}`,p.exE,2)},
       {h:'Ergebnis gesamt USD',w:16,k:'eu',c:p=>X.N(p.pu.eur)},{h:'PF-Anteil USD',w:13,k:'fu',c:p=>X.N(p.pu.exE-p.pu.eur)},{h:'Netto nach PF USD',w:15,c:(p,n,L)=>X.F(`${L.eu}${n}+${L.fu}${n}`,p.pu.exE,5)},
@@ -15321,7 +15359,10 @@ function taxXlsx(y){
   if(mitTg)sheets.push(shTg);if(cxOn&&C.n&&cxY.length)sheets.push(shCx);if(shKl)sheets.push(shKl);
   if(cxOn&&shWb.rows.length>1)sheets.push(shWb);
   sheets.push(shKu);
-  const blob=buildXlsx(sheets,false);const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`Trading-Bilanz-${y}.xlsx`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);maybeDonate('steuer',y);
+  // Ab 0.216 (Florians Auftrag 0.216, Freigabe R2 a, R3 a, R6): Breiten nach dem Inhalt, die Breiten der Bausteine sind die Mindestbreite; der Kopf bricht um,
+  // lange Texte brechen um (dafür die angemeldeten Stile, buildXlsx mit true; bis 0.215 feste Breiten, ohne Umbruch)
+  for(const sh of sheets)xNice(sh,{min:true,noHdr:sh.name==='Übersicht'});
+  const blob=buildXlsx(sheets,true);const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`Trading-Bilanz-${y}.xlsx`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);maybeDonate('steuer',y);
 }
 
 /* ---------------- Steuertarif Österreich ---------------- */
@@ -18704,7 +18745,7 @@ $('btn-boot-wipe').onclick=()=>$('btn-wipe').onclick();
 // Ein Klick daneben schließt die Rückfrage wieder wie „Abbrechen“, auch aus dem Hinweis beim Start.
 $('btn-wipe').onclick=async()=>{if(!(await askBox({title:'Alles löschen',text:'Wirklich alle Daten aus diesem Browser löschen?',ok:'Alles löschen',danger:true,more:ASK_BK})))return;BOOT_BAD=false;S=blank();S.ui.tab='reports';save(true);try{sessionStorage.setItem(KEY+'-wiped','1')}catch(e){}location.reload()};
 // Version und Datum: bei der Weitergabe auf 1.0 und den Tag der Weitergabe setzen
-const VERSION='0.215',VDATE='30.11.2026',DL_URL='https://trading-bilanz.github.io';
+const VERSION='0.216',VDATE='30.11.2026',DL_URL='https://trading-bilanz.github.io';
 /* ================= TEXTE ZUM TAUSCHEN (ab 0.134) =================
    KOMMT: Punkte der Karte „Was vielleicht noch kommt“ im Reiter „Resonanz“, je Punkt ein Text in Anführungszeichen, getrennt mit Komma,
    z. B. const KOMMT=['Erster Punkt','Zweiter Punkt']. Solange die Liste leer ist, ist die ganze Karte unsichtbar.
