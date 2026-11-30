@@ -2,6 +2,7 @@
 
 # trading-bilanz.github.io
 Für die AiTech-Community.
+
 Statistik und Steuerzahlen aus deinen MT5-Reports. Deine Daten bleiben bei dir.
 
 Zum Tool: https://trading-bilanz.github.io
