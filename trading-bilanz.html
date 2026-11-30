@@ -29,6 +29,8 @@
 :root{
   /* Text (0.33): Haupttext fast schwarz, Nebentexte (ink2, muted) mindestens 7 zu 1 auf Seite, Karte, Zeilen (sub-bg) und Hinweisen (accent-soft),
      farbige Texte mindestens 4,5 zu 1. Werte und Prüfung im Bericht zu 0.33. */
+  /* Ab 0.215: Deckkraft des Gedämpften (ignorierte Bewegungen, ignorierte und nicht durchgeführte Zeilen in „Alle Vorgänge“), in hell und dunkel gleich */
+  --blass:.6;
   --bg:#f6f5f2; --card:#ffffff; --ink:#1a1a1a; --ink2:#373d43; --muted:#454b51;
   /* Ab 0.212 (Florians Regel „Blaue Schrift heißt: anklickbar“, GESTALTUNG Abschnitt 6; Variante B): --accent ist das eine Schriftblau für alles
      Anklickbare als Text (aufklappen, ändern, Fenster, springen, Links), auch Rahmen beim Darüberfahren, Fokus und „Du bist hier“ (Florians Antwort 2).
@@ -733,6 +735,11 @@ tr.hide{display:none}
 #t-taxparts tr.txg td,#t-de-parts tr.txg td,#t-taxcx tr.txg td,#t-de-cx tr.txg td{font-weight:700;padding-top:14px;white-space:normal}
 #t-taxparts tr.txp td:first-child,#t-de-parts tr.txp td:first-child,#t-taxcx tr.txp td:first-child,#t-de-cx tr.txp td:first-child{padding-left:22px}
 p.txck{margin:4px 0 10px}
+/* Ab 0.215 (A4): Häkchen der Krypto-Liste mit dem grauen Satz bündig unter seinem Text (Raster: Häkchen | Text, darunter Satz in Spalte 2) */
+.txli{display:grid;grid-template-columns:auto 1fr;align-items:baseline;margin:8px 0 10px}
+.txli>input{margin:3px 3px 3px 4px}
+.txli>label{padding-left:.25em}
+.txli>.small{grid-column:2;padding-left:.25em;margin-top:2px}
 @media(max-width:700px){
   /* Ab 0.99: Spalte „Kennzahl E1kv“ 72 px (vorher 66) und „Anlage und Zeile“ 96 px (vorher 88), damit „Kennzahl“ und „Kryptowerte“ auch mit
      breiterer Schrift ganz hineinpassen (Chromium unter Linux bei 412 px: 2 bzw. 3 px zu breit) */
@@ -1248,7 +1255,7 @@ button.adb[data-apw]{white-space:normal;text-align:inherit}
 .vgsz{display:block}.vgor{display:block;color:var(--muted)}
 /* Ab 0.46 (5.3): Art (Zeichen und Wort) in der Farbe der Art, Statuswort farbig */
 .vgr.k-in .c-w,.vgg.k-in .c-w{color:var(--k-in)}.vgr.k-out .c-w,.vgg.k-out .c-w{color:var(--k-out)}.vgr.k-sw .c-w,.vgg.k-sw .c-w{color:var(--k-sw)}.vgr.k-tag .c-w,.vgg.k-tag .c-w{color:var(--k-tag)}.vgr.k-mu .c-w,.vgg.k-mu .c-w{color:var(--k-mu)}
-.vgs-ok{color:var(--pos)}.vgs-open,.vgs-inc{color:var(--sig-r)}.vgs-sug,.vgs-est{color:var(--sig-y-txt)}.vgs-ign,.vgs-sus,.vgs-rate{color:var(--muted)}
+.vgs-ok{color:var(--pos)}.vgs-open,.vgs-inc{color:var(--sig-r)}.vgs-sug,.vgs-est{color:var(--sig-y-txt)}.vgs-ign,.vgs-no,.vgs-sus,.vgs-rate{color:var(--muted)}
 /* Ab 0.121 (Phase 4): „ausstehend“ gelb wie „Vorschlag“ (Signalfarbe gelb = bitte prüfen) */
 .vgs-dfx{color:var(--sig-y-txt)}
 .vgbtns{display:inline-flex;gap:6px;flex:none;white-space:nowrap}
@@ -1381,7 +1388,10 @@ table.vgtb{width:100%;border-collapse:collapse;font-size:var(--fs-s);margin:4px 
 .vgb:hover,.vgr.vgo>.vgrw>.vgb{background:var(--accent-soft)}
 .vgb>span{min-width:0;overflow-wrap:anywhere}
 .vgb .small{display:block}
-.vgm.wfi{opacity:.6}
+/* Ab 0.215 (Florians Regel in GESTALTUNG Abschnitt 5, Freigabe R15): eine Deckkraft für alles Gedämpfte (--blass); in „Alle Vorgänge“ sind ignorierte und
+   nicht durchgeführte Zeilen (Klasse ign) halb blass: Datum, Art, Wallets und Menge, Rand links und Statuswort grau und nicht blass */
+.vgm.wfi{opacity:var(--blass)}
+.vgr.ign>.vgrw>.vgb>:is(.c-d,.c-w,.c-f,.c-q){opacity:var(--blass)}
 .vgb .ok,.vgg .ok{color:var(--pos)}
 .vgx{padding:2px 6px 10px 22px;text-align:left}
 .vgx>div,.vgx>p.vgn{border-top:1px dashed var(--line);padding:6px 0;margin:0}
@@ -2428,7 +2438,8 @@ tr.wk.open .wl{display:block;height:0;overflow:hidden;visibility:hidden}
 <!-- 3 TAG WALLET -->
 <section id="s-wallet">
   <!-- Ab 0.46 (2.3): Ein- und Auszahlungen per Bank oder mit Krypto; der Hinweis zur Bank steht als Satz im Überblick (Regel 3) -->
-  <p class="hint">Hier trägst du deine Ein- und Auszahlungen bei Tag ein, per Bank oder mit Krypto. Daraus rechnet das Tool „Dein echtes Geld“ in der Auswertung. Hast du mit USDC oder USDT ein- oder ausgezahlt, rechnet das Tool hier auch die Krypto-Steuer. <button type="button" class="ib" data-wiopen aria-label="Was du hier machst: So gehst du vor">i</button></p>
+  <!-- Ab 0.215 (Florians Auftrag 0.215, A2.5 und A2.7, Freigabe R4): „dafür genügen die Tag-Daten“; der letzte Satz hängt vom Schalter ab (wHintCx) -->
+  <p class="hint">Hier trägst du deine Ein- und Auszahlungen bei Tag ein, per Bank oder mit Krypto. Daraus rechnet das Tool „Dein echtes Geld“ in der Auswertung, dafür genügen die Tag-Daten. <span id="w-cxs">Die Krypto-Steuer für USDC und USDT kannst du dazuschalten.</span> <button type="button" class="ib" data-wiopen aria-label="Was du hier machst: So gehst du vor">i</button></p>
   <!-- Ab 0.40: oben Überblick und „Noch offen“, dann „Daten einlesen“, darunter „Details“ (die bisherigen Karten, beim ersten Öffnen zu) -->
   <div class="card fold" data-fold="cxres-card" id="cxres-card" style="display:none">
     <!-- Ab 0.45 (4.1): Titel und Spaltenköpfe des Bestands stehen (Kopie der Kopfzeile wie in der Auswertung).
@@ -2827,7 +2838,8 @@ tr.wk.open .wl{display:block;height:0;overflow:hidden;visibility:hidden}
   <!-- Ab 0.78: Überschrift im Kästchen, Knöpfe gleich breit (am Handy untereinander), Haftung als roter Streifen (.dstr) -->
   <div class="ibox" id="intro-tax">
     <h3 id="intro-tax-t">Wo zahlst du Steuern?</h3>
-    <p>Das Tool kann dir auch zeigen, was du für die Steuer brauchst. Dafür muss es wissen, wo du steuerpflichtig bist. Es kennt Österreich und Deutschland, für CFD und für Ein- und Auszahlungen mit USDC und USDT.</p>
+    <!-- Ab 0.215 (Florians Auftrag 0.215, A2.1, Wortlaut freigegeben): Krypto-Steuer standardmäßig aus, zuschaltbar im Reiter Wallet -->
+    <p>Das Tool kann dir auch zeigen, was du für die Steuer brauchst. Dafür muss es wissen, wo du steuerpflichtig bist. Es kennt Österreich und Deutschland und rechnet die Steuerzahlen für CFD. Die Krypto-Steuer für USDC und USDT kannst du im Reiter „Wallet“ dazuschalten.</p>
     <p>Wenn du woanders steuerpflichtig bist oder nur deine Ergebnisse sehen willst, wähle „Ohne Steuer“.</p>
     <div id="intro-land" role="group" aria-labelledby="intro-tax-t"><button type="button" class="btn" data-icountry="AT" aria-pressed="false">Österreich</button><button type="button" class="btn" data-icountry="DE" aria-pressed="false">Deutschland</button><button type="button" class="btn" data-icountry="none" aria-pressed="false">Ohne Steuer</button></div>
     <!-- Ab 0.97: zuerst der Satz zum Ändern, darunter die Haftung ohne ⚠️ -->
@@ -3273,7 +3285,7 @@ tr.wk.open .wl{display:block;height:0;overflow:hidden;visibility:hidden}
   <h2 id="wi-t">Was du hier machst</h2>
   <!-- Ab 0.53: zum Teil „Reiter Wallet“ der Anleitung (alle drei Schritte), bis 0.52 zu den Tag-Daten. Ab 0.64 direkt unter dem Titel -->
   <p class="gimg"><a href="https://trading-bilanz.github.io/anleitung.html#reiter-wallet" target="_blank" rel="noopener">Anleitung mit Bildern&nbsp;↗ (braucht Internet)</a></p>
-  <p id="wi-p">Hier hältst du fest, wie dein Geld zu Tag und von Tag zurück geflossen ist. Daraus rechnet das Tool „Dein echtes Geld“ (was du wirklich eingezahlt und ausgezahlt hast) und, wenn du mit Krypto bezahlt hast, die Krypto-Steuer.</p>
+  <p id="wi-p">Hier hältst du fest, wie dein Geld zu Tag und von Tag zurück geflossen ist. Daraus rechnet das Tool „Dein echtes Geld“ (was du wirklich eingezahlt und ausgezahlt hast).</p>
   <p><b>So gehst du vor:</b></p>
   <ol>
     <!-- Ab 0.51 (4): die Schritte nennen den Ort -->
@@ -3282,7 +3294,7 @@ tr.wk.open .wl{display:block;height:0;overflow:hidden;visibility:hidden}
     <li><b>Sieh dir „Noch offen“ oben in der Leiste an:</b> Dort steht, was dem Tool noch fehlt.</li>
   </ol>
   <p class="small">Wallet-Dateien sind ein zusätzlicher Weg für Fortgeschrittene.</p>
-  <!-- Ab 0.74 (7.1): Schon ein anderes Krypto-Tool? (wiCxFill) -->
+  <!-- Ab 0.74 (7.1): Schon ein anderes Krypto-Tool? (wiCxFill). Ab 0.215 Abschnitt „Krypto-Steuer“ mit Einschalten bzw. Ausschalten -->
   <div id="wi-cx"></div>
   <p class="small">Diese Erklärung findest du wieder über das (i) oben im Reiter Wallet.</p>
   <!-- Ab 0.48 (4.3): Börse oder eigene Wallet (derselbe Text wie im (i) beim Anlegen, aus GL.wkind) -->
@@ -7762,8 +7774,9 @@ function vgBuild(S){const V=[],used=new Set(),W=S.wtx,r8=x=>+(+x).toFixed(8),own
   // Ab 0.47 (Nachtrag 2, 2): Datum und Uhrzeit in österreichischer Zeit (tagAT), auch für Reihenfolge, Suche, Zeitraum und „Rundherum“
   // Ab 0.51 (3): Bank-Zeilen zeigen „Bank → Tag“ bzw. „Tag → Bank“
   // Ab 0.200: anderer Coin zeigt „anderer Coin → Tag“ bzw. „Tag → anderer Coin“ und als Menge den Betrag laut Tag in USD
-  for(const t of Object.values(S.tag)){const ein=t.kind==='ein',ta=tagAT(t),oc=tagAnders(t),tw=t.fiat?'Bank':oc?'anderer Coin':t.wq==='q'?'Wallet offen':t.wq==='g'&&!t.fiat?(t.pn||(ein?'Geschenk von jemandem':'Geschenk an jemanden')):t.wallet,v={id:'t:'+t.id,k:ein?'tagein':'tagaus',art:ein?'Einzahlung zu Tag':'Auszahlung von Tag',d:ta.date,tm:ta.time||'',
-      from:ein?tw:'Tag',to:ein?'Tag':tw,coin:oc?'USD':t.coin||'',qOut:oc?t.usd:t.qty,qIn:oc?t.usd:t.qty,fee:0,feeW:'',cx:[],tag:[t.id],mv:[]};if(t.fiat)v.bank=1;if(oc)v.oc=1;add(v,t.wk);V.push(v)}
+  // Ab 0.215 (B6): nicht durchgeführt (status nicht 'ok'): nur „Tag“, keine Wallet, kein Ziel (no)
+  for(const t of Object.values(S.tag)){const ein=t.kind==='ein',ta=tagAT(t),oc=tagAnders(t),no=t.status!=='ok',tw=no?'':t.fiat?'Bank':oc?'anderer Coin':t.wq==='q'?'Wallet offen':t.wq==='g'&&!t.fiat?(t.pn||(ein?'Geschenk von jemandem':'Geschenk an jemanden')):t.wallet,v={id:'t:'+t.id,k:ein?'tagein':'tagaus',art:ein?'Einzahlung zu Tag':'Auszahlung von Tag',d:ta.date,tm:ta.time||'',
+      from:ein?tw:'Tag',to:ein?'Tag':tw,coin:oc?'USD':t.coin||'',qOut:oc?t.usd:t.qty,qIn:oc?t.usd:t.qty,fee:0,feeW:'',cx:[],tag:[t.id],mv:[]};if(t.fiat)v.bank=1;if(oc)v.oc=1;if(no)v.no=1;add(v,t.wk);V.push(v)}
   // Ab 0.46 (2.2, 3.3a): offene Zugänge und Abgänge einer Börse (Zeile aus der Börsen-Datei ohne Gegenstück bzw. ohne Ziel)
   for(const [id,o] of Object.entries(S.bxOpen||{})){const ein=o.dir==='ein';V.push({id:'b:'+id,k:ein?'bxein':'bxaus',art:ein?'Einzahlung bei '+o.w:'Auszahlung von '+o.w,d:o.date,tm:o.time||'',
       from:ein?'':o.w,to:ein?o.w:'',coin:o.coin,qOut:o.qty,qIn:ein?o.qty:(o.qi>0?o.qi:o.qty),fee:0,feeW:'',cx:[],tag:[],mv:[],bxo:id})}
@@ -10971,6 +10984,8 @@ function kxEvents(tag,cx,rf,bo){
   // Ab 0.44: Rückerstattungen je Zahlung (nur vollständige, im selben Jahr, nicht vor der Zahlung): RQ[Nummer der Zahlung] = erstattete Menge
   // Ab 0.214 (Florians Antwort 1 zur Freigabe 0.214, Variante c): aus der Wurzel kxRueck; RQ zählt nur den Teil bis zur Menge der Zahlung
   const RT=kxRueck(cx),RQ=RT.rq;
+  // Ab 0.215 (B7): Tage der Rückerstattungen je Zahlung aus derselben Wurzel kxRueck (nur der Teil, der die Zahlung storniert)
+  const RD={};for(const [i,x] of Object.entries(RT.t))if(x.st>0)(RD[x.j]||(RD[x.j]=[])).push(cx[i].date);
   cx.forEach((c,i)=>{
     // Ab 0.131: Rückbuchung von Hand in dieselbe Wallet (Übertrag der Wallet auf sich selbst, bis 0.130 ohne Wirkung) zählt in zwei Schritten
     if(!KX_ART[c.kind]||(cxMissing(c).length&&!(c.kind==='uebertrag'&&c.dxb&&dxB[c.id]&&c.to===c.wallet&&c.date&&c.qty>0)))return;
@@ -10988,7 +11003,7 @@ function kxEvents(tag,cx,rf,bo){
     else if(k==='tauschein')ev.push(Object.assign(b,{label:`Getauscht aus ${c.other}`+nt,val:kxEur(c,rf)}));
     else if(k==='eingang')ev.push(Object.assign(b,{label:KIND[k]+nt,val:kxCent(c.eur),kd:c.gd||c.date,estD:!!c.estD,noGd:!c.gd}));
     else if(k==='verkauf'||k==='bezahlung'){const f=fe(),X=k==='verkauf'?dxS[c.id]:null;if(X)ev.push(dxOut(X,c.wallet,c.coin,c.qty,{t:'sold',d:c.date},{cxi:i}));
-      ev.push(Object.assign(b,{label:KIND[k]+nt,val:kxEur(c,rf)+f,fee:f},k==='verkauf'&&c.kest?{kest:true,kestEur:centRund(+c.kestEur||0)}:{},RQ[i]?{rq:Math.min(RQ[i],c.qty)}:{},X?{from:'dx:'+X.k,outD:X.date,nm:X.nm}:{}))}
+      ev.push(Object.assign(b,{label:KIND[k]+nt,val:kxEur(c,rf)+f,fee:f},k==='verkauf'&&c.kest?{kest:true,kestEur:centRund(+c.kestEur||0)}:{},RQ[i]?{rq:Math.min(RQ[i],c.qty),erst:[...new Set(RD[i]||[])].sort()}:{},X?{from:'dx:'+X.k,outD:X.date,nm:X.nm}:{}))}
     // Ab 0.44: Rückerstattung (of = Nummer der Zahlung im Durchlauf); im Folgejahr oder ohne gültige Zahlung ein Zugang zum Marktwert
     // Ab 0.214 (Florians Antwort 1 zur Freigabe 0.214, Variante c): der Teil bis zum Rest der Zahlung (st) zählt als Rückerstattung, der Teil darüber (ex)
     // als Zugang zum Marktwert wie eine Erstattung im nächsten Jahr; bis 0.213 bekam der ganze Betrag die Teile der Zahlung (hochgerechnet)
@@ -11066,15 +11081,18 @@ function kxRun(L,evs,until){
   // Ab 0.74 (4): estV (nur AT) = Tage der geschätzten Zugänge im Einkaufswert des Topfs. Wandert mit Übertrag und Tausch, fällt weg, wenn der Topf leer ist.
   const estAdd=(p,L)=>{if(L&&L.length)p.estV=[...new Set([...(p.estV||[]),...L])].sort()};
   // Zugang: AT in den Topf, DE als Posten, einsortiert nach Kaufdatum (gleiches Datum: hinten)
-  const add=(p,q,ak,kd)=>{p.q+=q;p.ak+=ak;const nd=isFinite(ak)?null:CUR;if(nd&&!p.nanD)p.nanD=nd;
+  // Ab 0.215 (Florians Auftrag 0.215, B8): Einkaufswert von Topf und Posten nach jedem Schritt auf den Cent (centRund): ein Rest unter einem halben Cent
+  // wird 0, ohne −0 (bis 0.214 blieben Reste wie −0,00000000000058, gezeigt „−0,00 €“ bzw. Ø-Preis „−0,0000“). Gemessen vor dem Bauen: keine Kennzahl der
+  // Test-Sicherungen und Annas ändert sich über Rechenrauschen (höchstens 9e-13 €), Bericht 0.215.
+  const add=(p,q,ak,kd)=>{p.q+=q;p.ak=centRund(p.ak+ak);const nd=isFinite(ak)?null:CUR;if(nd&&!p.nanD)p.nanD=nd;
     if(DE){let j=p.lots.length;while(j&&p.lots[j-1].kd>kd)j--;p.lots.splice(j,0,Object.assign({kd,q,ak},nd?{nanD:nd}:{}))}};
   // Abgang: verbrauchte Teile [{kd, q, ak}] und was fehlt. AT ein Teil zum Ø-Preis, DE die ältesten Posten zuerst.
   const take=(p,need)=>{const parts=[];let rest=need;
     // Ab 0.209 (Florians Auftrag 0.209, Phase 5): Einkaufswert je Teil auf den Cent (centRund); wer einen Posten bzw. Topf leert, nimmt den Rest, so bleibt
     // der Einkaufswert im Topf ganze Cent und Zeilen und Summen der Karte „Krypto“ passen. Bis 0.208 ungerundet (Anteil bzw. Ø-Preis × Menge).
-    if(DE){while(rest>1e-12&&p.lots.length){const l=p.lots[0],x=Math.min(rest,l.q),a=l.q>0?(x>=l.q-1e-12?l.ak:centRund(l.ak*x/l.q)):0;parts.push({kd:l.kd,q:x,ak:a});l.q-=x;l.ak-=a;rest-=x;if(l.q<1e-9)p.lots.shift()}
-      p.q=0;p.ak=0;for(const l of p.lots){p.q+=l.q;p.ak+=l.ak}const nl=p.lots.find(l=>l.nanD);if(nl)p.nanD=nl.nanD;else delete p.nanD}
-    else{const x=Math.min(rest,p.q),avg=p.q>1e-9?p.ak/p.q:0,ax=x>=p.q-1e-12?p.ak:centRund(x*avg);if(x>0)parts.push({kd:null,q:x,ak:ax});p.q-=x;p.ak-=ax;rest-=x;if(p.q<1e-9){p.q=0;p.ak=0;delete p.nanD;delete p.estV}}
+    if(DE){while(rest>1e-12&&p.lots.length){const l=p.lots[0],x=Math.min(rest,l.q),a=l.q>0?(x>=l.q-1e-12?l.ak:centRund(l.ak*x/l.q)):0;parts.push({kd:l.kd,q:x,ak:a});l.q-=x;l.ak=centRund(l.ak-a);rest-=x;if(l.q<1e-9)p.lots.shift()}
+      p.q=0;p.ak=0;for(const l of p.lots){p.q+=l.q;p.ak+=l.ak}p.ak=centRund(p.ak);const nl=p.lots.find(l=>l.nanD);if(nl)p.nanD=nl.nanD;else delete p.nanD}
+    else{const x=Math.min(rest,p.q),avg=p.q>1e-9?p.ak/p.q:0,ax=x>=p.q-1e-12?p.ak:centRund(x*avg);if(x>0)parts.push({kd:null,q:x,ak:ax});p.q-=x;p.ak=centRund(p.ak-ax);rest-=x;if(p.q<1e-9){p.q=0;p.ak=0;delete p.nanD;delete p.estV}}
     return {parts,miss:rest>1e-12?rest:0}};
   const flow=[],short=[],byY={},byM={},sales=[],fees=[];
   // Ab 0.131: Zwischentöpfe bei DFX.swiss (ZT[Schlüssel], gebaut wie ein Topf). Der Abgang (o mit st) legt seine Teile hinein, ein Verkauf, eine Gebühr
@@ -11123,10 +11141,13 @@ function kxRun(L,evs,until){
       // ab 0.209 je Teil auf den Cent: der Verkauf nimmt den gerundeten Anteil, die Rückerstattung den Rest
       RF[e.cx]={q:need*f,pe,parts:T.parts.map(x=>({kd:x.kd,q:x.q*f,ak:x.ak-centRund(x.ak*G)})).concat(m0>0?[{kd:e.d,q:m0*f,ak:0}]:[])};
       T.parts=T.parts.map(x=>Object.assign({},x,{q:x.q*G,ak:centRund(x.ak*G)}));
-      if(G<1e-9){flow.push(Object.assign({},e,out,{eur:0,fee:0,ak:0,gain:0,storno:1},st(p)));continue}}
-    const nd=need*G,m1=m0*G,akG=akT*G;
+      // Ab 0.215 (Florians Auftrag 0.215, B7): abT = Einkaufswert, der den Topf verlässt (zeigt die Krypto-Rechnung der Excel), erst = Tage der Rückerstattungen
+      if(G<1e-9){flow.push(Object.assign({},e,out,{eur:0,fee:0,ak:0,gain:0,storno:1,abT:centRund(akT),erst:e.erst||[]},st(p)));continue}}
+    // Ab 0.215 (Fund 0.215, mit B7): akG = Summe der gerundeten Teile (wie RF), bis 0.214 akT × G ungerundet (Einkaufswert und Gewinn einer teilweise
+    // erstatteten Zahlung mit mehr als 2 Stellen, in Österreich auch in Kennzahl 176)
+    const nd=need*G,m1=m0*G,akG=G===1?akT:centRund(T.parts.reduce((s,x)=>s+x.ak,0));
     const erl=G===1?e.val:centRund(e.val*G),fee=G===1?(e.fee||0):centRund((e.fee||0)*G),y=e.d.slice(0,4),ym=e.d.slice(0,7),Yy=Y(y);let ak,gain,parts=null,gT=0;
-    if(!DE){ak=akG+(missF?centRund(m1*((erl-fee)/nd)):0);gain=erl-fee-ak;
+    if(!DE){ak=akG+(missF?centRund(m1*((erl-fee)/nd)):0);gain=centRund(erl-fee-ak);
       Yy.n++;if(gain>=0)Yy.gain+=gain;else Yy.loss+=gain;Yy.fee+=fee;
       if(e.kest){Yy.nK++;if(gain>=0)Yy.gainK+=gain;else Yy.lossK+=gain;Yy.kest+=e.kestEur||0}
       byM[ym]=(byM[ym]||0)+gain}
@@ -11134,14 +11155,16 @@ function kxRun(L,evs,until){
       // Ab 0.209 (Florians Auftrag 0.209, Phase 5): Veräußerungspreis und Werbungskosten je Posten auf ganze Cent, verteilt nach der Menge (centVerteilen,
       // Mengen mal 100.000.000); zusammen genau Erlös und Gebühr. Bis 0.208 krumm (Erlös × Menge ÷ Menge des Verkaufs).
       const QS=[...T.parts.map(x=>x.q),...(m1>0?[m1]:[])].map(x=>Math.round(x*1e8)),VP=centVerteilen(erl,QS),WK=centVerteilen(fee,QS);
-      parts=T.parts.map((x,i)=>{const vp=VP[i],wk=WK[i],fa=kxFreiAb(x.kd);return {kd:x.kd,q:x.q,ak:x.ak,vp,wk,gain:vp-x.ak-wk,days:kxDays(x.kd,e.d),frei:fa,tax:e.d<fa}});
+      parts=T.parts.map((x,i)=>{const vp=VP[i],wk=WK[i],fa=kxFreiAb(x.kd);return {kd:x.kd,q:x.q,ak:x.ak,vp,wk,gain:centRund(vp-x.ak-wk),days:kxDays(x.kd,e.d),frei:fa,tax:e.d<fa}});
       if(m1>0){const vp=VP[T.parts.length],wk=WK[T.parts.length];parts.push(missF?{kd:null,q:m1,vp,wk,ak:vp-wk,gain:0,tax:null,miss:true}:{kd:e.d,q:m1,vp,wk,ak:0,gain:vp-wk,days:0,frei:kxFreiAb(e.d),tax:true})}
-      ak=parts.reduce((s,x)=>s+x.ak,0);gain=erl-fee-ak;
+      ak=centRund(parts.reduce((s,x)=>s+x.ak,0));gain=centRund(erl-fee-ak);
       Yy.n++;let anyT=false,anyF=false;
       for(const x of parts){if(x.tax===true){anyT=true;Yy.vp+=x.vp;Yy.ak+=x.ak;Yy.wk+=x.wk;gT+=x.gain;if(x.gain>=0)Yy.gain+=x.gain;else Yy.loss+=x.gain}else if(x.tax===false){anyF=true;Yy.free+=x.gain}}
       if(anyT)Yy.nT++;if(anyF)Yy.nF++;
       byM[ym]=(byM[ym]||0)+gT}
-    const row=Object.assign({},e,out,{eur:erl,fee,ak,gain,taxGain:DE?gT:null},parts?{parts}:{},st(p));
+    // Ab 0.215 (B7): teilweise erstattete Zahlung mit abT (Einkaufswert, der den Topf verlässt), akS (davon der bezahlte Teil), qS (bezahlte Menge) und
+    // erst (Tage der Rückerstattungen)
+    const row=Object.assign({},e,out,{eur:erl,fee,ak,gain,taxGain:DE?gT:null},parts?{parts}:{},G<1?{abT:centRund(akT),akS:akG,qS:nd,erst:e.erst||[]}:{},st(p));
     flow.push(row);sales.push(row);
     if(e.k==='gebuehr')fees.push(row);
     if(e.t==='tv'){const p2=P(e.to2||e.w,e.coin2);add(p2,e.q2,erl,e.d);
@@ -11299,7 +11322,10 @@ const dxEndNote=x=>x.t==='sold'?'verkauft am '+fD(x.d):x.t==='back'?'zurück am 
 const wMetaSet=w=>{const x=(S.wmeta||{})[w];return !!x&&Object.keys(x).some(k=>!(k==='kind'&&x.kind==='wallet'))};
 const wHasOwnW=()=>Object.keys(S.wbal||{}).some(k=>S.wallets.includes(k.slice(0,k.lastIndexOf('|'))))||
   S.wallets.some(w=>!wProv(w)&&(w!=='Meine Wallet'||wMetaSet(w)||Object.values(S.addr).some(x=>x&&(x.wallet===w||x.load===w))));
+// Ab 0.215 (Florians Freigabe 0.215, R4): letzter Satz oben im Reiter Wallet; aus (und „Ohne Steuer“) Florians Satz aus A2.5, an „… ist an.“
+const wHintCx=()=>{$('w-cxs').textContent=taxOff()?'Die Krypto-Steuer für USDC und USDT kannst du dazuschalten.':'Die Krypto-Steuer für USDC und USDT ist an.'};
 function renderWallet(){
+  wHintCx();
   // Ab 0.43: wFix lief bis 0.42 in renderWf (jede Anzeige), die Bewegungen stehen jetzt in „Alle Vorgänge“
   renderTagPrev();renderWfPrev();if(Object.keys(S.wtx).length)wFix();renderWfTok();if(DT.open)dtRender();
   const L=cxLand(),DEw=L==='DE',rg=wRange(),today=todayLocal();
@@ -11602,8 +11628,8 @@ const VG_ARTG=[['tax','Zählt für die Steuer',['kauf','bzein','verkauf','gesche
 const VG_TAX=new Set(['kauf','bzein','verkauf','geschenk','bezahlung','rueckerst','gebuehr','tausch','tag','verloren']);
 // Ab 0.45 (4.5): Zustand (fertig, offen, Wert fehlt, geschätzt, Vorschlag, ignoriert, sonst „fehlt: …“) und darunter grau die Herkunft
 // Ab 0.117: dfx = Ausstehend bei DFX.swiss. Ab 0.122 heißt der Status überall nur „ausstehend“ (klein wie die anderen Status, Florians Antwort)
-const VG_STN={all:'alle',open:'offen',ok:'fertig',est:'geschätzt',inc:'Wert fehlt',sug:'Vorschlag',ign:'ignoriert',rate:'Kurs fehlt',dfx:'ausstehend'};
-const VG_STT={ok:'fertig',open:'offen',est:'geschätzt',inc:'Wert fehlt',sug:'Vorschlag',ign:'ignoriert',rate:'Kurs fehlt',dfx:'ausstehend'};
+const VG_STN={all:'alle',open:'offen',ok:'fertig',est:'geschätzt',inc:'Wert fehlt',sug:'Vorschlag',ign:'ignoriert',no:'nicht durchgeführt',rate:'Kurs fehlt',dfx:'ausstehend'};
+const VG_STT={ok:'fertig',open:'offen',est:'geschätzt',inc:'Wert fehlt',sug:'Vorschlag',ign:'ignoriert',no:'nicht durchgeführt',rate:'Kurs fehlt',dfx:'ausstehend'};
 let VG_SUGK=new Set();
 // Ab 0.48 (1.4): Geschenk über Tag (Einzahlung) ist geschätzt, bis Einkaufswert und Kaufdatum der schenkenden Person eingetragen sind
 const tagGiftEst=t=>!!t&&t.wq==='g'&&t.kind==='ein'&&t.status==='ok'&&!t.fiat&&!(tagGE(t)&&t.gd);
@@ -11611,7 +11637,9 @@ const tagGiftEst=t=>!!t&&t.wq==='g'&&t.kind==='ein'&&t.status==='ok'&&!t.fiat&&!
 const giftHint=p=>(p?'Einkaufswert geschätzt mit dem Kurs am Geschenktag. ':'')+'Kennst du Einkaufswert und Kaufdatum der Person, die dir die Coins geschenkt hat, trage sie ein.';
 // Ab 0.48 (1.3): Vorgänge, denen der Euro-Wert fehlt, weil Kurse noch fehlen (ids aus rateGap, gesetzt in todoItems)
 let VG_RATE=new Set();
-function vgSt(v){if(v.k==='ign')return 'ign';if(v.k==='dfx')return 'dfx';if(v.k==='bxein'||v.k==='bxaus')return 'open';if(v.k==='open')return v.mv.some(k=>VG_SUGK.has(k))?'sug':'open';const cs=v.cx.map(cxById).filter(Boolean);
+// Ab 0.215 (Florians Auftrag 0.215, B6): von Tag nicht durchgeführte Ein- und Auszahlungen („Declined“, status nicht 'ok') haben den Status „nicht
+// durchgeführt“ (no), grau, die Zeile halb blass wie ignorierte (R15), keine „Wallet offen“, kein Ziel; das Tool rechnet sie wie bisher nicht mit
+function vgSt(v){if(v.k==='ign')return 'ign';if(v.no)return 'no';if(v.k==='dfx')return 'dfx';if(v.k==='bxein'||v.k==='bxaus')return 'open';if(v.k==='open')return v.mv.some(k=>VG_SUGK.has(k))?'sug':'open';const cs=v.cx.map(cxById).filter(Boolean);
   if(cs.some(c=>cxMissing(c).length))return 'inc';if(cs.some(cxEst))return 'est';if(v.tag.some(id=>tagGiftEst(S.tag[id])))return 'est';
   // Ab 0.74 (4): „In anderen Coin getauscht“, im weitergegebenen Einkaufswert stecken geschätzte Werte
   if(v.k==='tauschaus'&&VG_HX&&vgFl(v,VG_HX.F).some(f=>f.estV))return 'est';
@@ -11684,6 +11712,7 @@ function vgFT(v){if(v.mv.length===1&&(v.k==='open'||v.k==='ign'||v.k==='int'||v.
     if(!s&&!m.wFrom&&!m.wTo){const n=a=>{const x=S.addr[a];return wIsTag(a)?'Tag':wIsPay(a)?'Kartenzahlungen':wIsBr(a)?cpNm(a):frName(a)?`<b>${esc(frName(a))}</b>`:x&&x.wallet?`<b>${nmH(x.wallet)}</b>`:'?'};return vgAr(n(m.from),n(m.to))}
     return s==='in'?vgAr(cb,`<b>${nmH(w)}</b>`):s==='out'?vgAr(`<b>${nmH(w)}</b>`,cb):m.wFrom&&m.wTo&&m.wFrom!==m.wTo?vgAr(`<b>${nmH(m.wFrom)}</b>`,`<b>${nmH(m.wTo)}</b>`):`<b>${nmH(m.wFrom||m.wTo||'')}</b>`}
   if(v.from&&v.to&&v.from!==v.to)return vgAr(`<b>${nmH(v.from)}</b>`,`<b>${nmH(v.to)}</b>`);
+  if(v.no)return '<b>Tag</b>';
   const fn=vgGiftN(v)||vgFrN(v);if(fn)return v.from?vgAr(`<b>${nmH(v.from)}</b>`,`<b>${nmH(fn)}</b>`):vgAr(`<b>${nmH(fn)}</b>`,`<b>${nmH(v.to)}</b>`);
   return v.from||v.to?`<b>${nmH(v.from||v.to)}</b>`:''}
 // „Was“ in der Zeile (reiner Text, die Zeile ist ein Knopf)
@@ -12011,7 +12040,7 @@ function vgTdMap(V){const M=new Map(),by={m:{},c:{},t:{},b:{}};
     else if(it.kind==='tagw')put(ref(it.ref),{w:'prüfen',c:'sug',s:'Wallet vom Tool gewählt',it});
     else if(it.kind==='swapland')put(ref(it.ref),{w:'prüfen',c:'sug',s:'Wert aus dem anderen Land',it})}
   return M}
-function vgRowH(v,F,DEw,PM){const st=vgSt(v),o=VG_OPEN.has(v.id),fl=vgFl(v,F),eg=vgEG(v,fl),ad=vgAdrT(v),kc=vgKc(v),T=VG_TD.get(v.id),sc=st==='open'||(T&&T.c==='open')?' vgop':st==='sug'||(T&&T.c==='sug')?' vgsg':st==='ign'?' ign':'';
+function vgRowH(v,F,DEw,PM){const st=vgSt(v),o=VG_OPEN.has(v.id),fl=vgFl(v,F),eg=vgEG(v,fl),ad=vgAdrT(v),kc=vgKc(v),T=VG_TD.get(v.id),sc=st==='open'||(T&&T.c==='open')?' vgop':st==='sug'||(T&&T.c==='sug')?' vgsg':st==='ign'||st==='no'?' ign':'';
   // Ab 0.48 (Nachtrag 1, 1.3, 1.4): nichts mehr gedämpft (keine Klasse vgmu); Datum am Handy kurz (ds); Euro und G/V am Handy als eine kleine Zeile (c-eg)
   return `<div class="vgr k-${kc}${o?' vgo':''}${sc}" data-vg="${esc(v.id)}"><div class="vgrw${T&&T.done?' vgrd':''}"><button type="button" class="vgb" aria-expanded="${o}"><span class="c-d">${vgNew(v)?VG_NWD:''}${v.d?`<span class="dl">${fD(v.d)}</span><span class="ds">${dS(v.d)}</span>`:''}${v.tm?`<span class="small">${v.tm.slice(0,5)}</span>`:vgTmE(fl)}</span><span class="c-w">${vgWasH(v)}</span><span class="c-f">${vgFT(v)}${ad?`<span class="small vgad">${ad}</span>`:''}</span><span class="c-q r">${vgQ(v)}</span><span class="c-e r${eg.e==='–'?' nil':''}">${VG_EB.has(v.k)&&eg.e!=='–'?`<b>${eg.e}</b>`:eg.e}</span><span class="c-g r${eg.g==='–'?' nil':''}">${eg.g}</span><span class="c-eg${eg.e==='–'&&eg.g==='–'?' nil':''}"><span class="nw">${eg.e}</span> · <span class="nw">G/V ${eg.g}</span></span><span class="c-s">${vgStH(v,st,eg.x)}</span></button>${vgEH(v)}</div>${o?vgDetH(v,fl,DEw,PM,F,true):''}</div>`}
 // Ab 0.48 (Nachtrag 1, 1.5): Zeichen und Wort bleiben zusammen (Zeichen mit dem ersten Wort; mehrwortige Arten dürfen zwischen den Wörtern umbrechen)
@@ -13274,7 +13303,8 @@ function renderTodo(C){
     const on=gi?gi.includes(TD_POS):i===TD_POS;
     return `<tr class="${on?'on':''}" data-tdgo="${i}"${on?' aria-current="true"':''}><td><span class="sdot sd-${x.lv}" role="img" aria-label="${esc(TD_LV[x.lv])}"></span></td><td>${l.d?dS(l.d):''}<span class="small tdlw">${esc(wDispW(l.w||''))}</span></td><td>${esc(wDispW(l.w||''))}</td><td><button type="button" class="zlink" data-tdgo="${i}">${esc(l.what).replace(/(0x[0-9a-fA-F]{4}…[0-9a-fA-F]{4})/g,'<span class="nw">$1</span>')}</button></td><td>${esc(l.q||'').replace(/([\d.,]+ [A-Za-z.]+)/g,'<span class="nw">$1</span>')}</td></tr>`}).join('')}</tbody></table>`;
   // Ab 0.46 (2.7a): unten klein der Schalter für die Krypto-Steuer (derselbe wie im Reiter Steuer); bei „Ohne Steuer“ nicht
-  const cxt=S.ui.country==='none'?'':`<p class="small tdcx">${S.ui.cxIncl===false?'Die Krypto-Steuer ist aus. ':'Du rechnest die Krypto-Steuer nicht mit diesem Tool? '}<button type="button" class="zlink" data-tdcx>${S.ui.cxIncl===false?'Krypto-Steuer einschalten':'Krypto-Steuer ausschalten'}</button></p>`;
+  // Ab 0.215 (Florians Freigabe 0.215, R3): an „Die Krypto-Steuer ist an.“ (bis 0.214 „Du rechnest die Krypto-Steuer nicht mit diesem Tool?“)
+  const cxt=S.ui.country==='none'?'':`<p class="small tdcx">${S.ui.cxIncl===false?'Die Krypto-Steuer ist aus. ':'Die Krypto-Steuer ist an. '}<button type="button" class="zlink" data-tdcx>${S.ui.cxIncl===false?'Krypto-Steuer einschalten':'Krypto-Steuer ausschalten'}</button></p>`;
   // Ab 0.70: „Alle Vorschläge ansehen und übernehmen (n)“ direkt unter dem Titel, über der Karte (vorher in „Alle Punkte“)
   $('wtodo').innerHTML=(V.length?(WZ_FOCUS?`<p class="small">Nur „${esc(WZ_FOCUS)}“ <button type="button" class="zlink" data-vgall>alle zeigen</button></p>`:'')+(nU?`<div class="row tdsa"><button type="button" class="btn primary" data-sugall>Alle Vorschläge ansehen und übernehmen (${fI.format(nU)})</button></div>`:'')+card(x)+
     `<details class="tdall"${TD_ALL?' open':''}><summary>Alle Punkte (${fI.format(V.length)})</summary>${allL()}${keepH()}</details>`:
@@ -13493,16 +13523,24 @@ let TD_KEEP=false;
 function bvFeeM(c){return c.bv&&c.kind==='kauf'&&/^Gebühr ([\d.,]+) (\S+) \(Bitvavo\)$/.exec(String(c.note||''))}
 // Ab 0.74 (7.1): Krypto-Steuer aus- oder einschalten: dieselbe Rückfrage aus „Noch offen“ und „Was du hier machst“
 // Ab 0.85 (Fund 3 aus 0.84): an allen drei Stellen gleich, auch beim Häkchen „Krypto in diese Abrechnung aufnehmen“ im Reiter Steuer (keep: dort
-// renderKeepFocus wie bisher). Ausschalten mit Rückfrage (S-22), Einschalten ohne, beides mit Toast (S-23). Abbrechen ändert nichts. Rückgabe: geschaltet?
-async function cxTaxSet(on,keep){if(!on&&!(await askBox({title:'Krypto-Steuer ausschalten',text:'Krypto-Steuer ausschalten? Dann fehlt Krypto in Abrechnung, Zusammenfassung, Excel und Steuerschätzung, und „Noch offen“ zeigt nur noch Punkte zu deinen Beständen. Du kannst sie jederzeit wieder einschalten.',ok:'Ausschalten'})))return false;
+// renderKeepFocus wie bisher). Beides mit Toast (S-23). Abbrechen ändert nichts. Rückgabe: geschaltet?
+// Ab 0.215 (Florians Auftrag 0.215, A1.3, A1.4, neue Regel in GESTALTUNG Abschnitt 17): Einschalten fragt mit der Grenze (S-59, Knopf
+// „Verstanden, einschalten“, Florians Wortlaut), Ausschalten fragt nicht mehr (bis 0.214 die Rückfrage S-22 „Krypto-Steuer ausschalten“).
+const CX_EIN_TXT='Das Tool rechnet die Krypto-Steuer nur für USDC und USDT. Es rechnet nicht: andere Coins (z. B. BTC, ETH) und Netzwerkgebühren, die du in anderen Coins bezahlt hast (z. B. ETH, BNB). Hast du solche Gebühren bezahlt, sind die Zahlen nicht vollständig. Kläre das mit deiner Steuerberatung oder nutze ein Tool für Krypto-Steuern.';
+async function cxTaxSet(on,keep){if(on&&!(await askBox({title:'Krypto-Steuer einschalten',text:CX_EIN_TXT,ok:'Verstanden, einschalten'})))return false;
   S.ui.cxIncl=on;save();if(keep)renderKeepFocus();else render();toast(on?'Krypto-Steuer ist an.':'Krypto-Steuer ist aus.');return true}
 function cxTaxToggle(){return cxTaxSet(S.ui.cxIncl===false)}
 // Ab 0.131 (Florians Auftrag): beim Land „Ohne Steuer“ der Satz mit den Knöpfen „Österreich“ und „Deutschland“ (WI_LAND). Einschalten ohne Rückfrage, mit Toast.
-const WI_LAND='Du arbeitest ohne Steuer. Wähle dein Land, dann rechnet das Tool auch die Krypto-Steuer:';
-function wiLandSet(v){if(!['AT','DE'].includes(v))return;landSetzen(v);S.ui.cxIncl=true;save();render();wiCxFill();toast(`Land: ${v==='AT'?'Österreich':'Deutschland'}. Krypto-Steuer ist an.`)}
+// Ab 0.215 (Florians Freigabe 0.215, A2.3): Land wählen schaltet die Krypto-Steuer nicht mehr ein
+const WI_LAND='Du arbeitest ohne Steuer. Wähle dein Land, dann kannst du hier die Krypto-Steuer dazuschalten:';
+// Ab 0.215 (Florians Auftrag 0.215, A1.5): Land wählen schaltet die Krypto-Steuer nicht mehr ein, der Toast nennt nur das Land
+function wiLandSet(v){if(!['AT','DE'].includes(v))return;landSetzen(v);save();render();wiCxFill();toast(`Land: ${v==='AT'?'Österreich':'Deutschland'}.`)}
 // Ab 0.170 (Florians Auftrag) ohne den Link „Anleitung mit Bildern ↗“ (#anderes-tool) über dem Abschnitt zum anderen Krypto-Tool: Der Knopf
 // „Krypto-Steuer hier ausschalten“ steht im selben Fenster, der Link führte nur zur Anleitung für ihn. Der Link oben im Fenster (#reiter-wallet) bleibt.
-function wiCxFill(){$('wi-cx').innerHTML=S.ui.country==='none'?`<p>${WI_LAND}</p><div class="row"><button type="button" class="btn" data-wiland="AT">Österreich</button><button type="button" class="btn" data-wiland="DE">Deutschland</button></div>`:S.ui.cxIncl===false?'<p>Die Krypto-Steuer ist aus.</p><div class="row"><button type="button" class="btn" data-tdcx>Krypto-Steuer einschalten</button></div>':'<p><b>Rechnest du deine Kryptos schon mit einem anderen Tool</b>, z. B. Blockpit? Dann bleib dort und schalte die Krypto-Steuer hier aus. Sonst zählen deine USDC und USDT doppelt. Das Tool rechnet dann nur den CFD-Teil der Steuer.</p><p>Wichtig für das andere Tool: Eine Einzahlung bei Tag zählt als Verkauf deiner USDC oder USDT, eine Auszahlung von Tag als Kauf. So rechnet dieses Tool. Markiere sie im anderen Tool genauso und kläre das mit deiner Steuerberatung.</p><div class="row"><button type="button" class="btn" data-tdcx>Krypto-Steuer hier ausschalten</button></div>'}
+// Ab 0.215 (Florians Auftrag 0.215, A2.3, Wortlaute freigegeben): Abschnitt „Krypto-Steuer“. Aus (jetzt der Normalfall): zwei Wege, mit diesem Tool
+// (Knopf „Krypto-Steuer einschalten“, Rückfrage S-59) oder mit einem Tool für Krypto-Steuern. An: ein Satz mit „Krypto-Steuer ausschalten“ (ohne
+// Rückfrage). Kein Name eines anderen Tools mehr (bis 0.214 „z. B. Blockpit“ und der Absatz „Wichtig für das andere Tool …“ im Zustand an).
+function wiCxFill(){$('wi-cx').innerHTML=S.ui.country==='none'?`<p>${WI_LAND}</p><div class="row"><button type="button" class="btn" data-wiland="AT">Österreich</button><button type="button" class="btn" data-wiland="DE">Deutschland</button></div>`:S.ui.cxIncl===false?'<p><b>Krypto-Steuer</b></p><p>Hast du mit USDC oder USDT bei Tag eingezahlt, ist das steuerlich ein Verkauf dieser Coins. Eine Auszahlung von Tag ist ein Kauf. Dafür hast du zwei Wege:</p><p><b>Mit diesem Tool:</b> Es rechnet nur USDC und USDT. Das passt, wenn du nie Netzwerkgebühren in anderen Coins (z. B. ETH, BNB) bezahlt hast.</p><div class="row"><button type="button" class="btn" data-tdcx>Krypto-Steuer einschalten</button></div><p><b>Mit einem Tool für Krypto-Steuern:</b> Dann lass die Krypto-Steuer hier aus. Wichtig für das andere Tool: Markiere dort eine Einzahlung bei Tag als Verkauf deiner USDC oder USDT und eine Auszahlung von Tag als Kauf. Kläre das mit deiner Steuerberatung.</p>':'<p>Die Krypto-Steuer ist an. Rechnest du deine Kryptos auch mit einem anderen Tool, schalte sie hier aus. Sonst zählen deine USDC und USDT doppelt.</p><div class="row"><button type="button" class="btn" data-tdcx>Krypto-Steuer ausschalten</button></div>'}
 $('wi-cx').addEventListener('click',e=>{const l=e.target.closest('[data-wiland]');if(l){wiLandSet(l.dataset.wiland);return}const b=e.target.closest('[data-tdcx]');if(b)cxTaxToggle(b)});
 // Ab 0.74 (2.4): „Aus anderem Coin getauscht“ in Österreich mit Ersatzwert, noch nicht bestätigt
 const cxSwOpen=c=>c.kind==='tauschein'&&!!c.est&&!c.eOk&&cxLand()!=='DE';
@@ -13538,7 +13576,11 @@ function swMerkSync(){const L=S.ui.country;if(L!=='AT'&&L!=='DE')return false;le
     const alt=swWert(c);swSetz(c,m.v,L);c.ewM={L:L==='AT'?'DE':'AT',v:alt,fp:m.fp};n++}
   return n>0}
 // Eine Stelle, die das Land setzt (Reiter Steuer, Begrüßung, „Ohne Steuer“, Knöpfe in „Was du hier machst“), danach gemerkte Werte tauschen
-function landSetzen(v){S.ui.country=v;swMerkSync()}
+// Ab 0.215 (Florians Auftrag 0.215, A1, Freigabe R1): Krypto-Steuer standardmäßig aus. Wird ein Land gewählt (Österreich oder Deutschland) bei
+// einem neuen Stand (Begrüßung noch nicht bestätigt, S.ui.ack) oder von „Ohne Steuer“ aus, ist die Krypto-Steuer danach aus, außer sie ist schon
+// ausdrücklich an (S.ui.cxIncl===true). Ein alter Stand mit Land und ohne Feld bleibt an (Feld fehlt = an, taxOff), auch beim Wechsel AT ↔ DE und
+// beim Laden einer Sicherung (die Sicherung bringt ihr eigenes S.ui mit). Land wählen schaltet nie ein (bis 0.214 setzte wiLandSet cxIncl=true).
+function landSetzen(v){const vor=S.ui.country;if((v==='AT'||v==='DE')&&(!S.ui.ack||vor==='none')&&S.ui.cxIncl!==true)S.ui.cxIncl=false;S.ui.country=v;swMerkSync()}
 // Sätze der Warnung beim Landwechsel und des gelben Punkts. von, nach = Länder; coins = Coins der Einträge; n = Zahl der Einträge
 function landTx(von,nach,coins,n){const cs=[...new Set(coins)],c=cs.length>1?'USDC oder USDT':cs[0]||'USDC',DE=nach==='DE',LN=x=>x==='DE'?'Deutschland':'Österreich',eine=n===1,E=eine?'diesem Eintrag':'diesen Einträgen';
   const tw=`der Wert der ${c} am Tausch-Tag`,ek='der Einkaufswert der Coins, die du hergegeben hast';
@@ -13851,7 +13893,8 @@ function fmtQO(v){const s=(+v).toFixed(8).replace(/0+$/,'').replace(/\.$/,''),d=
 // Begriff mit eigenem Text an dieser Stelle (data-glhh, fertiges HTML; Absätze aus \n)
 const glP=t=>t.split('\n').map(x=>`<p>${x}</p>`).join('');
 function glH(g,t){return g.replace('<span class="gl"',`<span class="gl" data-glhh="${esc(glP(t))}"`)}
-const SW_ANDERE='Rechne ihn mit einem Krypto-Steuertool oder deiner Steuerberatung und trag ihn im Reiter „Steuer“, Karte „Krypto“, bei „Andere private Veräußerungsgewinne dieses Jahres (EUR)“ ein.';
+// Ab 0.215 (Florians Freigabe 0.215, R3): „Tool für Krypto-Steuern“ wie in „Was du hier machst“ (bis 0.214 „Krypto-Steuertool“)
+const SW_ANDERE='Rechne ihn mit einem Tool für Krypto-Steuern oder deiner Steuerberatung und trag ihn im Reiter „Steuer“, Karte „Krypto“, bei „Andere private Veräußerungsgewinne dieses Jahres (EUR)“ ein.';
 // Texte der Begriffe mit den Coins des Formulars (Wortlaut aus dem Plan 0.211, Florians Korrekturen 3, 4 und 6)
 function cxSwBegr(k,B,H){return {
   swek:`Was diese ${H} dich damals gekostet haben, in Euro, inklusive Gebühr. Nicht ihr Wert am Tausch-Tag.\n<b>Mehrmals gekauft?</b> Alle bezahlten Beträge zusammen ÷ alle gekauften Mengen zusammen. Hast du zwischendurch schon verkauft oder getauscht, stimmt das nur ungefähr.\n<b>Wo finde ich das?</b> In der Kaufbestätigung oder im Verlauf deiner Börse, Zeile Kauf, bezahlter Betrag. Hast du die Coins aus einer anderen Wallet geschickt, schau nach, woher sie dort kamen.`,
@@ -13861,7 +13904,7 @@ function cxSwBegr(k,B,H){return {
   swwde:`In Deutschland ist das der Einkaufswert deiner ${B}, der Tausch-Tag ihr Kaufdatum. Lässt du das Feld leer, nimmt das Tool den Tageswert: Menge ÷ EZB-Kurs (1 ${B} = 1 USD).`,
   swnft:`Zum Beispiel ein NFT oder ein Gutschein. Dann ist der Tausch auch in Österreich ein Verkauf deiner ${H}. Verkaufspreis ist der Wert dessen, was du bekommen hast. Lässt du das Feld leer, nimmt das Tool den Tageswert deiner ${H}.`,
   swvk:k==='tausch'?`Verkaufspreis deiner ${H} und Einkaufswert deiner ${B} sind derselbe Wert: der Tageswert am Tausch-Tag. Für die ${B} beginnt die Haltefrist am Tag des Tauschs. Das Tool rechnet beides.`
-    :k==='tauschaus'?`Verkaufspreis deiner ${H} und Einkaufswert deiner ${B} sind derselbe Wert: was du am Tausch-Tag bekommen hast, in Euro. Lässt du das Feld leer, nimmt das Tool den Tageswert deiner ${H}. Der Tausch-Tag ist das Kaufdatum deiner ${B}.\nDas Tool rechnet deine ${B} nicht. Verkaufst du sie später, rechne den Gewinn mit einem Krypto-Steuertool oder deiner Steuerberatung und trag ihn im Reiter „Steuer“, Karte „Krypto“, bei „Andere private Veräußerungsgewinne dieses Jahres (EUR)“ ein.`
+    :k==='tauschaus'?`Verkaufspreis deiner ${H} und Einkaufswert deiner ${B} sind derselbe Wert: was du am Tausch-Tag bekommen hast, in Euro. Lässt du das Feld leer, nimmt das Tool den Tageswert deiner ${H}. Der Tausch-Tag ist das Kaufdatum deiner ${B}.\nDas Tool rechnet deine ${B} nicht. Verkaufst du sie später, rechne den Gewinn mit einem Tool für Krypto-Steuern oder deiner Steuerberatung und trag ihn im Reiter „Steuer“, Karte „Krypto“, bei „Andere private Veräußerungsgewinne dieses Jahres (EUR)“ ein.`
     :`Verkaufspreis deiner ${H} und Einkaufswert deiner ${B} sind derselbe Wert: was die ${B} am Tausch-Tag wert waren. Der Tausch-Tag ist ihr Kaufdatum.\nDen Gewinn deiner ${H} rechnet das Tool nicht. ${SW_ANDERE}`}}
 // Satz unter dem Formular (Florians Freigabe 0.211): höchstens einer, der Rest steckt in den Begriffen
 function cxSwSatz(k,DE,B,H,T){const kv=gl('swkv','kein Verkauf'),vk=glH(gl('swvk','ein Verkauf und ein Kauf'),T.swvk);
@@ -14356,12 +14399,19 @@ function zipFiles(files){
   const end=new Uint8Array([...u32(0x06054b50),...u16(0),...u16(0),...u16(files.length),...u16(files.length),...u32(cs),...u32(off),...u16(0)]);
   return new Blob([...parts,...cent,end],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
 }
-const X={E:v=>({v,s:2}),EB:v=>({v,s:6}),D:d=>d?({v:(Date.UTC(+d.slice(0,4),+d.slice(5,7)-1,+d.slice(8,10))-Date.UTC(1899,11,30))/864e5,s:4}):'',R:v=>({v,s:3}),N:v=>({v,s:5}),B:t=>({v:t,s:1}),T:t=>({v:t,s:7}),P:v=>({v,s:8}),F:(f,v,s)=>({f,v,s})};
+// Ab 0.215 (Florians Auftrag 0.215, B9, B10, B4): Euro-Werte stehen in allen Blättern beider Excel auf den Cent gerundet in der Zelle (centRund, die Wurzel
+// der Rundung aus 0.208/0.209), Ø-Preise und Kurse mit 4 Stellen (R). Q = Coin-Menge: Wert auf 8 Stellen, Format „#,##0.00######“ (2 bis 8 Stellen ohne
+// Nullen am Ende, dieselbe Regel wie fmtQ8 der Formulare), Stil 11. W = Text mit Zeilenumbruch, oben ausgerichtet (Übersicht), Stil 10. Bis 0.214 standen
+// Euro-Werte ungerundet in der Zelle (z. B. −102,80505…, gezeigt −102,81 €) und Coin-Mengen mit dem Format #,##0.00 (2 Stellen).
+const X4=v=>typeof v==='number'&&isFinite(v)?Math.round(v*1e4)/1e4+0:v;
+const X={E:v=>({v:centRund(v),s:2}),EB:v=>({v:centRund(v),s:6}),Q:v=>({v:typeof v==='number'&&isFinite(v)?+(+v).toFixed(8)+0:v,s:11}),W:t=>({v:t,s:10}),D:d=>d?({v:(Date.UTC(+d.slice(0,4),+d.slice(5,7)-1,+d.slice(8,10))-Date.UTC(1899,11,30))/864e5,s:4}):'',R:v=>({v:X4(v),s:3}),N:v=>({v,s:5}),B:t=>({v:t,s:1}),T:t=>({v:t,s:7}),P:v=>({v,s:8}),F:(f,v,s)=>({f,v,s})};
 function colL(i){let s='';i++;while(i){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26)}return s}
 function xe(t){return String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'')}
 // reg, sh.heights, sh.merges, sh.freezeCol nur in der Excel mit allen Daten (siehe xNice); ohne sie ist die Ausgabe wie bisher
 function sheetXML(sh,reg){
   let x='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">';
+  // Ab 0.215 (Florians Auftrag 0.215, B4): sh.fitW = beim Drucken auf Seitenbreite (eine Seite breit, so viele Seiten hoch wie nötig), A4 hoch
+  if(sh.fitW)x+='<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>';
   if(sh.freezeCol){const r=sh.freeze||0,c=sh.freezeCol;x+=`<sheetViews><sheetView workbookViewId="0"><pane xSplit="${c}"${r?` ySplit="${r}"`:''} topLeftCell="${colL(c)}${r+1}" activePane="${r?'bottomRight':'topRight'}" state="frozen"/></sheetView></sheetViews>`}
   else if(sh.freeze)x+=`<sheetViews><sheetView workbookViewId="0"><pane ySplit="${sh.freeze}" topLeftCell="A${sh.freeze+1}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>`;
   if(sh.widths)x+='<cols>'+sh.widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')+'</cols>';
@@ -14372,7 +14422,7 @@ function sheetXML(sh,reg){
     if(o.f!=null){x+=`<c r="${ref}"${s}><f>${xe(o.f)}</f>${typeof o.v==='number'&&isFinite(o.v)?`<v>${o.v}</v>`:''}</c>`}
     else if(typeof o.v==='number'){if(isFinite(o.v))x+=`<c r="${ref}"${s}><v>${o.v}</v></c>`}
     else x+=`<c r="${ref}" t="inlineStr"${s}><is><t xml:space="preserve">${xe(o.v)}</t></is></c>`});x+='</row>'});
-  return x+'</sheetData>'+(sh.merges&&sh.merges.length?`<mergeCells count="${sh.merges.length}">${sh.merges.map(m=>`<mergeCell ref="${m}"/>`).join('')}</mergeCells>`:'')+'</worksheet>';
+  return x+'</sheetData>'+(sh.merges&&sh.merges.length?`<mergeCells count="${sh.merges.length}">${sh.merges.map(m=>`<mergeCell ref="${m}"/>`).join('')}</mergeCells>`:'')+(sh.fitW?'<pageMargins left="0.5" right="0.5" top="0.6" bottom="0.6" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="portrait" fitToWidth="1" fitToHeight="0"/>':'')+'</worksheet>';
 }
 function buildXlsx(sheets,hm){
   // hm: Excel mit allen Daten (zusätzliche Stile, siehe xReg); die Blätter zuerst, damit alle Stile angemeldet sind
@@ -14381,7 +14431,7 @@ function buildXlsx(sheets,hm){
   const rels='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>';
   const wb='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>'+sheets.map((s,i)=>`<sheet name="${xe(s.name)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')+'</sheets></workbook>';
   const wbr='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+sheets.map((s,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')+`<Relationship Id="rId${sheets.length+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`;
-  const st='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="5"><numFmt numFmtId="164" formatCode="#,##0.00\\ &quot;€&quot;;\\-#,##0.00\\ &quot;€&quot;"/><numFmt numFmtId="165" formatCode="0.0000"/><numFmt numFmtId="166" formatCode="dd.mm.yyyy"/><numFmt numFmtId="167" formatCode="#,##0.00"/><numFmt numFmtId="168" formatCode="0.000000"/></numFmts><fonts count="3"><font><sz val="10"/><name val="Arial"/></font><font><b/><sz val="10"/><name val="Arial"/></font><font><b/><sz val="14"/><name val="Arial"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="10"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="166" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="167" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="164" fontId="1" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1"/><xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="10" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="168" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+  const st='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="6"><numFmt numFmtId="164" formatCode="#,##0.00\\ &quot;€&quot;;\\-#,##0.00\\ &quot;€&quot;"/><numFmt numFmtId="165" formatCode="0.0000"/><numFmt numFmtId="166" formatCode="dd.mm.yyyy"/><numFmt numFmtId="167" formatCode="#,##0.00"/><numFmt numFmtId="168" formatCode="0.000000"/><numFmt numFmtId="171" formatCode="#,##0.00######"/></numFmts><fonts count="3"><font><sz val="10"/><name val="Arial"/></font><font><b/><sz val="10"/><name val="Arial"/></font><font><b/><sz val="14"/><name val="Arial"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="12"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="166" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="167" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="164" fontId="1" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1"/><xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="10" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="168" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf><xf numFmtId="171" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
   const st2=hm?reg.styles(st):st;
   const files=[{name:'[Content_Types].xml',data:ct},{name:'_rels/.rels',data:rels},{name:'xl/workbook.xml',data:wb},{name:'xl/_rels/workbook.xml.rels',data:wbr},{name:'xl/styles.xml',data:st2}];
   sheets.forEach((s,i)=>files.push({name:`xl/worksheets/sheet${i+1}.xml`,data:sx[i]}));
@@ -14405,11 +14455,11 @@ function assumptions(o){return [
 // mit dem Namen des Diensts als Wallet und „aus <Wallet>, verkauft am …“ (bzw. „zurück am …“, „noch ausstehend“). Die Spalte „Hinweis“ gibt es nur,
 // wenn es solche Zeilen gibt. st = Stichtag wie in den anderen Zeilen, wd = Anzeige der Wallet. Rückgabe: Zahl der Zeilen bei DFX.swiss.
 function beExtra(be,st,end,CE,DE,X,wd){const hin=()=>{if(!be[0].hin){be[0].hin=1;be[0].push(X.B('Hinweis'))}};let n=0;
-  for(const u of uwList(end)){hin();be.push([st,wd(u.to),u.coin,...(DE?['']:[]),X.N(u.q),'','',`davon unterwegs, angekommen am ${fD(u.d)}`])}
+  for(const u of uwList(end)){hin();be.push([st,wd(u.to),u.coin,...(DE?['']:[]),X.Q(u.q),'','',`davon unterwegs, angekommen am ${fD(u.d)}`])}
   for(const x of dxBuyAtEnd(end)){hin();n++;const t=`gekauft für ${wd(x.w)}, Zugang am ${fD(x.d)}`;
-    be.push(DE?[st,x.nm,x.c,X.D(x.kd),X.N(x.q),x.eur!=null?X.E(x.eur):'',X.D(kxFreiAb(x.kd)),t]:[st,x.nm,x.c,X.N(x.q),x.eur!=null?X.E(x.eur):'',x.eur!=null&&x.q?X.R(x.eur/x.q):'',t])}
+    be.push(DE?[st,x.nm,x.c,X.D(x.kd),X.Q(x.q),x.eur!=null?X.E(x.eur):'',X.D(kxFreiAb(x.kd)),t]:[st,x.nm,x.c,X.Q(x.q),x.eur!=null?X.E(x.eur):'',x.eur!=null&&x.q?X.R(x.eur/x.q):'',t])}
   for(const x of dxAtEnd(CE)){hin();n++;const t=`aus ${wd(x.w)}, ${dxEndNote(x)}`;
-    if(DE)for(const l of x.lots)be.push([st,x.nm,x.c,X.D(l.kd),X.N(l.q),X.E(l.ak),X.D(l.frei),t]);else be.push([st,x.nm,x.c,X.N(x.q),X.E(x.ak),x.q?X.R(x.ak/x.q):'',t])}
+    if(DE)for(const l of x.lots)be.push([st,x.nm,x.c,X.D(l.kd),X.Q(l.q),X.E(l.ak),X.D(l.frei),t]);else be.push([st,x.nm,x.c,X.Q(x.q),X.E(x.ak),x.q?X.R(x.ak/x.q):'',t])}
   return n}
 // Ab 0.165 (Fund F, Florians Antwort 2 zur Freigabe 0.165): Krypto-Summen eines Jahres bzw. aller Jahre (jedes Feld von C.byY addiert), die eine
 // Rechnung für die Übersicht und die Summenzeile im Blatt „Monate“ des Excel mit allen Daten. Bis 0.164 rechnete die Summenzeile mit Trades je Jahr
@@ -14443,7 +14493,8 @@ function xlUebersicht(o){const T=o.cfd&&o.cfd.T,today=new Date().toISOString().s
     ...(o.cfd?[[X.B(o.cfd.kopf),X.B('EUR')],['Gewinne aus geschlossenen Trades',X.E(T.gain)],['Verluste aus geschlossenen Trades',X.E(T.loss)],
       ['Kommission, Swap, Gebühren',X.E(T.costs)],['Performance Fee',X.E(T.fee)],...o.cfd.saldo,[]]:[]),
     ...o.rest];
-  return {name:'Übersicht',rows,widths:[52,70]}}
+  // Ab 0.215 (Florians Auftrag 0.215, B4, Freigabe R16): Spalte B 90 Zeichen breit (bis 0.214 70), Texte der Annahmen und Fragen mit Umbruch (X.W)
+  return {name:'Übersicht',rows,widths:[52,90],fitW:true}}
 // Zeilen von Monate und Wochen: je Schlüssel k die Buchungen rr, z = agg(rr) bzw. pfz(rr), n = Trades (Positionen)
 function xlZeilen(R,key,o){const m=new Map();for(const r of R){const k=key(r);if(!m.has(k))m.set(k,[]);m.get(k).push(r)}
   const items=(o.keys||[...m.keys()].sort()).map(k=>{const rr=m.get(k)||[];return Object.assign({k,rr,z:(o.z||agg)(rr),n:positions(rr).length},o.item?o.item(k,rr):null)});
@@ -14505,7 +14556,7 @@ function xlWallet(L,o){const ST=!!o.steuer,kg=x=>ST?x.replace(/\bWUSD\b/g,'Karte
     const zu=ST?(t?`${t.kind==='ein'?'Einzahlung beim Broker':'Auszahlung vom Broker'} vom ${fD(tagAT(t).date)}`:c?`Eintrag: ${txKind(c.kind)} vom ${fD(c.date)}${m.xin?' (Eingang)':''}`:null)
       :(m.st==='tag'?'Tag-ID '+m.ref:c?`Eintrag: ${kindL(c)} vom ${fD(c.date)}${m.xin?' (Eingang)':''}`:null);
     rows.push([X.D(m.date),m.time,wNet(m.net),m.wFrom||'',m.wTo||'',sd==='in'?'rein':sd==='out'?'raus':sd==='zw'?'zwischen eigenen Wallets':'',ST&&m.card?`${m.coin} (Kartenguthaben)`:wCoinT(m),
-      m.tok&&!m.card?(ST?'unbekannt (als USDC bestätigt)':'unbekannt (von dir bestätigt)'):m.iss||'',X.N(m.qty),cp?(cw?`${cw} (${cp})`:cp):'',m.hash,wbStatus(m),
+      m.tok&&!m.card?(ST?'unbekannt (als USDC bestätigt)':'unbekannt (von dir bestätigt)'):m.iss||'',X.Q(m.qty),cp?(cw?`${cw} (${cp})`:cp):'',m.hash,wbStatus(m),
       zu!=null?zu:m.st==='int'&&m.swap?kg(wSwapTxt(m)):m.st==='int'&&(m.brg||m.chain)?kg(wBrTxt(m)):''])}
   return {name:'Wallet-Bewegungen',rows,freeze:1,widths:[11,9,11,14,14,10,14,10,14,30,68,30,30]}}
 /* ---------------- Ab 0.166 (Ablauf „Eine Wurzel“, Runde 5): die Krypto-Blätter beider Excel ----------------
@@ -14526,35 +14577,76 @@ function xlWallet(L,o){const ST=!!o.steuer,kg=x=>ST?x.replace(/\bWUSD\b/g,'Karte
    - xlEigene(list, o): Blatt „Eigene Krypto-Einträge“ aus den Einträgen list (mit Nummer i in S.cx); o.steuer (nur Spalten mit Inhalt, ohne „Notiz“
      und „Menge hergegeben“, txKind statt kindL, Schätzung nach Land), o.DE, o.C0 (Rechnung mit allen Einträgen: Weitergeben, Bezahlungen,
      übertragener Einkaufswert). Jede Spalte bringt ihre Breite mit. */
-function xlKrypto(fl,o){const DE=!!o.DE;
+// Ab 0.215 (Florians Auftrag 0.215, B2, Freigabe R10): feste Nummern der Excel, keine Vorgangsnummern des Brokers: E1, E2, … im Blatt „Krypto-Einträge“,
+// B1, B2, … im Blatt „Ein- und Auszahlungen Broker“ bzw. „Tag Wallet“, nach Datum in der Reihenfolge ihres Blatts (dieselbe Sortierung xlSortE, xlSortT).
+// xlNr(Einträge, sortierte Tag-Zeilen) gibt für einen Vorgang der Rechnung die Nummer seiner Zeile (Spalte „aus“ in Krypto-Rechnung, FIFO, Gebühren in Coins).
+const xlSortE=list=>[...list].sort((a,b)=>a.date<b.date?-1:1);
+const xlSortT=(tags,y)=>{const TZ=Object.values(S.tag).some(t=>t.time),tA=t=>TZ?tagAT(t):{date:t.date,time:t.time};return tags.map(t=>[t,tA(t)]).filter(([,a])=>!y||a.date.slice(0,4)===y).sort(([,a],[,b])=>(a.date+a.time)<(b.date+b.time)?-1:1)};
+// Ab 0.215 (B5, B3.3): die durchgeführten eigenen Ein- und Auszahlungen bei Tag eines Jahres, sortiert (Blatt „Ein- und Auszahlungen Broker“, Satz in q-usd)
+// tgEigen: eine durchgeführte Ein- oder Auszahlung mit eigenem Geld (eine Wurzel für das Blatt, seine Nummern B… und die Kurse der Steuer-Excel)
+const tgEigen=t=>t.status==='ok'&&!(t.kind==='ein'&&!t.own);
+const tgSteuer=y=>xlSortT(Object.values(S.tag).filter(tgEigen),y);
+function xlNr(list,tgs){const E={},B={};xlSortE(list).forEach((c,n)=>{E[c.i]='E'+(n+1)});tgs.forEach(([t],n)=>{B[t.id]='B'+(n+1)});
+  return f=>f.src==='tag'&&f.id!=null?(B[f.id]||''):f.cx!=null?(E[f.cx]||''):f.cxi!=null?(E[f.cxi]||''):''}
+// Ab 0.215 (Florians Auftrag 0.215, B11): die eine Wurzel für den Namen eines Eintrags in beiden Krypto-Blättern beider Excel, mit den Namen der Formulare
+// (nach 0.214): „Geschenk gemacht“ statt „Verschenkt oder weitergegeben“, „Aus anderem Coin getauscht (ETH)“ statt „Getauscht aus ETH“, „In anderen Coin
+// getauscht (ETH)“, „Gebühr (Brücke)“, „Gebühr (Kartenanbieter)“, „Gebühr (Dienst)“ statt „Brückengebühr (in Coins)“ usw. In der Steuer-Excel „Bestand von
+// früher“ statt „Hatte ich schon“. Die Liste im Tool (KIND) bleibt, wie sie ist.
+const XL_GEB=c=>c.note===LDF_NOTE?'Kartenanbieter':c.note===BRK_NOTE?'Brücke':/^Gebühr des Diensts/.test(c.note||'')?'Dienst':'';
+function xlArt(c,st){const k=c.kind,o=c.other?` (${c.other})`:'';
+  return k==='weg'?'Geschenk gemacht':k==='tauschein'?'Aus anderem Coin getauscht'+o:k==='tauschaus'?'In anderen Coin getauscht'+o:k==='gebuehr'&&XL_GEB(c)?`Gebühr (${XL_GEB(c)})`:k==='hatte'&&st?'Bestand von früher':KIND[k]}
+// Name eines Vorgangs der Rechnung: der Teil, der den Eintrag nennt, aus xlArt; was der Vorgang dazu sagt (z. B. „nach Kraken“, „: Notiz“), bleibt
+function xlLab(f,l,st){const c=f.cx!=null?S.cx[f.cx]:null;if(!c||f.xfee||f.aux||f.src==='tag')return l;
+  if(c.kind==='gebuehr'&&f.k==='gebuehr'){const g=XL_GEB(c);if(g)return xlArt(c,st);return l.replace(/^Gebühr in Coins/,'Gebühr')}
+  for(const p of [c.other?'Getauscht aus '+c.other:null,KIND[c.kind],st&&c.kind==='hatte'?'Bestand von früher':null].filter(Boolean))if(l.startsWith(p))return xlArt(c,st)+l.slice(p.length);
+  return l}
+// Ab 0.215 (Florians Auftrag 0.215, B1, Freigabe R11): Satz oben im Blatt „Krypto-Rechnung“ (beide Excel, im Excel mit allen Daten unter KR_NOTE)
+const KR_SATZ=alle=>`Jeder Vorgang mit Einkaufswert, Gewinn oder Verlust und dem Bestand danach. Die Spalte „aus“ nennt die Nummer in den Blättern „Krypto-Einträge“ (E) und „${alle?'Tag Wallet':'Ein- und Auszahlungen Broker'}“ (B).`;
+const KE_SATZ='Die Krypto-Einträge, von Hand und aus Dateien von Wallets und Börsen. Aus ihnen ist das Blatt „Krypto-Rechnung“ gerechnet.';
+function xlKrypto(fl,o){const DE=!!o.DE,NR=o.nr||(()=>''),lab0=o.lab;o=Object.assign({},o,{lab:f=>xlLab(f,lab0(f),!o.alle)});
   const giveX=f=>!f.give?'':DE?' (Zum Weitergeben: '+f.give.map(x=>`${fmtNum(x.q)} ${f.coin} gekauft am ${fD(x.kd)}, Einkaufswert ${fE.format(x.ak)}`).join(', ')+')':` (Zum Weitergeben: ${fmtNum(f.give.q)} ${f.coin}, Ø-Preis ${fDec(f.give.avg,4)} €)`;
-  const kr=[[X.B('Datum'),X.B('Vorgang'),X.B('Wallet'),X.B('Coin'),X.B('Coins rein/raus'),X.B(o.alle?'Euro-Wert (Erlös)':'Euro-Wert'),X.B(DE?'Werbungskosten':'Gebühr'),X.B('Einkaufswert der Coins'),X.B('Gewinn/Verlust'),...(DE?[X.B('davon steuerpflichtig')]:[]),X.B('Coins danach'),X.B('Einkaufswert danach'),...(DE?[]:[X.B('Ø-Preis danach (EUR je Coin)')])]];
-  for(const f of fl)kr.push([X.D(f.d),o.lab(f)+(f.miss?' (Einkauf fehlt)':'')+(f.kest?' (KESt abgezogen'+(f.kestEur>0?' '+fE.format(f.kestEur):'')+')':'')+(f.xfer!=null?` (Einkaufswert ${fE.format(f.xfer)} geht auf ${f.other} über)`:'')+giveX(f),wDispW(f.w),f.coin,X.N(f.q),f.eur!=null&&isFinite(f.eur)?X.E(f.eur):'',f.fee>0?X.E(f.fee):'',f.ak!=null?X.E(f.ak):'',f.gain!=null?X.E(f.gain):'',...(DE?[f.taxGain!=null?X.E(f.taxGain):'']:[]),X.N(f.qa),X.E(f.aka),...(DE?[]:[f.avg?X.R(f.avg):''])]);
-  if(o.bz&&o.bz.length){kr.push([]);for(const [t,v] of o.bz)kr.push(['',t,'','','',X.E(v)])}
-  const widths=DE?[11,40,14,6,13,16,14,14,12,14,12,14]:[11,40,14,6,13,14,10,14,12,12,14,12];
-  return o.alle?{name:'Krypto',rows:[[KR_NOTE],[],...kr],hdr:[2],skip:[0],freeze:3,widths}:{name:'Krypto',rows:kr,freeze:1,widths}}
-function xlFifo(sales){const ff=[[X.B('Verkauf am'),X.B('Vorgang'),X.B('Wallet'),X.B('Coin'),X.B('Kaufdatum'),X.B('Menge'),X.B('Einkaufswert'),X.B('Veräußerungspreis'),X.B('Werbungskosten'),X.B('Haltedauer (Tage)'),X.B('steuerpflichtig'),X.B('Gewinn/Verlust')]];
+  const kr=[[X.B('aus'),X.B('Datum'),X.B('Vorgang'),X.B('Wallet'),X.B('Coin'),X.B('Coins rein/raus'),X.B(o.alle?'Euro-Wert (Erlös)':'Euro-Wert'),X.B(DE?'Werbungskosten':'Gebühr'),X.B('Einkaufswert der Coins'),X.B('Gewinn/Verlust'),...(DE?[X.B('davon steuerpflichtig')]:[]),X.B('Coins danach'),X.B('Einkaufswert danach'),...(DE?[]:[X.B('Ø-Preis danach (EUR je Coin)')])]];
+  // Ab 0.215 (Florians Auftrag 0.215, B7, Freigabe R9): Eine ganz erstattete Zahlung zeigt den Einkaufswert, der den Topf verlässt (abT), und
+  // „(erstattet am …)“, Euro-Wert und Gewinn/Verlust leer (bis 0.214 alles 0). Eine teilweise erstattete Zahlung steht in zwei Zeilen: der bezahlte Teil
+  // (Gewinn/Verlust lässt sich nachrechnen) und der erstattete Teil mit seinem Einkaufswert; „danach“ geht über beide Zeilen auf. Tage aus kxRueck.
+  const zeile=(f,lab,q,eur,fee,ak,gain,tg,qa,aka)=>[NR(f),X.D(f.d),lab,wDispW(f.w),f.coin,X.Q(q),eur,fee,ak,gain,...(DE?[tg]:[]),X.Q(qa),X.E(aka),...(DE?[]:[qa>1e-9&&aka?X.R(aka/qa):''])];
+  const am=f=>(f.erst||[]).map(fD).join(', ');
+  for(const f of fl){const lab=o.lab(f)+(f.miss?' (Einkauf fehlt)':'')+(f.kest?' (KESt abgezogen'+(f.kestEur>0?' '+fE.format(f.kestEur):'')+')':'')+(f.xfer!=null?` (Einkaufswert ${fE.format(f.xfer)} geht auf ${f.other} über)`:'')+giveX(f);
+    if(f.storno&&f.abT!=null){kr.push(zeile(f,o.lab(f)+(am(f)?` (erstattet am ${am(f)})`:''),f.q,'','',X.E(f.abT),'','',f.qa,f.aka));continue}
+    if(f.qS!=null&&f.abT!=null){const Q=Math.abs(f.q),qE=Q-f.qS,akE=centRund(f.abT-f.akS);
+      kr.push(zeile(f,lab+' (bezahlter Teil)',-f.qS,f.eur!=null&&isFinite(f.eur)?X.E(f.eur):'',f.fee>0?X.E(f.fee):'',f.ak!=null?X.E(f.ak):'',f.gain!=null?X.E(f.gain):'',f.taxGain!=null?X.E(f.taxGain):'',f.qa+qE,centRund(f.aka+akE)));
+      kr.push(zeile(f,o.lab(f)+(am(f)?` (erstatteter Teil, erstattet am ${am(f)})`:' (erstatteter Teil)'),-qE,'','',X.E(akE),'','',f.qa,f.aka));continue}
+    kr.push([NR(f),X.D(f.d),lab,wDispW(f.w),f.coin,X.Q(f.q),f.eur!=null&&isFinite(f.eur)?X.E(f.eur):'',f.fee>0?X.E(f.fee):'',f.ak!=null?X.E(f.ak):'',f.gain!=null?X.E(f.gain):'',...(DE?[f.taxGain!=null?X.E(f.taxGain):'']:[]),X.Q(f.qa),X.E(f.aka),...(DE?[]:[f.avg?X.R(f.avg):''])])}
+  if(o.bz&&o.bz.length){kr.push([]);for(const [t,v] of o.bz)kr.push(['','',t,'','','',X.E(v)])}
+  const widths=DE?[6,11,40,14,6,13,16,14,14,12,14,12,14]:[6,11,40,14,6,13,14,10,14,12,12,14,12];
+  // Ab 0.215 (B1): Name „Krypto-Rechnung“ (bis 0.214 „Krypto“), Satz oben (KR_SATZ), im Excel mit allen Daten darunter wie bisher KR_NOTE darüber
+  return o.alle?{name:'Krypto-Rechnung',rows:[[KR_NOTE],[KR_SATZ(true)],[],...kr],hdr:[3],skip:[0,1],freeze:4,widths}:{name:'Krypto-Rechnung',rows:[[KR_SATZ(false)],[],...kr],freeze:3,widths}}
+function xlFifo(sales,o){const NR=(o||{}).nr||(()=>''),ff=[[X.B('aus'),X.B('Verkauf am'),X.B('Vorgang'),X.B('Wallet'),X.B('Coin'),X.B('Kaufdatum'),X.B('Menge'),X.B('Einkaufswert'),X.B('Veräußerungspreis'),X.B('Werbungskosten'),X.B('Haltedauer (Tage)'),X.B('steuerpflichtig'),X.B('Gewinn/Verlust')]];
   const sm={vp:0,ak:0,wk:0,g:0};
   for(const s of sales)for(const x of s.parts||[]){
-    ff.push([X.D(s.d),txLab(s),wDispW(s.w),s.coin,x.kd?X.D(x.kd):'Einkauf fehlt',X.N(x.q),X.E(x.ak),X.E(x.vp),X.E(x.wk),x.miss?'':x.days,x.tax===true?'ja':x.tax===false?'nein':'ohne Gewinn',X.E(x.gain)]);
+    ff.push([NR(s),X.D(s.d),xlLab(s,txLab(s),true),wDispW(s.w),s.coin,x.kd?X.D(x.kd):'Einkauf fehlt',X.Q(x.q),X.E(x.ak),X.E(x.vp),X.E(x.wk),x.miss?'':x.days,x.tax===true?'ja':x.tax===false?'nein':'ohne Gewinn',X.E(x.gain)]);
     if(x.tax===true){sm.vp+=x.vp;sm.ak+=x.ak;sm.wk+=x.wk;sm.g+=x.gain}}
-  ff.push([],[X.B('Summe steuerpflichtig'),'','','','','',X.EB(sm.ak),X.EB(sm.vp),X.EB(sm.wk),'','',X.EB(sm.g)]);
-  return {name:'Verkäufe nach FIFO',rows:ff,freeze:1,widths:[11,32,14,6,11,13,12,14,13,10,12,13]}}
+  ff.push([],['',X.B('Summe steuerpflichtig'),'','','','','',X.EB(sm.ak),X.EB(sm.vp),X.EB(sm.wk),'','',X.EB(sm.g)]);
+  return {name:'Verkäufe nach FIFO',rows:ff,freeze:1,widths:[6,11,32,14,6,11,13,12,14,13,10,12,13]}}
 function xlBestand(tage,o){const DE=!!o.DE;
   const be=[[X.B('Stichtag'),X.B('Wallet'),X.B('Coin'),...(DE?[X.B('Kaufdatum')]:[]),X.B('Menge'),X.B('Einkaufswert'),X.B(DE?'steuerfrei ab':'Ø-Preis (EUR je Coin)')]];
   for(const [end,st] of tage){const CE=cryptoCalc(o.L,end);
-    for(const p of CE.pots){if(DE)for(const l of p.lots)be.push([st,wDispW(p.w),p.c,X.D(l.kd),X.N(l.q),X.E(l.ak),X.D(l.frei)]);else be.push([st,wDispW(p.w),p.c,X.N(p.q),X.E(p.ak),p.q?X.R(p.ak/p.q):''])}
+    for(const p of CE.pots){if(DE)for(const l of p.lots)be.push([st,wDispW(p.w),p.c,X.D(l.kd),X.Q(l.q),X.E(l.ak),X.D(l.frei)]);else be.push([st,wDispW(p.w),p.c,X.Q(p.q),X.E(p.ak),p.q?X.R(p.ak/p.q):''])}
     const nb=beExtra(be,st,end,CE,DE,X,wDispW);
     if(!CE.pots.length&&!nb)be.push([st,'kein Bestand'])}
   const w0=o.steuer?22:11;
   return {name:o.name,rows:be,freeze:1,widths:DE?[w0,14,6,11,13,12,12]:[w0,14,6,13,12,14]}}
-function xlCoinGeb(fees,o){const DE=!!o.DE;
-  const ge=[[X.B('Datum'),X.B('Vorgang'),X.B('Wallet'),X.B('Coin'),X.B('Menge'),X.B('Einkaufswert der Coins'),X.B('Marktwert am Tag'),X.B('Gewinn/Verlust'),...(DE?[X.B('davon steuerpflichtig')]:[])]];
-  for(const f of fees)ge.push([X.D(f.d),o.lab(f),wDispW(f.w),f.coin,X.N(-f.q),X.E(f.ak),f.eur!=null&&isFinite(f.eur)?X.E(f.eur):'',f.gain!=null&&isFinite(f.gain)?X.E(f.gain):'',...(DE?[f.taxGain!=null?X.E(f.taxGain):'']:[])]);
-  return {name:'Gebühren in Coins',rows:ge,freeze:1,widths:[11,30,14,6,11,14,14,13,14]}}
+function xlCoinGeb(fees,o){const DE=!!o.DE,NR=o.nr||(()=>'');
+  const ge=[[X.B('aus'),X.B('Datum'),X.B('Vorgang'),X.B('Wallet'),X.B('Coin'),X.B('Menge'),X.B('Einkaufswert der Coins'),X.B('Marktwert am Tag'),X.B('Gewinn/Verlust'),...(DE?[X.B('davon steuerpflichtig')]:[])]];
+  for(const f of fees)ge.push([NR(f),X.D(f.d),xlLab(f,o.lab(f),!o.alle),wDispW(f.w),f.coin,X.Q(-f.q),X.E(f.ak),f.eur!=null&&isFinite(f.eur)?X.E(f.eur):'',f.gain!=null&&isFinite(f.gain)?X.E(f.gain):'',...(DE?[f.taxGain!=null?X.E(f.taxGain):'']:[])]);
+  return {name:'Gebühren in Coins',rows:ge,freeze:1,widths:[6,11,30,14,6,11,14,14,13,14]}}
 // Ab 0.40: Hat eine Tag-Zeile eine Uhrzeit, stehen beide Zeiten da (Tag zeigt Zypern-Zeit), Datum und Jahr in österreichischer Zeit. Ab 0.39:
 // Spalte „verknüpft mit (Hash)“ nur, wenn Bewegungen aus einer Wallet-Datei gespeichert sind.
-function xlTagBroker(tags,o){const ST=!!o.steuer,HW=Object.keys(S.wtx).length>0,TZ=Object.values(S.tag).some(t=>t.time),tA=t=>TZ?tagAT(t):{date:t.date,time:t.time};
+// Ab 0.215 (Florians Auftrag 0.215, B5, B6, B2, Freigabe R14): in der Steuer-Excel nur durchgeführte Zeilen, ohne „Status“; vorne „Nr.“ (B1, B2, …, beide
+// Excel); „Weg“ (Bank, USDC, USDT, anderer Coin) statt „Coin“; „Menge“ und „Wallet“ in der Steuer-Excel nur mit Krypto-Steuer (o.cx), der Hash bleibt;
+// „Euro laut Kontoauszug“ (eurBank, bei Bank) nur, wenn eine Zeile ihn hat; Euro-Wert als ROUND(…;2) mit dem Wert aus eurCent (wie „Dein echtes Geld“).
+function xlTagBroker(tags,o){const ST=!!o.steuer,HW=Object.keys(S.wtx).length>0,TZ=Object.values(S.tag).some(t=>t.time),CX=!ST||!!o.cx;
+  const TS=xlSortT(ST?tags.filter(t=>t.status==='ok'):tags,o.y),EB=TS.some(([t])=>t.fiat&&t.eurBank>0);
   const tw=t=>t.wq==='q'?'Wallet offen':t.wq==='g'?(t.kind==='aus'?'Geschenk gemacht':'Geschenk erhalten'):t.wallet;
   const col=[...(ST?[]:[['Tag-ID',10,(t)=>t.id]]),['Datum',11,(t,a)=>X.D(a.date)],
     // Ab 0.184 (Florians Regel ab 0.181, GESTALTUNG Abschnitt 7): die Zeit von Tag heißt „Zypern-Zeit“ (bis 0.183 „Zeit beim Broker (Zypern)“ in der
@@ -14562,38 +14654,54 @@ function xlTagBroker(tags,o){const ST=!!o.steuer,HW=Object.keys(S.wtx).length>0,
     // (Florians Antwort 7 zur Freigabe 0.184)
     ...(TZ?[['Zypern-Zeit',11,t=>t.tz==='datei'?'':t.time||''],[ST&&o.DE?'Zeit (Deutschland)':'Zeit (Österreich)',11,(t,a)=>a.time]]:[['Zeit',8,t=>t.time]]),
     // Ab 0.200 (Teil C): Coin „anderer Coin“, ohne Menge und Wallet (das Tool rechnet die Zeile nur für „Dein echtes Geld“)
-    ['Art',11,t=>t.kind==='ein'?'Einzahlung':'Auszahlung'],['Betrag USD',11,t=>X.N(t.usd)],['Coin',6,t=>tagCoinT(t)],['Menge',11,t=>tagAnders(t)?'':X.N(t.qty)],['Wallet',14,t=>tagAnders(t)?'':ST?tw(t):tagWN(t)],
-    ...(ST?[]:[['Mein Geld',9,t=>t.kind==='ein'?(t.own?'ja':'nein'):'ja']]),['Status',15,t=>t.status==='ok'?'durchgeführt':'nicht durchgeführt'],
-    ['Kurs vom',11,t=>X.D(rateDateFor(tagD(t),'USD',tagT(t)))],['Kurs USD je EUR',10,(t,a,r)=>r?X.R(r):''],['Euro-Wert',12,(t,a,r,n)=>r?X.F(`${sp('Betrag USD')}${n}/${sp('Kurs USD je EUR')}${n}`,t.usd/r,2):''],
+    ['Art',11,t=>t.kind==='ein'?'Einzahlung':'Auszahlung'],['Betrag USD',11,t=>X.N(t.usd)],['Weg',11,t=>t.fiat?'Bank':tagAnders(t)?'anderer Coin':t.coin],
+    ...(CX?[['Menge',11,t=>t.fiat||tagAnders(t)?'':X.Q(t.qty)],['Wallet',14,t=>t.fiat||tagAnders(t)||t.status!=='ok'?'':ST?tw(t):tagWN(t)]]:[]),
+    ...(ST?[]:[['Mein Geld',9,t=>t.kind==='ein'?(t.own?'ja':'nein'):'ja'],['Status',15,t=>t.status==='ok'?'durchgeführt':'nicht durchgeführt']]),
+    ['Kurs vom',11,t=>X.D(rateDateFor(tagD(t),'USD',tagT(t)))],['Kurs USD je EUR',10,(t,a,r)=>r?X.R(r):''],['Euro-Wert',12,(t,a,r,n)=>r?X.F(`ROUND(${sp('Betrag USD')}${n}/${sp('Kurs USD je EUR')}${n},2)`,eurCent(t.usd,r),2):''],
+    ...(EB?[['Euro laut Kontoauszug',12,t=>t.fiat&&t.eurBank>0?X.E(t.eurBank):'']]:[]),
     ...(HW?[['verknüpft mit (Hash)',68,t=>t.wk&&S.wtx[t.wk]?S.wtx[t.wk].hash:'']]:[])];
   // Buchstabe der Spalte mit dem Namen h (A, B, …; das Blatt hat weniger als 26 Spalten)
   const sp=h=>String.fromCharCode(65+col.findIndex(c=>c[0]===h));
+  col.unshift(['Nr.',6,(t,a,r,n)=>'B'+(n-1)]);
   const rows=[col.map(c=>X.B(c[0]))];
-  tags.map(t=>[t,tA(t)]).filter(([,a])=>!o.y||a.date.slice(0,4)===o.y).sort(([,a],[,b])=>(a.date+a.time)<(b.date+b.time)?-1:1).forEach(([t,a],i)=>{const r=rateFor(tagD(t),'USD',tagT(t));rows.push(col.map(c=>c[2](t,a,r,i+2)))});
+  TS.forEach(([t,a],i)=>{const r=rateFor(tagD(t),'USD',tagT(t));rows.push(col.map(c=>c[2](t,a,r,i+2)))});
   return {name:ST?'Ein- und Auszahlungen Broker':'Tag Wallet',rows,freeze:1,widths:col.map(c=>c[1])}}
 // Ab 0.37: anderer Coin (in/aus), Währung und Betrag in USD (Kauf/Verkauf in USD), übertragener Einkaufswert (In anderen Coin getauscht). Ab 0.38:
 // Kaufdatum der schenkenden Person, Datum geschätzt, Gebühr, KESt abgezogen, keine Kryptowährung (NFT), Werte zum Weitergeben (Verschenkt). Ab 0.41:
 // Spalte „Menge angekommen“ nur, wenn ein Übertrag sie hat. Ab 0.74 Nachtrag 1: Spalte „Menge hergegeben“ nur im Excel mit allen Daten und nur, wenn ein
 // Eintrag sie hat; Zahl ohne Format (X.N zeigt nur 2 Stellen, 0,0024865 stünde als 0,00 da). Ab 0.74 (4): „Euro geschätzt“ auch, wenn der weitergegebene
 // Einkaufswert geschätzte Werte enthält. Ab 0.120: „Bezahlung erhalten“ mit dem Wert beim Erhalt (Tageswert aus der Rechnung) in der Spalte „Euro“.
-function xlEigene(list,o){const ST=!!o.steuer,DE=!!o.DE,C0=o.C0,HW=Object.keys(S.wtx).length>0;
+// Ab 0.215 (Florians Auftrag 0.215, A4, Freigabe R7): o.liste = Blatt „Krypto-Liste“ der Steuer-Excel aus demselben Baustein (Regel „Eine Wurzel“):
+// nur Käufe, Verkäufe, Zahlungen und Rückerstattungen (KL_ARTEN), Spalten Datum · Art · Wallet · Coin · Menge, dazu Betrag USD, Euro, Euro geschätzt und
+// Gebühr EUR/USD nur mit Inhalt; keine Spalte „Nr.“. Coin „USDC (Kartenguthaben)“ nur, wo es wirklich Kartenguthaben ist (verknüpfte Bewegung mit dem
+// Token des Kartenanbieters, wie im Blatt „Wallet-Bewegungen“), die Rückerstattung „Rückerstattung (zur Zahlung vom …)“.
+// Ab 0.215 (Florians Auftrag 0.215, B1, B2, B11, B13, Freigabe R11, R12): Name „Krypto-Einträge“ (bis 0.214 „Eigene Krypto-Einträge“), Satz oben (KE_SATZ),
+// vorne die feste Spalte „Nr.“ (E1, E2, …, xlSortE), „Was“ aus xlArt, „Nach“, „Angekommen“ und „Hergegeben“ wie die Felder der Formulare (bis 0.214 „nach
+// Wallet“, „Menge angekommen“, „Menge hergegeben“), „Herkunft“, sobald ein Eintrag aus einer Datei stammt (bis 0.214 nur mit Wallet-Dateien).
+function xlEigene(list,o){const ST=!!o.steuer,DE=!!o.DE,C0=o.C0,LI=!!o.liste;if(LI)list=list.filter(c=>KL_ARTEN.includes(c.kind));const HW=list.some(c=>cxOrigN(c)!=='von Hand');
   const QI=ST||list.some(c=>c.kind==='uebertrag'&&c.qtyIn>0),OQ=!ST&&list.some(c=>c.kind==='tauschein'&&c.otherQ>0);
   const gv={};for(const f of C0.flow)if(f.give&&f.cx!=null)gv[f.cx]=f;
   const bzE={};for(const f of C0.flow)if(f.k==='bzein'&&f.cx!=null&&isFinite(f.eur))bzE[f.cx]=f.eur;
   const xf={},xes={};for(const f of C0.flow)if(f.xfer!=null&&f.cx!=null){xf[f.cx]=f.xfer;if(f.estV)xes[f.cx]=1}
   // [Kopf, Breite, Wert(c, ev, ve, gt)]; die Steuer-Excel behält Datum, Was, Wallet, Coin und Menge immer, die anderen Spalten nur mit Inhalt
-  const col=[['Datum',11,c=>X.D(c.date)],['Was',28,c=>ST?txKind(c.kind):kindL(c)],['Wallet',14,c=>c.wallet],['nach Wallet',14,c=>c.to||''],['Coin',6,c=>c.coin],['Menge',12,c=>X.N(c.qty)],
-    ...(QI?[['Menge angekommen',12,c=>c.kind==='uebertrag'&&c.qtyIn>0?X.N(c.qtyIn):'']]:[]),['in Coin',7,c=>c.coin2||''],['Menge erhalten',13,c=>c.qty2?X.N(c.qty2):''],['anderer Coin (in/aus)',14,c=>c.other||''],
-    ...(OQ?[['Menge hergegeben',13,c=>c.kind==='tauschein'&&c.otherQ>0?c.otherQ:'']]:[]),['Währung',8,(c,ev)=>ev?(c.cur==='USD'?'USD':'EUR'):bzE[c.i]!=null?'EUR':''],['Betrag USD',12,c=>c.cur==='USD'&&c.usd!=null?X.N(c.usd):''],
+  const col=[['Datum',11,c=>X.D(c.date)],['Was',28,c=>ST||kindL(c)===KIND[c.kind]?xlArt(c,ST):kindL(c)],['Wallet',14,c=>c.wallet],['Nach',14,c=>c.to||''],['Coin',6,c=>c.coin],['Menge',12,c=>X.Q(c.qty)],
+    ...(QI?[['Angekommen',12,c=>c.kind==='uebertrag'&&c.qtyIn>0?X.Q(c.qtyIn):'']]:[]),['in Coin',7,c=>c.coin2||''],['Menge erhalten',13,c=>c.qty2?X.Q(c.qty2):''],['anderer Coin (in/aus)',14,c=>c.other||''],
+    ...(OQ?[['Hergegeben',13,c=>c.kind==='tauschein'&&c.otherQ>0?X.Q(c.otherQ):'']]:[]),['Währung',8,(c,ev)=>ev?(c.cur==='USD'?'USD':'EUR'):bzE[c.i]!=null?'EUR':''],['Betrag USD',12,c=>c.cur==='USD'&&c.usd!=null?X.N(c.usd):''],
     ['Euro',12,(c,ev,ve)=>ev&&isFinite(ve)&&!cxMissing(c).length?X.E(ve):bzE[c.i]!=null?X.E(bzE[c.i]):(c.kind==='tauschaus'&&c.eur>0?X.E(c.eur):'')],['Euro geschätzt',9,c=>(ST?cxEst(c):c.est)||xes[c.i]?'ja':''],
     ['Einkaufswert übertragen',16,c=>xf[c.i]!=null?X.E(xf[c.i]):''],['Kaufdatum der schenkenden Person',14,c=>c.gd?X.D(c.gd):''],['Kaufdatum geschätzt',10,c=>c.kind==='eingang'&&(c.estD||(DE&&!c.gd))?'ja':''],
     ...CX_GEB_H.map((h,k)=>[h,10,c=>cxGeb(c)[k]]),['KESt abgezogen',9,c=>c.kest?'ja':''],['KESt EUR',10,c=>c.kestEur>0?X.E(c.kestEur):''],['keine Kryptowährung (NFT)',10,c=>c.nft?'ja':''],
     ['Zum Weitergeben (Verschenkt)',40,(c,ev,ve,gt)=>gt],...(ST?[]:[['Notiz',30,c=>c.note||'']]),...(HW?[['Herkunft',11,c=>cxOrigN(c)]]:[])];
-  const rows=[...list].sort((a,b)=>a.date<b.date?-1:1).map(c=>{const ev=CX_FIELDS[c.kind]&&CX_FIELDS[c.kind].eur,ve=ev?cxEur(c):null;
+  const LS=xlSortE(list),rows=LS.map(c=>{const ev=CX_FIELDS[c.kind]&&CX_FIELDS[c.kind].eur,ve=ev?cxEur(c):null;
     const g=gv[c.i],gt=!g?'':DE?g.give.map(x=>`${fmtNum(x.q)} ${c.coin} gekauft am ${fD(x.kd)}, Einkaufswert ${fE.format(x.ak)}`).join(', '):`${fmtNum(g.give.q)} ${c.coin}, Ø-Preis ${fmtDec(g.give.avg,4)} €, Einkaufswert ${fE.format(g.give.q*g.give.avg)}`;
     return col.map(k=>k[2](c,ev,ve,gt))});
+  if(LI){const LK=['Datum','Was','Wallet','Coin','Menge','Betrag USD','Euro','Euro geschätzt',...CX_GEB_H];
+    const cl=col.map((k,j)=>[k,j]).filter(([k])=>LK.includes(k[0])).map(([k,j])=>k[0]==='Was'?[['Art',34],c=>klArt(c)]:k[0]==='Coin'?[['Coin',20],c=>klCoin(c)]:[[k[0],k[1]],null,j]);
+    const R2=LS.map((c,n)=>cl.map(([h,f,j])=>f?f(c):rows[n][j]));
+    const kp=cl.map(([h],j)=>['Datum','Art','Wallet','Coin','Menge'].includes(h[0])||R2.some(r=>r[j]!==''&&r[j]!=null));
+    return {name:'Krypto-Liste',rows:[cl.filter((x,j)=>kp[j]).map(([h])=>X.B(h[0])),...R2.map(r=>r.filter((v,j)=>kp[j]))],freeze:1,widths:cl.filter((x,j)=>kp[j]).map(([h])=>h[1])}}
   const keep=col.map((k,j)=>!ST||['Datum','Was','Wallet','Coin','Menge'].includes(k[0])||rows.some(r=>r[j]!==''&&r[j]!=null));
-  return {name:'Eigene Krypto-Einträge',rows:[col.filter((k,j)=>keep[j]).map(k=>X.B(k[0])),...rows.map(r=>r.filter((v,j)=>keep[j]))],freeze:1,widths:col.filter((k,j)=>keep[j]).map(k=>k[1])}}
+  const kopf=[X.B('Nr.'),...col.filter((k,j)=>keep[j]).map(k=>X.B(k[0]))],Z=rows.map((r,n)=>['E'+(n+1),...r.filter((v,j)=>keep[j])]),W=[6,...col.filter((k,j)=>keep[j]).map(k=>k[1])];
+  return ST?{name:'Krypto-Einträge',rows:[[KE_SATZ],[],kopf,...Z],freeze:3,widths:W}:{name:'Krypto-Einträge',rows:[[KE_SATZ],[],kopf,...Z],hdr:[2],skip:[0],freeze:3,widths:W}}
 function exportXlsx(){
   // Ab 0.38: Krypto in beiden Ländern (AT gleitender Ø-Preis, DE FIFO mit Haltefrist)
   // Ab 0.77 (Teil 3): ohne Land und ohne Steuersprache. Bis 0.76 rechnete alles außer DE, auch „Ohne Steuer“, als Österreich. Jetzt immer der
@@ -14625,20 +14733,22 @@ function exportXlsx(){
     cfd:{kopf:'Trading (CFD)',T,saldo:[[X.B('Saldo nach PF (am Abbuchungstag)'),X.EB(T.tax)],['zur Information: Gewinnauszahlungen',X.E(T.pw)]]},
     rest:[...(C.n?[[X.B('Krypto (USDC und USDT)'),X.B('EUR')],['Gewinne',X.E(cy.gain)],['Verluste',X.E(cy.loss)],[X.B('Saldo'),X.EB(cy.gain+cy.loss)],
       ...(fre?[['Nicht enthalten: Einzahlungen, die nicht eigenes Geld sind (USD)',X.N(fre)]]:[]),...(keptText(C,null,undefined,1)?[['Fehlender Einkauf',keptText(C,null,undefined,1)]]:[]),[]]:[]),
-      [X.B('Annahmen')],...assumptions({pay:payBN(C,null),cx:C.n>0,tb:accs.some(a=>S.accounts[a].factor>1)}).map(a=>['',a])]});
+      [X.B('Annahmen')],...assumptions({pay:payBN(C,null),cx:C.n>0,tb:accs.some(a=>S.accounts[a].factor>1)}).map(a=>['',X.W(a)])]});
   const shMo=XA?XA.monate:xlMonate(R,{nach:NPF,pw:true,krypto:m=>C.byM[m]||0,kryptoSumme:cy.gain+cy.loss}),shWo=XA?XA.wochen:xlWochen(R,{nach:NPF,pw:true});
   const shKo=xlKonten(R,accs,{voll:true,nach:NPF}),shTr=XA?XA.trades:xlTrades(positions(R),accs,{}),shBu=xlBuchungen(R,{zeitDT:!!XA});
   // Ab 0.166 (Ablauf „Eine Wurzel“, Runde 5): die Krypto-Blätter aus den Bausteinen beider Excel (xlKrypto, xlBestand, xlCoinGeb, xlTagBroker, xlEigene).
   // Das Blatt „Verkäufe nach FIFO“ gibt es hier nicht (Rechnung immer gleitender Ø-Preis; bis 0.165 stand dafür hier Code, der nie lief). Ab 0.120: je
   // Jahr die Summe der erhaltenen Bezahlungen (Wert beim Erhalt), neutral benannt (ohne Steuerbezug, GESTALTUNG Abschnitt 13). Bestand zum Jahresende
   // (BMF Rn. 104): Excel eines Jahres zum 31.12., Excel aller Jahre je Jahr ein Block.
-  const shKr=xlKrypto(C.flow,{DE,alle:true,lab:f=>f.label,bz:bzYears(C).map(y=>[`Bezahlungen erhalten ${y} (Summe, Wert beim Erhalt)`,bzSum(C,y)])});
+  // Ab 0.215 (B2): Nummern E und B aus allen Einträgen und allen Tag-Zeilen, wie die Blätter „Krypto-Einträge“ und „Tag Wallet“
+  const cxA=S.cx.map((c,i)=>Object.assign({i},c)),NR=xlNr(cxA,xlSortT(Object.values(S.tag),null));
+  const shKr=xlKrypto(C.flow,{DE,alle:true,nr:NR,lab:f=>f.label,bz:bzYears(C).map(y=>[`Bezahlungen erhalten ${y} (Summe, Wert beim Erhalt)`,bzSum(C,y)])});
   const shBe=C.n?xlBestand([...new Set(C.flow.map(f=>f.d.slice(0,4)))].sort().map(yy=>[yy+'-12-31',X.D(yy+'-12-31')]),{L,DE,name:'Bestand zum Jahresende'}):null;
-  const shGe=xlCoinGeb(C.fees,{DE,lab:f=>f.label});
+  const shGe=xlCoinGeb(C.fees,{DE,alle:true,nr:NR,lab:f=>f.label});
   const shTg=xlTagBroker(Object.values(S.tag),{y:null});
   // Ab 0.166 (OFFEN „Aus 0.165“): die Breiten kommen aus den Spalten (xlEigene). Bis 0.165 fehlte in der Liste die Breite von „Menge hergegeben“, die
   // Breiten danach waren um eine Spalte verschoben (sichtbar nur ohne Trades, mit Trades setzt xNice die Breiten neu).
-  const shCx=xlEigene(S.cx.map((c,i)=>Object.assign({i},c)),{DE,C0});
+  const shCx=xlEigene(cxA,{DE,C0});
   // Ab 0.39: Bewegungen aus der Wallet-Datei. Ab 0.166 aus dem Baustein beider Excel (xlWallet).
   const shWb=xlWallet(Object.values(S.wtx).sort((a,b)=>a.ts-b.ts),{});
   // Kurse aller Ebenen (geladen, Datei, eingebaut, von Hand) mit Quelle, darunter die Quellenangabe der EZB. Ab 0.166 „verwendet“ aus der Wurzel
@@ -14705,7 +14815,8 @@ function xSheet(name,cols,items,extra){
    Zellstile dürfen dort ein Objekt sein: {n: Zahlenformat, b: fett, f: 'h' Kopf grau | 'g' Gruppe hinterlegt, l: 'm' dicke | 't' dünne Linie links,
    bt: dünne Linie unten, w: Umbruch, c: zentriert, i: Text mit Einzug, t: oben ausgerichtet}. xReg() legt dafür Einträge in styles.xml an (hinter den bisherigen). */
 // Zahlenformat zu den festen Stilen von X (2 €, 3 Kurs, 4 Datum, 5 Zahl, 6 € fett, 8 %, 9 Kurs genau, 10 Dauer)
-const XNF={1:0,2:164,3:165,4:166,5:167,6:164,7:0,8:10,9:168,10:169};
+// Ab 0.215: 10 Umbruch (Text), 11 Coin-Menge (171), 12 Dauer (bis 0.214 Stil 10)
+const XNF={1:0,2:164,3:165,4:166,5:167,6:164,7:0,8:10,9:168,10:0,11:171,12:169};
 // Echte Datum-Uhrzeit aus der Serverzeit 'YYYY.MM.DD HH:MM:SS' (Excel-Zahl mit Format TT.MM.JJJJ hh:mm:ss)
 const xDT=t=>t?{v:(tmUTC(t)-Date.UTC(1899,11,30))/864e5,s:{n:170}}:'';
 function xReg(){
@@ -14713,20 +14824,21 @@ function xReg(){
   const bid=(l,bt)=>{if(!l&&!bt)return 0;const k=l+'|'+bt;if(!bmap.has(k)){bmap.set(k,1+bords.length);
     bords.push(`<border>${l?`<left style="${l==='m'?'medium':'thin'}"><color rgb="FF808080"/></left>`:'<left/>'}<right/><top/>${bt?'<bottom style="thin"><color rgb="FF808080"/></bottom>':'<bottom/>'}<diagonal/></border>`)}return bmap.get(k)};
   const id=o=>{const n=o.n||0,b=o.b?1:0,f=o.f==='h'?2:o.f==='g'?3:0,l=o.l||'',bt=o.bt?1:0,w=o.w?1:0,c=o.c?1:0,i=o.i?1:0,t=o.t||w?1:0,k=[n,b,f,l,bt,w,c,i,t].join('|');
-    if(!map.has(k)){map.set(k,11+xfs.length);
+    // Ab 0.215: die angemeldeten Stile ab 13 (10 Umbruch und 11 Coin-Menge sind feste Stile beider Excel, 12 die Dauer [h]:mm; bis 0.214 ab 11, Dauer 10)
+    if(!map.has(k)){map.set(k,13+xfs.length);
       const al=w||c||i||t?`<alignment${c?' horizontal="center" vertical="center"':(i?' horizontal="left" indent="1"':'')+(t?' vertical="top"':'')}${w?' wrapText="1"':''}/>`:'';
       xfs.push(`<xf numFmtId="${n}" fontId="${b}" fillId="${f}" borderId="${bid(l,bt)}" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1"${al?` applyAlignment="1">${al}</xf>`:'/>'}`)}
     return map.get(k)};
-  // styles.xml der Excel mit allen Daten: Dauer [h]:mm (Stil 10 wie bisher), Datum-Uhrzeit, Füllungen, Linien und die angemeldeten Stile
-  const styles=st=>st.replace('<numFmts count="5">','<numFmts count="7">').replace('</numFmts>','<numFmt numFmtId="169" formatCode="[h]:mm"/><numFmt numFmtId="170" formatCode="dd.mm.yyyy hh:mm:ss"/></numFmts>')
+  // styles.xml der Excel mit allen Daten: Dauer [h]:mm (ab 0.215 Stil 12, bis 0.214 Stil 10), Datum-Uhrzeit, Füllungen, Linien und die angemeldeten Stile
+  const styles=st=>st.replace('<numFmts count="6">','<numFmts count="8">').replace('</numFmts>','<numFmt numFmtId="169" formatCode="[h]:mm"/><numFmt numFmtId="170" formatCode="dd.mm.yyyy hh:mm:ss"/></numFmts>')
     .replace('<fills count="2">',`<fills count="${2+fills.length}">`).replace('</fills>',fills.map(c=>`<fill><patternFill patternType="solid"><fgColor rgb="${c}"/><bgColor indexed="64"/></patternFill></fill>`).join('')+'</fills>')
     .replace('<borders count="1"><border/></borders>',`<borders count="${1+bords.length}"><border/>${bords.join('')}</borders>`)
-    .replace('<cellXfs count="10">',`<cellXfs count="${11+xfs.length}">`).replace('</cellXfs>','<xf numFmtId="169" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>'+xfs.join('')+'</cellXfs>');
+    .replace('<cellXfs count="12">',`<cellXfs count="${13+xfs.length}">`).replace('</cellXfs>','<xf numFmtId="169" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>'+xfs.join('')+'</cellXfs>');
   return {id,styles};
 }
 // Zelle mit Gruppen-Stil (Linie links, Hintergrund), Zahlenformat bleibt
 function xCell(c,ex){if(c==null||c==='')return {v:'',s:Object.assign({},ex)};if(typeof c!=='object')return {v:c,s:Object.assign({},ex)};
-  const s=typeof c.s==='object'?c.s:{n:XNF[c.s]||0,b:c.s===1||c.s===6?1:0};return Object.assign({},c,{s:Object.assign({},s,ex)})}
+  const s=typeof c.s==='object'?c.s:Object.assign({n:XNF[c.s]||0,b:c.s===1||c.s===6?1:0},c.s===10?{w:1,t:1}:{});return Object.assign({},c,{s:Object.assign({},s,ex)})}
 // Tabelle mit zweizeiligem Kopf: Zeile 1 die Gruppen (verbunden), Zeile 2 die Spalten. groups = [{h, cols:[{h, c: Eintrag → Zelle, sub}]}].
 // Vor jeder Gruppe eine dicke Linie, vor sub-Spalten eine dünne, Gruppen abwechselnd hinterlegt. Erste Spalte: Bezeichnung (it.l).
 function xGroupTable(sh,label,groups,items){
@@ -14742,7 +14854,7 @@ function xGroupTable(sh,label,groups,items){
 // Geschätzte Zeichenbreite einer Zelle, wie Excel sie zeigt
 function xLen(c){if(c==null||c==='')return 0;if(typeof c!=='object')return String(c).length;const v=c.v;if(typeof v!=='number')return String(v==null?'':v).length;if(!isFinite(v))return 0; // leer (z. B. fehlender Kurs)
   const n=typeof c.s==='object'?c.s.n:XNF[c.s]||0;
-  switch(n){case 164:return fmtDec(v,2).length+2;case 167:return fmtDec(v,2).length;case 10:return fmtDec(v*100,2).length+2;case 166:return 10;case 170:return 19;case 165:return 6;case 168:return 8;case 169:return 6;
+  switch(n){case 164:return fmtDec(v,2).length+2;case 167:return fmtDec(v,2).length;case 10:return fmtDec(v*100,2).length+2;case 166:return 10;case 170:return 19;case 165:return 6;case 168:return 8;case 169:return 6;case 171:return fmtQ8(v).length;
     default:return Math.min(String(Math.round(v*1e6)/1e6).length,12)}}
 // Zeilen, die ein Text bei Breite w (Zeichen) braucht
 function xLines(t,w){w=Math.max(4,w);let n=1,x=0;for(const word of String(t).split(/\s+/)){const l=word.length;if(x&&x+1+l>w){n++;x=l}else x+=(x?1:0)+l}return n}
@@ -14915,6 +15027,13 @@ function xlsxAll(rows,o){
 // auch die Zahlenformate (c.f.E Euro, c.f.D Datum, c.f.N Menge, c.f.U USD). Jeder Baustein erscheint nur, wenn es seinen Fall gibt.
 // Rückgabe {ann, est, q, not}: je Liste [{id, t}]. Die id steht in BAUSTEINE.md und in den Tests. Leserin ist die Steuerberatung: kein „du“,
 // keine Tool-Sprache, kein Name des Brokers, keine Vorgangsnummern, kein WUSD, kein fremdes Geld, keine Gedankenstriche.
+// Ab 0.215 (Florians Auftrag 0.215, B3.2, Freigabe R13: „Binance gibt sie aus …“, „Eine Brücke gibt sie aus …“): Satz der Annahme je Ausgeber und Coin
+// Im Block der node-Tests: nur Zeichenketten aus taxCtx (g.N Netzwerke, g.nm Namen, g.von/g.bis Tage der Zugänge, g.menge gerundete Menge) und c.f.D
+function varSatz(g,DE,f){const N=g.N,nm=g.nm;
+  const wie=(g.iss==='Binance'?'über ':`als überbrückte ${g.coin} über `)+N+(nm.length?` (${nm.join(', ')})`:''),wer=g.iss==='Binance'?'Binance gibt sie aus':'Eine Brücke gibt sie aus';
+  let a=`Einige ${g.coin} kamen ${wie}.`;
+  if(DE&&g.von)a=(g.von===g.bis?`Am ${f.D(g.von)}`:`Zwischen ${f.D(g.von)} und ${f.D(g.bis)}`)+` kamen rund ${g.menge} ${g.coin} ${wie}.`;
+  return `${a} ${wer}, gedeckt mit ${g.coin}, nicht ${g.coin==='USDC'?'Circle':'Tether'} selbst. Gerechnet sind sie wie ${g.coin}.`+(DE&&g.wechsel?` Ein Wechsel zwischen ${g.coin} und ${nm.length?nm.join(' bzw. '):(g.iss==='Binance'?g.coin+' der BNB Chain':'überbrückten '+g.coin)} ist deshalb nicht als Verkauf gerechnet.`:'')}
 function taxBlocks(c){const DE=c.L==='DE',f=c.f,y=c.y,ann=[],est=[],q=[],not=[],A=(id,t)=>ann.push({id,t}),Q=(id,t)=>q.push({id,t});
   const und=L=>L.length>1?L.slice(0,-1).join(', ')+' und '+L[L.length-1]:L[0]||'';
   // Annahmen
@@ -14935,6 +15054,11 @@ function taxBlocks(c){const DE=c.L==='DE',f=c.f,y=c.y,ann=[],est=[],q=[],not=[],
       :`Gebühren beim Kauf erhöhen den Einkaufswert. Gebühren beim Verkauf mindern den Erlös${c.feeSale>0?`, ${y} zusammen ${f.E(c.feeSale)}`:''}.`);
     // Ab 0.137 (Florians Entscheidung und Antwort 2a): Kartenzahlungen nach Weg 1 (bestätigt, Wert in USD), mit Zahl und Summe als zweitem Satz
     if(c.card&&c.card.n)A('a-card',`Kartenzahlungen: angesetzt ist der abgebuchte Betrag ohne Kartengebühr laut Karten-App. ${y} ${c.card.n===1?'ist das 1\u00a0Zahlung mit':`sind das ${c.card.n}\u00a0Zahlungen mit zusammen`} ${f.U(c.card.usd)}${isFinite(c.card.eur)?` (${f.E(c.card.eur)})`:''}.`);
+    // Ab 0.215 (Florians Auftrag 0.215, B3.1, Wortlaut freigegeben): Kartenguthaben, nur mit Bewegungen des Kartenguthabens im Jahr
+    if(c.cardTok)A('a-cardtok','Das Kartenguthaben ist ein Token des Kartenanbieters, 1:1 an USDC gebunden. Gerechnet ist es wie USDC. Das Aufladen der Karte ist nicht als Tausch gerechnet.');
+    // Ab 0.215 (B3.2, Freigabe R13): Varianten anderer Netzwerke als Annahme je Ausgeber (bis 0.214 die Frage q-var); Deutschland mit Tag und Menge der Zugänge und,
+    // nur mit einem Wechsel im Jahr, dem Zusatz; Österreich nur der Grundsatz
+    for(const g of c.varG||[])A('a-var',varSatz(g,DE,f));
     if(c.coinFee&&!DE)A('a-coinfee','Gebühren, die in Coins bezahlt wurden (z. B. für Überträge), gelten als Verkauf zum Tageswert (EStR Rz 6178v).');
     if(c.swap)A('a-swap',DE?'Ein Tausch von Kryptowerten ist eine Veräußerung des einen und eine Anschaffung des anderen, jeweils zum Tageswert.'
       :'Ein Tausch von Krypto gegen Krypto ist steuerneutral. Der Einkaufswert geht auf den neuen Coin über.');
@@ -14963,7 +15087,7 @@ function taxBlocks(c){const DE=c.L==='DE',f=c.f,y=c.y,ann=[],est=[],q=[],not=[],
   if(DE&&c.cfd)Q('q-kosten','Sind Kommission und Swap als Kosten der Trades abziehbar?');
   if(c.cx){
     if(c.tok.length)Q('q-tok',`${c.tok.length===1?'Dieser Token ist':'Diese Token sind'} als USDC eingestuft und wie USDC gerechnet: ${c.tok.join(', ')}. Passt das?${DE?` Der Wechsel in ${c.tok.length===1?'diesen Token':'diese Token'} ist nicht als Veräußerung gerechnet.`:''}`);
-    if(c.variants)Q('q-var','Einige USDC und USDT stammen aus Varianten anderer Netzwerke (z. B. USDC.e, BSC-USD). Sie wurden nicht direkt von Circle oder Tether ausgegeben. Gerechnet sind sie wie USDC und USDT. Passt das?'+(DE?' Der Wechsel in diese Varianten ist nicht als Veräußerung gerechnet.':''));
+    // Ab 0.215 (B3.2): die Frage q-var ist eine Annahme (a-var oben); q-tok bleibt eine Frage
     if(DE&&c.coinFee)Q('q-coinfee','Gebühren, die in Coins bezahlt wurden (z. B. für Überträge), sind als Veräußerung zum Tageswert gerechnet. Passt das?');
     if(c.payN)Q('q-pay',`Bei Zahlungen mit Coins ist als ${DE?'Veräußerungspreis':'Erlös'} der Kaufpreis laut Beleg angesetzt. Oder gilt der Marktwert der hingegebenen Coins?`);
     if(c.refund.n)Q('q-refund','Eine erstattete Zahlung ist als rückgängig gerechnet: Die Coins kamen mit ihrem ursprünglichen Einkaufswert zurück. Oder sind es zwei getrennte Vorgänge?'+(c.refund.late?' Erstattungen zu Zahlungen aus dem Vorjahr sind als Zugang zum Tageswert gerechnet.':''));
@@ -14981,7 +15105,8 @@ function taxBlocks(c){const DE=c.L==='DE',f=c.f,y=c.y,ann=[],est=[],q=[],not=[],
   if(c.oc&&c.oc.length){const ein=c.oc.filter(t=>t.kind==='ein'),aus=c.oc.filter(t=>t.kind==='aus'),sum=L=>L.reduce((a,t)=>a+t.usd,0),
       tx=(L,a,b)=>L.length===1?`1\u00a0${a} über ${f.U(L[0].usd)}`:`${L.length}\u00a0${b} über zusammen ${f.U(sum(L))}`;
     Q('q-oc',`Ein- und Auszahlungen beim Broker mit anderen Coins (z. B. BTC) sind in dieser Abrechnung nicht enthalten: ${[ein.length?tx(ein,'Einzahlung','Einzahlungen'):'',aus.length?tx(aus,'Auszahlung','Auszahlungen'):''].filter(Boolean).join(', ')}. Steuerlich können sie ein Verkauf bzw. Kauf dieser Coins sein. Bitte prüfen.`)}
-  if(c.usd.on||c.usd.bank)Q('q-usd',`Das USD-Guthaben beim Broker ist unverzinst. Kursgewinne zwischen Euro und US-Dollar auf dieses Guthaben sind nicht gerechnet${c.usd.bank?', auch nicht bei Einzahlungen per Bank in Euro':''}. Sind sie steuerpflichtig?`);
+  // Ab 0.215 (Florians Auftrag 0.215, B3.3, Wortlaut freigegeben): unabhängig von der Krypto-Steuer; der Satz zum Blatt nur, wenn es in der Steuer-Excel steht
+  if(c.usd.on||c.usd.bank)Q('q-usd',`Das USD-Guthaben beim Broker ist unverzinst. Kursgewinne und -verluste zwischen Euro und US-Dollar sind nicht gerechnet.${c.usd.blatt?' Die Ein- und Auszahlungen mit Euro-Wert am Tag stehen im Blatt „Ein- und Auszahlungen Broker“.':''} Sind sie steuerpflichtig, und wie werden sie gerechnet?`);
   // Ab 0.181: Uhrzeit in Österreich bzw. Deutschland (la, lb) aus nyData (Wurzel ab 0.183 MT5_VORAUS, bis 0.182 MT5_WINTER), „Serverzeit des Brokers“ (Florians Regel, GESTALTUNG Abschnitt 7)
   for(const n of c.ny){const at=n.a===n.b?`um ${n.a} Uhr`:`zwischen ${n.a} und ${n.b} Uhr`,lt=n.a===n.b?`${n.la} Uhr`:`zwischen ${n.la} und ${n.lb} Uhr`;
     Q('q-ny',`Am 01.01.${n.Y} ${at} (Serverzeit des Brokers) gibt es Buchungen über zusammen ${f.E(n.sum)}. In ${DE?'Deutschland':'Österreich'} war es da ${lt} am 31.12.${n.Y-1}. Gehören sie ins Jahr ${n.Y-1}?`)}
@@ -15011,20 +15136,28 @@ function taxCtx(y){const L=S.ui.country==='DE'?'DE':'AT',DE=L==='DE',rows=(windo
     for(const s of C.short){if(yr(s.e.d)!==y||!(s.miss>0.005))continue;const t=s.e.t,mv=t==='x'||t==='o'?t:t==='v'||t==='tv'?'v':'';
       if(mv)short.push({d:s.e.d,q:s.miss,coin:s.e.coin,what:txLab(s.e)+' ('+wDispW(s.e.w)+')',mv:mv==='v'?'':mv,other:s.e.other||''})}}
   // Bewegungen aus Wallet-Dateien, die im Jahr zählen: bestätigte Token (ohne Kartenguthaben) und Varianten, die nicht Circle oder Tether ausgegeben haben
-  const cntY=m=>(m.st==='tag'||m.st==='cx')&&yr(m.date)===y,tok={};let variants=false;
-  for(const m of Object.values(S.wtx)){if(!cntY(m)||m.card)continue;if(m.tok)tok[tokOf(m)]=`${m.tok.sym} (${m.tok.name&&m.tok.name!==m.tok.sym?m.tok.name+', ':''}${wNet(m.net)})`;else if(m.iss!=='Circle'&&m.iss!=='Tether')variants=true}
+  // Ab 0.215 (Florians Auftrag 0.215, B3.2): Varianten je Ausgeber und Coin (varG: Netzwerke, Namen, Zugänge mit Tag und Menge, Wechsel zwischen echtem Coin
+  // und Variante über Brücke oder Umtausch, die das Tool intern rechnet, also nie als Verkauf); B3.1: Bewegungen mit dem Kartenguthaben im Jahr (cardTok)
+  const cntY=m=>(m.st==='tag'||m.st==='cx')&&yr(m.date)===y,tok={},varG={},isVar=m=>!!m&&!m.card&&!m.tok&&!!W_CONTRACTS[m.contract]&&m.iss!=='Circle'&&m.iss!=='Tether';let variants=false,cardTok=false;
+  const vg=m=>{const W=W_CONTRACTS[m.contract],k=W.iss+'|'+W.coin;return varG[k]||(varG[k]={iss:W.iss,coin:W.coin,nets:new Set(),names:new Set(),zu:[],wechsel:false})};
+  for(const m of Object.values(S.wtx)){if(yr(m.date)!==y||m.st==='ign')continue;if(m.card)cardTok=true;
+    if(m.st==='int'&&isVar(m)){const p=S.wtx[m.brg||m.swap];if(p&&!isVar(p)&&!p.card&&!p.tok&&(p.iss==='Circle'||p.iss==='Tether')&&W_CONTRACTS[p.contract]&&W_CONTRACTS[p.contract].coin===W_CONTRACTS[m.contract].coin)vg(m).wechsel=true}
+    if(!cntY(m)||m.card)continue;if(m.tok)tok[tokOf(m)]=`${m.tok.sym} (${m.tok.name&&m.tok.name!==m.tok.sym?m.tok.name+', ':''}${wNet(m.net)})`;else if(m.iss!=='Circle'&&m.iss!=='Tether'){variants=true;
+      if(isVar(m)){const W=W_CONTRACTS[m.contract],g=vg(m);g.nets.add(W.net);if(W.sym||W.br)g.names.add(W.sym||W.br);if(wSide(m)==='in')g.zu.push({d:m.date,q:m.qty})}}}
   const rf=S.cx.filter(c=>c.kind==='rueckerst'&&c.date&&yr(c.date)===y&&!cxMissing(c).length);
   const os=String(S.ui.deOther||'').trim();
   const c={L,y,opt:!DE&&!!S.ui.opt,cfd:R.length>0,pf:Math.abs(T.fee)>0.004,tbF:fac.length>1?'mix':fac.length?fI.format(fac[0]):null,cx,
     dep:fl.some(f=>f.k==='tagein'),wd:fl.some(f=>f.k==='tagaus'),feeSale:DE?cy.wk:cy.fee,feeBuy:S.cx.some(c=>c.kind==='kauf'&&c.fee>0&&yr(c.date)===y),
     coinFee:C.fees.some(inY),swap:fl.some(f=>f.k==='tausch'),xfer:fl.filter(f=>f.xfer!=null).map(f=>({d:f.d,q:-f.q,coin:f.coin,other:f.other,ak:f.xfer})),
     frei:DE?{g:cy.gain+cy.loss,o:os?parseDe(os):NaN,fg:freiGrenze(y)}:null,est,short,
-    janFee:!DE&&jf?jf:null,tok:Object.values(tok),variants,payN:payBN(C,y),card:(L=>({n:L.length,usd:L.reduce((a,x)=>a+x.usd,0),eur:L.reduce((a,x)=>a+cxEur(x),0)}))(cx?S.cx.filter(x=>x.date&&yr(x.date)===y&&payWeg1(S,x)&&!cxEst(x)&&!cxMissing(x).length&&x.usd>0):[]),refund:{n:rf.length,late:rf.some(c=>{const p=cxById(c.of);return p&&p.date&&yr(p.date)!==y})},
+    janFee:!DE&&jf?jf:null,tok:Object.values(tok),variants,cardTok,
+    varG:Object.values(varG).filter(g=>g.nets.size).map(g=>{const nets=[...g.nets].map(n=>n==='bnb'?'die BNB Chain':W_NET[n].n),ds=[...new Set(g.zu.map(x=>x.d))].sort(),q=g.zu.reduce((s,x)=>s+x.q,0);
+      return {iss:g.iss,coin:g.coin,N:nets.length>1?nets.slice(0,-1).join(', ')+' und '+nets[nets.length-1]:nets[0],nm:[...g.names],von:ds[0]||'',bis:ds[ds.length-1]||'',menge:q>=1?fI.format(Math.round(q)):fmtDec(q,2),wechsel:g.wechsel}}),payN:payBN(C,y),card:(L=>({n:L.length,usd:L.reduce((a,x)=>a+x.usd,0),eur:L.reduce((a,x)=>a+cxEur(x),0)}))(cx?S.cx.filter(x=>x.date&&yr(x.date)===y&&payWeg1(S,x)&&!cxEst(x)&&!cxMissing(x).length&&x.usd>0):[]),refund:{n:rf.length,late:rf.some(c=>{const p=cxById(c.of);return p&&p.date&&yr(p.date)!==y})},
     kest:!DE&&cy.nK?cy.kest:null,lost:DE?fl.filter(f=>f.k==='verloren').map(f=>({d:f.d,q:-f.q,coin:f.coin,ak:f.ak})):[],
     // Ab 0.200 (Teil C): Tag-Zeilen mit anderem Coin im Steuerjahr (nur mit Krypto in der Abrechnung), für die offene Frage q-oc
     oc:S.ui.cxIncl!==false?tagOcJahr(y):[],
-    usd:{on:Object.values(S.tag).some(t=>t.status==='ok'&&yr(tagD(t))===y),bank:Object.values(S.tag).some(t=>t.fiat&&t.kind==='ein'&&yr(tagD(t))<=y)},
-    ny:nyData(rows,y),cxSaldo:cy.gain+cy.loss,not:taxNotItems(L),f:{E:v=>fE.format(v).replace(' €',' €'),D:fD,N:v=>fN.format(v),U:v=>usd(v).replace(' USD',' USD')}};
+    usd:{on:Object.values(S.tag).some(t=>t.status==='ok'&&yr(tagD(t))===y),bank:Object.values(S.tag).some(t=>t.fiat&&t.kind==='ein'&&yr(tagD(t))<=y),blatt:tgSteuer(y).length>0},
+    ny:nyData(rows,y),cxSaldo:cy.gain+cy.loss,not:taxNotItems(L).filter(x=>S.ui.cxIncl!==false||!TAX_NOT_CX.includes(x.id)),f:{E:v=>fE.format(v).replace(' €',' €'),D:fD,N:v=>fN.format(v),U:v=>usd(v).replace(' USD',' USD')}};
   // Ab 0.203: Buchungen „noch unklar“ des Steuerjahres von Konten mit „Zählt“ für die offene Frage q-unklar, aus derselben Wurzel wie der Hinweis der
   // Karte „CFD {Jahr}“ (unklarDeals, unklarEur), mit den Zahlenformaten der Bausteine
   c.unklar=unklarListe(unklarDeals({jahr:y,zaehlt:true}).map(x=>({a:x.a,t:unklarAm(x,c.f.E,c.f.U)})),0);
@@ -15060,7 +15193,15 @@ function taxTabH(X,teil){const DE=X.DE;let g='';const L=taxRows(X,1).filter(x=>{
   return `<colgroup><col><col class="txe"><col class="txk"></colgroup><tr><th>Posten</th><th>EUR</th><th>${DE?'Anlage und Zeile':'Kennzahl E1kv'}</th></tr>`+(body||'<tr><td colspan="3" class="small">In diesem Jahr gibt es keine Buchungen der zählenden Konten.</td></tr>')}
 // Ab 0.195: das Häkchen „Krypto in diese Abrechnung aufnehmen“ in der Karte „Krypto {Jahr}“ (Österreich und Deutschland), eigene Zeile direkt unter
 // dem Titel, an und aus an derselben Stelle (Florians Freigabe 0.195, A1 und A2). Wortlaut wie bis 0.194. Nicht im Druck.
-const taxCxTickH=inc=>`<p class="txck noprint"><label><input type="checkbox" data-cxincl="1"${inc?' checked':''}> Krypto in diese Abrechnung aufnehmen <span class="small">(normalerweise angehakt lassen)</span></label></p>`;
+// Ab 0.215 (Florians Freigabe 0.215, R3): ohne „(normalerweise angehakt lassen)“, die Krypto-Steuer ist standardmäßig aus
+const taxCxTickH=inc=>`<p class="txck noprint"><label><input type="checkbox" data-cxincl="1"${inc?' checked':''}> Krypto in diese Abrechnung aufnehmen</label></p>`;
+// Ab 0.215 (Florians Auftrag 0.215, A2.4, AT freigegeben, DE Florians Freigabe): Satz der Karte „Krypto {Jahr}“ bei „aus“ (S-24, S-25), ohne Satz,
+// dass Krypto in Zusammenfassung, Excel und Steuerschätzung fehlt (A3) und ohne Namen eines Tools
+// Ab 0.215 (Florians Auftrag 0.215, A4, Freigabe R6 und R7): Häkchen „Krypto-Liste in die Steuer-Excel aufnehmen“ unter dem Satz der Karte bei „aus“,
+// nur wenn das Jahr Zeilen für die Liste hat (klZeilen); darunter klein und grau, bündig unter dem Text des Häkchens, Florians Satz. Nicht im Druck.
+const taxCxListeH=(k,y)=>klZeilen(y).length?`<div class="txck txli noprint"><input type="checkbox" id="tx-cxl-${k}" data-cxliste="1"${S.ui.cxListe===true?' checked':''}><label for="tx-cxl-${k}">Krypto-Liste in die Steuer-Excel aufnehmen</label><span class="small">Nur Tatsachen, ohne Steuerrechnung: Käufe, Verkäufe, Zahlungen mit Coins und Rückerstattungen.</span></div>`:'';
+const TAX_CX_AUS={AT:'Eine Einzahlung bei Tag mit USDC oder USDT ist steuerlich ein Verkauf dieser Coins. Die Krypto-Steuer ist in diesem Tool aus. Krypto-Gewinne sind trotzdem steuerpflichtig.',
+  DE:'Eine Einzahlung bei Tag mit USDC oder USDT ist steuerlich ein Verkauf dieser Coins. Die Krypto-Steuer ist in diesem Tool aus. Gewinne aus Coins, die du höchstens ein Jahr gehalten hast, können trotzdem steuerpflichtig sein.'};
 // Ab 0.73: Begriff oder (i) mit Zusatz, der von den Daten abhängt; der feste Text bleibt in h0
 function glSet(k,extra,t){const x=GL[k]||(GL[k]={t:t||k,h:''});if(x.h0==null)x.h0=x.h;x.h=x.h0+(x.h0&&extra?'\n':'')+(extra||'')}
 // Ab 0.72 (3.3): Zusammenfassung für die Steuerberatung. Seite 1 nur Zahlen, ab Seite 2 Annahmen, geschätzte Werte, offene Fragen, was nicht enthalten ist.
@@ -15110,11 +15251,17 @@ const bzAny=()=>S.cx.some(c=>c.kind==='bzein');
 const BZ_TAX='bezahlungen in Coins versteuerst du gesondert. Bei Coins rechnet das Tool nur, was danach mit ihnen passiert';
 const bzLine=(C,y)=>{const v=bzSum(C,y);return v>0?`<p class="sigl">Bezahlungen in Coins erhalten ${y}: ${fE.format(v)} (Wert beim Erhalt).</p>`:''};
 const txKind=k=>k==='hatte'?'Bestand von früher':KIND[k];
+// Ab 0.215 (Florians Auftrag 0.215, A4, Freigabe R7): Arten der Krypto-Liste und ihre eine Auswahl (Häkchen und Blatt), Name der Art und Coin je Zeile
+const KL_ARTEN=['kauf','verkauf','bezahlung','rueckerst'];
+const klZeilen=y=>S.cx.map((c,i)=>Object.assign({i},c)).filter(c=>KL_ARTEN.includes(c.kind)&&String(c.date||'').slice(0,4)===String(y));
+const klArt=c=>{if(c.kind!=='rueckerst')return KIND[c.kind];const p=S.cx.find(x=>x.id===c.of&&x.kind==='bezahlung');return p&&p.date?`Rückerstattung (zur Zahlung vom ${fD(p.date)})`:KIND[c.kind]};
+const klCoin=c=>c.wk&&S.wtx[c.wk]&&S.wtx[c.wk].card?`${c.coin} (Kartenguthaben)`:c.coin;
 function taxXlsx(y){
   const Z=taxCtx(y),{B,R,T,DE,ds}=Z,L=DE?'DE':'AT',cxOn=S.ui.cxIncl!==false,C0=Z.C,C=cxOn?C0:{flow:[],byY:{},byM:{},n:0,short:[],sales:[],fees:[],pots:[]};
   const cy=Object.assign({gain:0,loss:0,gainK:0,lossK:0,nK:0,kest:0,fee:0,vp:0,ak:0,wk:0,free:0,n:0,nT:0},C.byY[y]);
   const accs=taxAccs(),yEnd=y+'-12-31',land=DE?'Deutschland':'Österreich',yr=d=>String(d||'').slice(0,4);
-  const bl=(t,L,num)=>L.length?[[X.B(t)],...L.map((x,i)=>['',(num?(i+1)+'. ':'')+x.t]),[]]:[];
+  // Ab 0.215 (B4): Annahmen, Geschätzte Werte und Offene Fragen mit Zeilenumbruch in Spalte B (X.W), „Was nicht enthalten ist“ wie bisher
+  const bl=(t,L,num,w)=>L.length?[[X.B(t)],...L.map((x,i)=>['',w?X.W((num?(i+1)+'. ':'')+x.t):(num?(i+1)+'. ':'')+x.t]),[]]:[];
 
   // Ab 0.165 (Schritt 11a): die sechs Blätter beider Excel aus den Bausteinen (Block „Blätter beider Excel“), mit den Einstellungen der Steuer:
   // Übersicht mit Kennzahlen nach Land, Monate, Wochen und Konten ohne Gewinnauszahlungen und ohne Kontonamen (4.5, 4.6), Spalte nach der
@@ -15128,7 +15275,7 @@ function taxXlsx(y){
      ...(Math.abs(cy.free)>0.004?[['nachrichtlich: steuerfrei (über ein Jahr gehalten)',X.E(cy.free)]]:[]),['Freigrenze '+y+' (alle privaten Veräußerungsgeschäfte zusammen)',X.E(freiGrenze(y))],[]]:[]),
    ...(cxOn&&C.n&&!DE?[[X.B('Kryptowährungen (§ 27b EStG)'),X.B('EUR')],...(cy.nK?[['Mit KESt-Abzug: Überschüsse = E1kv Kennzahl 173',X.E(cy.gainK)],['Mit KESt-Abzug: Verluste = E1kv Kennzahl 175',X.E(cy.lossK)]]:[]),
      ['Überschüsse = E1kv Kennzahl 174',X.E(cy.gain-cy.gainK)],['Verluste = E1kv Kennzahl 176',X.E(cy.loss-cy.lossK)],[X.B('Saldo'),X.EB(cy.gain+cy.loss)],...(cy.nK?[['nachrichtlich: abgezogene KESt = E1kv Kennzahl 899',X.E(cy.kest)]]:[]),['Regelbesteuerungsoption gewünscht',S.ui.opt?'ja':'nein'],[]]:[]),
-   ...bl('Annahmen',B.ann),...bl('Geschätzte Werte (Belege fehlen)',B.est),...bl('Offene Fragen',B.q,1),...bl('Was nicht enthalten ist',B.not)]});
+   ...bl('Annahmen',B.ann,0,1),...bl('Geschätzte Werte (Belege fehlen)',B.est,0,1),...bl('Offene Fragen',B.q,1,1),...bl('Was nicht enthalten ist',B.not)]});
   const ov=ovS.rows;
   while(ov.length&&!ov[ov.length-1].length)ov.pop();
   // Ab 0.165 (Fund E, Florians Antwort 1 zur Freigabe 0.165): In Deutschland ist die Performance Fee nicht abgezogen (Anlage KAP Zeile 19 = Ergebnis).
@@ -15143,24 +15290,36 @@ function taxXlsx(y){
   // ab 0.120 (Florians Antwort im Plan) Summen- und Einkommenszeile der erhaltenen Bezahlungen, die Zugänge stehen oben wie ein Kauf; Bestand am
   // 31.12., bei unvollständigem Jahr am Datenstand (4.11); Ein- und Auszahlungen beim Broker (bis 0.71 „Tag Wallet“) ohne Vorgangsnummer, ohne „Mein
   // Geld“, ohne fremdes Geld (4.2, 4.4); eigene Krypto-Einträge ohne Notiz, eine Spalte nur, wenn im Jahr etwas darin steht (4.5, 4.7).
-  const bz=bzSum(C,y),shKr=xlKrypto(C.flow.filter(f=>yr(f.d)===y),{DE,lab:txLab,bz:bz>0?[[`Summe Bezahlungen in Coins erhalten ${y} (Einkommen, gesondert zu versteuern, Wert beim Erhalt)`,bz]]:[]});
-  const shFf=DE?xlFifo(C.sales.filter(s=>yr(s.d)===y)):null;
+  // Ab 0.215 (Florians Auftrag 0.215, B2, B5, B6): Nummern E und B aus denselben Listen wie die Blätter (Einträge des Jahres, durchgeführte eigene Tag-Zeilen
+  // des Jahres), Spalte „aus“ in Krypto-Rechnung, FIFO und Gebühren in Coins
+  const fremd=t=>t.kind==='ein'&&!t.own,tgOk=Object.values(S.tag).filter(tgEigen),cxY=S.cx.map((c,i)=>Object.assign({i},c)).filter(c=>yr(c.date)===y);
+  const NR=xlNr(cxY,tgSteuer(y));
+  const bz=bzSum(C,y),shKr=xlKrypto(C.flow.filter(f=>yr(f.d)===y),{DE,lab:txLab,nr:NR,bz:bz>0?[[`Summe Bezahlungen in Coins erhalten ${y} (Einkommen, gesondert zu versteuern, Wert beim Erhalt)`,bz]]:[]});
+  const shFf=DE?xlFifo(C.sales.filter(s=>yr(s.d)===y),{nr:NR}):null;
   const part=ds&&ds<yEnd&&yr(ds)===y,end=part?ds:yEnd;
   const shBe=cxOn&&C.n?xlBestand([[end,part?fD(ds)+' (Datenstand)':X.D(end)]],{L,DE,name:part?'Bestand':'Bestand zum Jahresende',steuer:true}):null;
-  const shGe=xlCoinGeb(C.fees.filter(f=>yr(f.d)===y),{DE,lab:txLab});
-  const fremd=t=>t.kind==='ein'&&!t.own;
-  const shTg=xlTagBroker(Object.values(S.tag).filter(t=>!fremd(t)),{steuer:true,DE,y});
-  const shCx=xlEigene(S.cx.map((c,i)=>Object.assign({i},c)).filter(c=>yr(c.date)===y),{steuer:true,DE,C0});
+  const shGe=xlCoinGeb(C.fees.filter(f=>yr(f.d)===y),{DE,lab:txLab,nr:NR});
+  const shTg=xlTagBroker(tgOk,{steuer:true,DE,y,cx:cxOn&&C.n>0});
+  const shCx=xlEigene(cxY,{steuer:true,DE,C0});
   // Wallet-Bewegungen: Broker statt „Tag“, Zuordnung mit Datum, ohne fremdes Geld, ignoriert mit Grund, Kartenguthaben statt WUSD (4.2 bis 4.4, 4.11);
   // ab 0.166 aus dem Baustein beider Excel (xlWallet mit steuer)
   const shWb=xlWallet(Object.values(S.wtx).filter(m=>yr(m.date)===y&&!(m.st==='tag'&&S.tag[m.ref]&&fremd(S.tag[m.ref]))).sort((a,b)=>a.ts-b.ts),{steuer:true});
   // Kurse: nur Tage, die die Rechnung des Jahres verwendet (CFD im Jahr, Krypto bis 31.12.), Quelle „EZB“ (4.8). Ab 0.166 aus der Wurzel kursTage:
   // eigene Tag-Zeilen, die durchgeführt sind, und die Tage, an denen die Krypto-Rechnung den Kurs holt (bis 0.165 jeder Tag eines eigenen Eintrags)
-  const shKu=xlKurse(kursTage(R,Object.values(S.tag).filter(t=>!fremd(t)&&t.status==='ok'&&yr(tagD(t))<=y),cxOn?C:null,y),{});
+  // Ab 0.215 (Florians Auftrag 0.215, A3): Bei „aus“ fehlen Krypto-Rechnung, FIFO, Bestand, Gebühren in Coins, Krypto-Einträge und Wallet-Bewegungen
+  // ohne Satz dazu. Kurse: die Tag-Zeilen nur, wenn ihr Blatt in der Excel steht (bis 0.214 immer); bei „aus“ die Krypto-Rechnung nicht (wie bis 0.214).
+  // Ab 0.215 (B5): Das Blatt der Ein- und Auszahlungen steht in beiden Ländern, sobald es im Jahr durchgeführte eigene Ein- oder Auszahlungen bei Tag gibt,
+  // egal ob die Krypto-Steuer an oder aus ist (bis 0.214 nur mit Krypto an, in Deutschland auch mit irgendwelchen Tag-Daten oder Einträgen).
+  const mitTg=shTg.rows.length>1;
+  // Ab 0.215 (A4): Krypto-Liste nur bei „aus“, mit Häkchen und mit Zeilen im Jahr; ihre Kurse sind die Tage der Zeilen in USD
+  const KLz=!cxOn&&S.ui.cxListe===true?klZeilen(y):[],shKl=KLz.length?xlEigene(KLz,{steuer:true,DE,C0,liste:true}):null;
+  const klTage=KLz.filter(c=>c.cur==='USD'&&c.usd!=null).map(c=>rateDateFor(c.date,'USD',c.time||''));
+  const shKu=xlKurse(new Set([...kursTage(R,mitTg?tgOk.filter(t=>yr(tagD(t))<=y):[],cxOn?C:null,y),...klTage].filter(Boolean)),{});
   const sheets=[ovS,shMo,shWo,shKo,shTr,shBu];
   if(cxOn&&C.n){sheets.push(shKr);if(DE)sheets.push(shFf);sheets.push(shBe);if(shGe.rows.length>1)sheets.push(shGe)}
-  if((cxOn&&C.n)||(DE&&(Object.keys(S.tag).length||S.cx.length)))sheets.push(shTg,shCx);
-  if(shWb.rows.length>1)sheets.push(shWb);
+  // Ab 0.215 (B5): Krypto-Einträge nur mit Krypto-Steuer an und Einträgen im Jahr (kein leeres Blatt nur mit Kopfzeile)
+  if(mitTg)sheets.push(shTg);if(cxOn&&C.n&&cxY.length)sheets.push(shCx);if(shKl)sheets.push(shKl);
+  if(cxOn&&shWb.rows.length>1)sheets.push(shWb);
   sheets.push(shKu);
   const blob=buildXlsx(sheets,false);const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`Trading-Bilanz-${y}.xlsx`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);maybeDonate('steuer',y);
 }
@@ -16109,7 +16268,7 @@ const GL={
   // Ab 0.86 (AU-19)
   // Ab 0.202 (Florians Auftrag 0.202, Teil 2.1, Text aus dem Plan, Antwort 2 zur Freigabe): Titel wie die Überschrift der Liste; „Anderer Coin“ aus 0.201
   // (bis 0.201 „… außer für Zeilen, bei denen du Woher/Wohin oder den Coin selbst gewählt hast.“)
-  'k-tagmeth':{t:'Per Bank oder mit Krypto?',h:'Tag nennt bei jeder Ein- und Auszahlung eine Methode. Kennt das Tool eine Methode noch nicht, fragt es beim Einfügen einmal, ob sie per Bank oder mit Krypto lief, und merkt sich die Antwort.\nHier kannst du die Antwort später ändern. Sie gilt dann für alle Buchungen mit dieser Methode, außer für die, die du schon selbst zugeordnet hast, und die mit „Anderer Coin“. Vorher fragt das Tool nach.\n<b>Per Bank</b> heißt: Überweisung in Euro, keine Wallet, keine Krypto-Steuer. <b>Mit Krypto</b> heißt: Die Buchung braucht eine Wallet und zählt für die Krypto-Steuer.'},
+  'k-tagmeth':{t:'Per Bank oder mit Krypto?',h:'Tag nennt bei jeder Ein- und Auszahlung eine Methode. Kennt das Tool eine Methode noch nicht, fragt es beim Einfügen einmal, ob sie per Bank oder mit Krypto lief, und merkt sich die Antwort.\nHier kannst du die Antwort später ändern. Sie gilt dann für alle Buchungen mit dieser Methode, außer für die, die du schon selbst zugeordnet hast, und die mit „Anderer Coin“. Vorher fragt das Tool nach.\n<b>Per Bank</b> heißt: Überweisung in Euro, keine Wallet, keine Krypto-Steuer. <b>Mit Krypto</b> heißt: Die Buchung braucht eine Wallet und zählt für die Krypto-Steuer, wenn sie an ist.'},
   'k-buchungsarten':{t:'Buchungsarten',h:'Jede Buchung im MT5-Report, die kein Trade ist, braucht eine Bedeutung. Danach rechnet das Tool:\n• Einzahlung von Kapital (z. B. Deposit, Reinvestition): Geld, das auf dein MT5-Konto kommt, mit Trading Benefit. Die Investition steigt um Betrag ÷ Trading Benefit. Das ist kein Gewinn.\n• Kapitalabzug: Du nimmst eingesetztes Geld wieder vom Konto, zum Beispiel wenn du ein Konto verkleinerst oder auflöst. Die Investition sinkt. Das ist kein Verlust.\n• Gewinnauszahlung (Profit Withdrawal): Du hebst Gewinn vom MT5-Konto ab. Ergebnis und Investition bleiben gleich. Versteuert werden die Trades, nicht die Auszahlung.\n• Performance Fee / Gebühr (z. B. PF Deduction): Sie mindert deinen Gewinn. Ob sie auch die Steuer mindert, hängt vom Land ab. Das steht im Reiter Steuer.\n• Noch unklar: Die Buchung zählt vorerst nirgends, und das Tool zeigt einen Hinweis. Ordne sie zu, sobald du weißt, was sie ist.'},
   'k-konten':{t:'Deine Konten',h:'Alle Konten aus deinen Reports. Wähle bei jedem den Trading Benefit und, wenn du möchtest, einen Namen.'},
   'k-kurse':{t:'Wechselkurse',h:`Ohne Kurse funktioniert die Auswertung in USD vollständig. Für Euro und für die Steuer braucht das Tool den Kurs jedes Tages, an dem du eine Buchung hast. Es rechnet jede Buchung mit dem Referenzkurs der Europäischen Zentralbank (EZB) vom Tag der Buchung um. An Wochenenden und Feiertagen gilt der letzte Kurs davor.
@@ -16197,8 +16356,8 @@ ${ECB_CITE}`},
   wallet:{t:'Wallet',h:'Eine Wallet im Tool ist eine Netzwerk-Adresse (z. B. 0xea01…) oder ein Konto bei einer Börse. Nutzt du dieselbe Netzwerk-Adresse in mehreren Apps, zum Beispiel in Bix und in einer Hardware-Wallet, lege sie hier nur einmal an.'},
   'k-rund':{t:'Rundherum',h:'Alles aus deinen Wallets innerhalb von 2 Stunden. Ist da wenig, zeigt das Tool bis zu 3 Bewegungen davor und danach, höchstens einen Tag entfernt.'},
   // Ab 0.207 (Florians Auftrag 0.207, Phase 1): Karte „Bestand“ als eine Zeile; die Tabelle steht im Fenster hinter dem Knopf
-  'k-cxres':{t:'Bestand',h:'Wie viele Coins im Tool am Ende des gewählten Zeitraums stehen (bei einem Jahr zum 31.12.), zusammen über alle Wallets, und was sie gekostet haben (Einkaufswert). Die Tabelle je Wallet steht im Fenster hinter dem Knopf. Dort trägst du auch ein, was deine Wallet-App zeigt. Rechnest du deine Kryptos mit einem anderen Tool, schalte die Krypto-Steuer im Reiter Steuer aus.',
-    de:'Wie viele Coins im Tool am Ende des gewählten Zeitraums stehen (bei einem Jahr zum 31.12.), zusammen über alle Wallets, und was sie gekostet haben (Einkaufswert). Die Tabelle je Wallet mit den offenen Posten und dem Tag, ab dem ein Verkauf steuerfrei ist, steht im Fenster hinter dem Knopf. Dort trägst du auch ein, was deine Wallet-App zeigt. Rechnest du deine Kryptos mit einem anderen Tool, schalte die Krypto-Steuer im Reiter Steuer aus.'},
+  'k-cxres':{t:'Bestand',h:'Wie viele Coins im Tool am Ende des gewählten Zeitraums stehen (bei einem Jahr zum 31.12.), zusammen über alle Wallets, und was sie gekostet haben (Einkaufswert). Die Tabelle je Wallet steht im Fenster hinter dem Knopf. Dort trägst du auch ein, was deine Wallet-App zeigt.',
+    de:'Wie viele Coins im Tool am Ende des gewählten Zeitraums stehen (bei einem Jahr zum 31.12.), zusammen über alle Wallets, und was sie gekostet haben (Einkaufswert). Die Tabelle je Wallet mit den offenen Posten und dem Tag, ab dem ein Verkauf steuerfrei ist, steht im Fenster hinter dem Knopf. Dort trägst du auch ein, was deine Wallet-App zeigt.'},
   // Ab 0.74 (5.2)
   ocstatus:{t:'Status',de:'<b>fertig:</b> Der Wert steht fest.\n<b>offen:</b> Es fehlt noch etwas, z. B. der Einkauf deiner USDC oder USDT, oder der Wert stammt aus Österreich. Dazu steht ein gelber Punkt in „Noch offen“.\n<b>Kurs fehlt:</b> Für diesen Tag ist noch kein Kurs geladen.',h:'<b>fertig:</b> Der Wert steht fest.\n<b>offen:</b> Ersatzwert, du hast noch nicht entschieden. Trag den echten Wert ein oder bestätige den Ersatzwert. Dazu steht ein gelber Punkt in „Noch offen“.\n<b>Ersatzwert bestätigt:</b> Du hast entschieden, den Ersatzwert zu behalten.\n<b>mit Ersatzwert:</b> Der Wert selbst ist richtig gerechnet. In seine Rechnung fließt aber ein Ersatzwert aus einem anderen Eintrag ein. Klärst du diesen Eintrag, wird er von selbst „fertig“. Ist der Ersatzwert bestätigt, bleibt er „mit Ersatzwert“.\n<b>Kurs fehlt:</b> Für diesen Tag ist noch kein Kurs geladen.'},
   ersatzwert:{t:'Ersatzwert',h:'Das Tool nimmt den Wert, wenn du den echten nicht kennst. Bei „Aus anderem Coin getauscht“ ist das der Wert deiner USDC oder USDT am Tausch-Tag. In Österreich zählt eigentlich, was dich die hergegebenen Coins damals gekostet haben. Der Ersatzwert kann deshalb zu hoch oder zu niedrig sein. In „Alle Vorgänge“ steht dafür „geschätzt“.'},
@@ -17744,7 +17903,7 @@ function renderTax(rows){
   $('tax-cx-tick').innerHTML=hasCxData?taxCxTickH(cxIncl):'';
   const cxTab=hasCx?taxTabH(XT,'cx'):'';$('t-taxcx').innerHTML=cxTab;$('tax-cx-tab').style.display=cxTab?'':'none';
   // Ab 0.120: Jahressumme „Bezahlungen in Coins erhalten“ (grau, nur über 0) nach dem Satz zum Herausnehmen
-  $('taxcx-warn').innerHTML=ocY?tagOcNoteH(y):(hasCxData&&!cxIncl?'<p class="sigl y">Krypto ist aus dieser Abrechnung herausgenommen (auch aus Zusammenfassung, Excel und Steuerschätzung). Krypto-Gewinne sind trotzdem steuerpflichtig. Nimm sie nur heraus, wenn du sie anders erklärst, z. B. mit einem eigenen Krypto-Steuertool oder über deine Steuerberatung.</p>':hasCxData?taxCxNote(C,y):'')+(hasCxData?bzLine(C,y):'');
+  $('taxcx-warn').innerHTML=ocY?tagOcNoteH(y):(hasCxData&&!cxIncl?'<p class="sigl y">'+TAX_CX_AUS.AT+'</p>'+taxCxListeH('at',y):hasCxData?taxCxNote(C,y):'')+(hasCxData?bzLine(C,y):'');
   $('tx-not-l').innerHTML=taxNotList('AT');
   // Schätzung
   if(document.activeElement!==$('other'))$('other').value=S.ui.other;
@@ -17867,6 +18026,9 @@ function taxCxNote(C,y){const L=S.ui.country==='DE'?'DE':'AT',fx=s=>s.e.t==='v'|
   return (p.length?`<p class="sigl ${sho||inc?'r':'y'} noprint">Diese Werte können sich noch ändern: In „Noch offen“ ${p.length===1&&/^1 /.test(l)?'steht':'stehen'} ${l}. <button type="button" class="btn sm" data-wfgo>Zu „Noch offen“</button></p>`:'')+
     tagOcNoteH(y)+(kt?`<p class="sigl">${kt}</p>`:'')}
 // Ab 0.72 (1.6, 3.10): Punkte von „Was das Tool nicht rechnet“ (Karte im Reiter; ohne tab die Liste für Zusammenfassung und Excel, ohne „Steuer geschätzt“)
+// Ab 0.215 (Florians Freigabe 0.215, R5): Bei „aus“ fehlen diese zwei Punkte in Zusammenfassung und Steuer-Excel (Krypto einfach weg); in der Karte
+// „Was das Tool nicht rechnet“ bleiben sie (taxNotList)
+const TAX_NOT_CX=['n-coins','n-netfee'];
 function taxNotItems(L,tab){const o=[{id:'n-coins',t:'andere Kryptowährungen als USDC und USDT (z. B. BTC, ETH)'},{id:'n-netfee',t:'Netzwerkgebühren, die in anderen Coins bezahlt wurden (z. B. ETH, BNB)'},
     {id:'n-kap',t:'andere Kapitalerträge (z. B. Zinsen, Dividenden) und der Verlustausgleich mit ihnen'}];
   // Ab 0.120 (Florians Wortlaut): nur im Reiter und nur, wenn es Einträge „Bezahlung erhalten“ gibt
@@ -17940,7 +18102,7 @@ function renderTaxDECx(y){
   $('de-cx-tick').innerHTML=X.has?taxCxTickH(inc):'';
   $('de-cx-body').style.display=X.has&&inc?'':'none';
   // Ab 0.120: Jahressumme „Bezahlungen in Coins erhalten“ (grau, nur über 0)
-  $('de-cx-warn').innerHTML=!X.has?(ocY?tagOcNoteH(y):''):(inc?taxCxNote(C,y):'<p class="sigl y">Krypto ist aus dieser Abrechnung herausgenommen (auch aus Zusammenfassung und Excel). Gewinne aus Coins, die du höchstens ein Jahr gehalten hast, sind trotzdem steuerpflichtig. Nimm sie nur heraus, wenn du sie anders erklärst, z. B. mit einem eigenen Krypto-Steuertool oder über deine Steuerberatung.</p>')+bzLine(C,y);
+  $('de-cx-warn').innerHTML=!X.has?(ocY?tagOcNoteH(y):''):(inc?taxCxNote(C,y):'<p class="sigl y">'+TAX_CX_AUS.DE+'</p>'+taxCxListeH('de',y))+bzLine(C,y);
   const form=FORM_SO[y]?`Eintragen: Anlage SO, Abschnitt „Kryptowerte“ (Formular ${y}): ${FORM_SO[y].ja} „Ja“, ${FORM_SO[y].bez} Bezeichnung (z. B. „USDC/USDT, siehe Aufstellung“), ${FORM_SO[y].zeit} Zeitpunkte laut Aufstellung, ${FORM_SO[y].vp} bis ${FORM_SO[y].wk} die Summen oben, ${FORM_SO[y].g} Gewinn/Verlust, Übertrag in ${FORM_SO[y].zur}. Als gesonderte Aufstellung dient das Excel-Blatt „Verkäufe nach FIFO“. Ob alle Verkäufe in einer Zeile stehen dürfen oder in ${FORM_SO[y].weitere}, klärst du mit deiner Steuerberatung.`:
     `Trag Verkäufe von USDC und USDT im Abschnitt Kryptowerte der Anlage SO ein. Fass sie zusammen und leg eine Aufstellung bei. Prüf die Zeilennummern im aktuellen Formular. Als gesonderte Aufstellung dient das Excel-Blatt „Verkäufe nach FIFO“.`;
   // Ab 0.195 (Freigabe A3): das (i) der Karte „Krypto“ ist k-decx mit dem Satz zu Zahlungen mit Coins und „Eintragen: …“ (bis 0.194 nach „Krypto:“ an k-taxde)
@@ -18357,6 +18519,8 @@ $('wb-td').addEventListener('click',e=>{e.stopPropagation();todoOpen()});
 // Ab 0.73 (2.1): Das Häkchen steht in der Tabelle der Jahresabrechnung, die neu gezeichnet wird
 // Ab 0.85: wie der Link in „Noch offen“ (cxTaxSet). Bricht jemand die Rückfrage ab, bleibt das Häkchen gesetzt
 document.addEventListener('change',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.cxincl)return cxTaxSet(t.checked,true).then(ok=>{if(!ok)t.checked=S.ui.cxIncl!==false})});
+// Ab 0.215 (A4): Häkchen der Krypto-Liste, wirkt nur auf die Steuer-Excel (S.ui.cxListe, Vorgabe aus; ein alter Stand ohne Feld ist aus)
+document.addEventListener('change',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.cxliste){S.ui.cxListe=t.checked;save()}});
 $('de-other').addEventListener('change',e=>{if(!askDots([[e.target,'Andere private Veräußerungsgewinne']],$('de-fg'),()=>e.target.dispatchEvent(new Event('change'))))return;S.ui.deOther=e.target.value.trim();save();render()});
 $('de-pb').oninput=e=>{S.ui.dePb=e.target.value;save();render()};
 $('de-kist').onchange=e=>{S.ui.deKist=+e.target.value;save();render()};
@@ -18373,7 +18537,8 @@ async function introDone(steps){const g=$('intro-land');
   if(!(await landOk(INTRO_LAND)))return;
   // Ab 0.184 (Regel ab 0.180, GESTALTUNG Abschnitt 8; gemessen mit 10 Konten: 296 bis 392 ms, gedrosselt bis 1.472 ms): render() und msAutoLater
   // nach dem nächsten Bild, die Begrüßung verschwindet sofort
-  S.ui.ack=true;landSetzen(INTRO_LAND);save();modalOn($('intro-modal'),false);nachBild(()=>{render();msAutoLater()});
+  // Ab 0.215: landSetzen vor S.ui.ack, damit es den neuen Stand erkennt (Krypto-Steuer aus)
+  landSetzen(INTRO_LAND);S.ui.ack=true;save();modalOn($('intro-modal'),false);nachBild(()=>{render();msAutoLater()});
   const bs=$('btn-steps');if(steps){openModal('steps-modal');MODAL_FROM=bs;return}
   // Ab 0.208 (Florians Auftrag 0.208, Phase 2d, und seine Antwort 4 zur Freigabe): „Erste Schritte“ und das „?“ leuchten gemeinsam auf, ein Schimmer läuft
   // dreimal darüber (Klasse glanz, 3 × 1,2 s); bei „Bewegung reduzieren“ steht 2,5 s ein ruhiger Ring. Ersetzt das Pulsieren von „Erste Schritte“ (.pulse).
@@ -18539,7 +18704,7 @@ $('btn-boot-wipe').onclick=()=>$('btn-wipe').onclick();
 // Ein Klick daneben schließt die Rückfrage wieder wie „Abbrechen“, auch aus dem Hinweis beim Start.
 $('btn-wipe').onclick=async()=>{if(!(await askBox({title:'Alles löschen',text:'Wirklich alle Daten aus diesem Browser löschen?',ok:'Alles löschen',danger:true,more:ASK_BK})))return;BOOT_BAD=false;S=blank();S.ui.tab='reports';save(true);try{sessionStorage.setItem(KEY+'-wiped','1')}catch(e){}location.reload()};
 // Version und Datum: bei der Weitergabe auf 1.0 und den Tag der Weitergabe setzen
-const VERSION='0.214',VDATE='29.11.2026',DL_URL='https://trading-bilanz.github.io';
+const VERSION='0.215',VDATE='30.11.2026',DL_URL='https://trading-bilanz.github.io';
 /* ================= TEXTE ZUM TAUSCHEN (ab 0.134) =================
    KOMMT: Punkte der Karte „Was vielleicht noch kommt“ im Reiter „Resonanz“, je Punkt ein Text in Anführungszeichen, getrennt mit Komma,
    z. B. const KOMMT=['Erster Punkt','Zweiter Punkt']. Solange die Liste leer ist, ist die ganze Karte unsichtbar.
@@ -19124,7 +19289,9 @@ const STEPS_ORT='Tipp: Lege die Datei an einen festen Ort, bevor du anfängst, u
 document.querySelectorAll('[data-orig]').forEach(e=>{e.innerHTML=ORIG_HTML});
 document.querySelectorAll('[data-gtk]').forEach(e=>{e.textContent=GTK});
 // Ab 0.63: „Genieße die Auswertung“ vor Wallet, damit man zuerst die Zahlen sieht
-const STEPS=['Verbinde MetaTrader 5 mit deinen Konten (einmalig, am Computer).','Speichere die Reports aus MetaTrader 5 und lade sie ins Tool.','Wähle den Trading Benefit (z. B. ×24).','Prüfe die Wechselkurse (für Euro und Steuer). Das Tool lädt fehlende Kurse von selbst.','Genieße die Auswertung.','Wallet: Füge die Tag-Daten ein und trage ein, woher die Coins kamen (von Hand oder mit der Börsen-Datei). Empfohlen für „Dein echtes Geld“ in der Auswertung und die Krypto-Steuer. Wallet-Dateien sind ein zusätzlicher Weg für Fortgeschrittene.','Sieh dir die Steuer an.','Speichere eine Sicherung.'];
+// Ab 0.215 (Florians Auftrag 0.215, A2.2, Wortlaut freigegeben): Schritt 6 nur noch mit den Tag-Daten, die Krypto-Steuer ist zuschaltbar.
+// Status von Schritt 6 unverändert: ✓, sobald es Tag-Daten gibt (stepState).
+const STEPS=['Verbinde MetaTrader 5 mit deinen Konten (einmalig, am Computer).','Speichere die Reports aus MetaTrader 5 und lade sie ins Tool.','Wähle den Trading Benefit (z. B. ×24).','Prüfe die Wechselkurse (für Euro und Steuer). Das Tool lädt fehlende Kurse von selbst.','Genieße die Auswertung.','Wallet: Füge die Tag-Daten ein. Daraus rechnet das Tool „Dein echtes Geld“ in der Auswertung. Die Krypto-Steuer für USDC und USDT kannst du dort dazuschalten.','Sieh dir die Steuer an.','Speichere eine Sicherung.'];
 // Ziel je Schritt: Reiter und Element (aufklappen und hinscrollen), bei 1 und 2 das Anleitungs-Fenster ('guide') über dem Reiter Reports
 const STEP_GO=[null,['guide','connect'],['guide','save'],['reports','acc-card'],['rates'],['stats'],['wallet','dt'],['tax'],['data']];
 // Status je Schritt: 'ok' erledigt, 'todo' offen, '' neutral (6 ohne Tag-Daten, 5 und 7 immer). Schritt 1 kann das Tool nicht prüfen, er gilt wie 2.
