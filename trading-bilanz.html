@@ -10720,6 +10720,8 @@ const TAG_PAGE={ein:'Transaction History',aus:'Withdrawals'};
 // Ab 0.47 (1.5): in der Vorschau je neuer Krypto-Zeile „Woher kamen die Coins?“ bzw. „Wohin gingen die Coins?“ (freiwillig, Vorgabe „weiß ich noch nicht“).
 // Zeilen, die eine Zeile von Hand ersetzen, behalten deren Wallet und fragen nicht.
 // Ab 0.200 (Teil C): mit „Anderer Coin“ im Rahmen keine Frage nach Woher und Wohin (keine Wallet, keine Krypto-Rechnung)
+// Ab 0.218 (Florians Freigabe 0.218, R6, D3): bei ausgeschalteter Krypto-Steuer (taxOff) ohne den Satz „„weiß ich noch nicht“ steht danach als Frage
+// in „Noch offen“.“ (die Frage kommt dann nicht, tagq fällt dort weg)
 function tagPrevW(D,M){const rep=new Set(M.hand.filter(([h])=>D.rep[h]!==false).map(([,r])=>r)),L=TAGC_OC?[]:M.add.filter(r=>!r.fiat&&!rep.has(r.id));if(!L.length)return '';
   // Ab 0.50 (1.4): am Handy je Zeile ein Block: „15.07.26 · Einzahlung · 1.129,86 USD“, darunter die Frage und die Auswahl in voller Breite (CSS #tagprev)
   const q=r=>r.kind==='ein'?'Woher kamen die Coins?':'Wohin gingen die Coins?';
@@ -10727,7 +10729,7 @@ function tagPrevW(D,M){const rep=new Set(M.hand.filter(([h])=>D.rep[h]!==false).
   // Ab 0.201 (Florians Entscheidung zu Bericht 0.200): Datum und Uhrzeit umgerechnet (tagPrevAT), die Uhrzeit als Begriff „Uhrzeit“ (tagZeitH) wie an den
   // anderen Stellen; bis 0.200 die Zeit, wie Tag sie zeigt (Zypern-Zeit). Am Handy steht in dieser Tabelle wie bisher nur das Datum (.tpt, ab 0.50).
   return `<p style="margin-top:10px"><b>Woher und wohin?</b> <span class="small">(optional)</span></p><div class="bxw"><table class="bxt tpw"><tr class="tph"><th class="l">Datum</th><th>Art</th><th>Betrag</th><th>Woher / Wohin</th></tr>${L.map((r,i)=>`<tr><td class="l">${(a=>dS(a.date)+(a.time?`<span class="tpt"> ${tagZeitH(r,a)}</span>`:''))(tagPrevAT(r))}</td><td>${r.kind==='ein'?'Einzahlung':'Auszahlung'}<span class="tpq"><br><span class="small">${q(r)}</span></span></td><td>${usd(r.usd)}</td><td><span class="tpm">${q(r)}</span>${tagWSel(r.kind,`data-tpw="${esc(r.id)}"`,(D.wsel||{})[r.id]||'~q')}<div class="tpg" data-tpg="${esc(r.id)}"${(D.wsel||{})[r.id]==='~g'?'':' hidden'}>${giftH('tp'+i,r.kind)}</div></td></tr>`).join('')}</table></div>
-    <p class="small">„weiß ich noch nicht“ steht danach als Frage in „Noch offen“. Findet das Tool die Bewegung in einer Wallet-Datei, ordnet es sie selbst zu.</p>`}
+    <p class="small">${taxOff()?'':'„weiß ich noch nicht“ steht danach als Frage in „Noch offen“. '}Findet das Tool die Bewegung in einer Wallet-Datei, ordnet es sie selbst zu.</p>`}
 // Ab 0.51 (2): nach dem Neuzeichnen die Marken fehlender Entscheidungen wieder setzen
 // Ab 0.155 (E6): Beginnt oder endet das Warten der Tag-Vorschau, zeichnet das Tool Kacheln, Reiter „Wallet“ und Knopf „＋ Daten“ neu („!“)
 let TAGP_W=false;
@@ -12875,8 +12877,9 @@ function todoItems(C){
   for(const m of PY){const w=m.wFrom,K=esc(m.k),pct=3,sure=wPaySure(S,S.wtx[m.k]);
     // Ab 0.214 (Florians Auftrag 0.214, A1): der Baustein „Kartenzahlung“ (kzNoH) statt des Satzes „Als Zahlung anlegen. Wert: abgebuchter Betrag ohne
     // Kartengebühr von [3] %.“; kz = Karte mit eigener Reihenfolge (tdCard: „Es war etwas anderes: selbst eintragen ▸“, die übrigen Knöpfe klein in einer Reihe)
+    // Ab 0.218 (Florians Freigabe 0.218, R6, D2): bei ausgeschalteter Krypto-Steuer (taxOff) sagt der zweite Satz, wofür der Eintrag dann nötig ist
     I.push(sure?{id:'m:'+m.k,mv:m.k,lv:'r',kind:'pay',t:mt(m),eur:tdEur(m.qty,m.date),ref:'m:'+m.k,form:{pre:tdPre(m.k)},
-      why:'Kartenzahlung ohne Eintrag. Ohne Eintrag fehlt sie in der Steuer.',
+      why:taxOff()?'Kartenzahlung ohne Eintrag. Ohne Eintrag stimmt der Bestand dieser Wallet nicht.':'Kartenzahlung ohne Eintrag. Ohne Eintrag fehlt sie in der Steuer.',
       sug2:kzNoH(m,false),kz:1,
       li:{d:m.date,w:w||'',what:'Kartenzahlung ohne Eintrag',q:mq(m)}}:
      {id:'m:'+m.k,mv:m.k,lv:'y',tax:1,kind:'pay',t:mt(m),eur:tdEur(m.qty,m.date),ref:'m:'+m.k,form:{pre:tdPre(m.k)},
@@ -13115,7 +13118,9 @@ function todoItems(C){
 
   // Ab 0.46 (2.7, 2.7a): Ohne Steuer oder Krypto-Steuer aus: nur die Punkte zum Bestand, alle gelb
   // Ab 0.200: auch der Punkt „… mit einem anderen Coin“ (tagoc), er sagt nur etwas zur Krypto-Steuer
-  let J=I;if(taxOff()){const TX=new Set(['gap','typo','order','bxein','bxaus','tagq','tagw','cfee','swapest','swapland','tagoc']);J=I.filter(x=>!TX.has(x.kind)&&!(x.kind==='inc'&&x.valOnly)).map(x=>x.lv==='r'?Object.assign(x,{lv:'y',eur:0}):x)}
+  // Ab 0.218 (Florians Freigabe 0.218, R6, D1): auch der Vorschlag „Kam deine Einzahlung bei Tag … aus {Wallet}?“ (W-88, Vorschlag ty 'tw'); er stellt
+  // dieselbe Frage wie tagq und tagw, die hier schon wegfallen
+  let J=I;if(taxOff()){const TX=new Set(['gap','typo','order','bxein','bxaus','tagq','tagw','cfee','swapest','swapland','tagoc']);J=I.filter(x=>!TX.has(x.kind)&&!(x.kind==='inc'&&x.valOnly)&&!(x.kind==='sug'&&x.sug&&x.sug.ty==='tw')).map(x=>x.lv==='r'?Object.assign(x,{lv:'y',eur:0}):x)}
   // Ab 0.50 Nachtrag 2 (4.2): Datei „später zuordnen“: gelber Punkt mit „Datei zuordnen“. Bestand der vorläufigen Wallet und offene Bewegungen zwischen
   // ihr und einer echten Wallet sind Folgefehler, sie stehen darunter und zählen nicht
   for(const [w,x] of Object.entries(S.wlater||{})){if(!S.wallets.includes(w))continue;
@@ -13650,6 +13655,9 @@ function keepItems(){const L=[],BK=(S.balKeep||[]).length>0,C0=(S.cxKeep||[]).so
   for(const c of S.cx)if(c.eOk&&c.kind==='tauschein'&&c.est)L.push({v:'e:'+c.id,g:1,t:`Aus ${c.other} getauscht am ${fD(c.date)}: Ersatzwert bestätigt`,th:`Aus ${esc(c.other)} getauscht am ${fD(c.date)}: ${gl('ersatzwert','Ersatzwert')} bestätigt`});
   // Ab 0.207 (Florians Auftrag 0.207, Phase 3, Punkt 4): Wert aus dem anderen Land behalten bzw. als Ersatzwert bestätigt (lwOk), nur solange es gilt
   for(const c of S.cx)if(c.lwOk&&cxSwOwn(c)&&c.evL&&c.evL!==cxLand()&&c.lwOk===cxLand())L.push({v:'l:'+c.id,g:1,t:`Aus ${c.other} getauscht am ${fD(c.date)}: ${c.lwOk==='DE'?'Wert aus Österreich behalten':'Wert aus Deutschland als Ersatzwert bestätigt'}`,th:`Aus ${esc(c.other)} getauscht am ${fD(c.date)}: ${c.lwOk==='DE'?'Wert aus Österreich behalten':`Wert aus Deutschland als ${gl('ersatzwert','Ersatzwert')} bestätigt`}`});
+  // Ab 0.218 (Florians Auftrag 0.218, Teil E, Wortlaut aus dem Plan, Freigabe R7): „Verstanden“ bei „… mit einem anderen Coin“ (W-386, t.ocOk) steht wie
+  // „Ersatzwert bestätigt“ grau mit „zurücknehmen“; nur solange der Punkt sonst stünde (Tag-Zeile mit anderem Coin, durchgeführt)
+  for(const t of Object.values(S.tag))if(t.ocOk&&tagAnders(t)&&t.status==='ok')L.push({v:'o:'+t.id,g:1,t:`${t.kind==='ein'?'Einzahlung zu Tag':'Auszahlung von Tag'} mit einem anderen Coin vom ${fD(tagAT(t).date)}, ${usd(t.usd)}: verstanden`});
   return L}
 function keepH(){const L=keepItems();return `<details class="tdkeep"${TD_KEEP?' open':''}><summary>Mit „So lassen“ erledigt (${fI.format(L.length)})</summary>${L.length?L.map(x=>x.g?`<p class="tdkp small">${x.th||esc(x.t)} <button type="button" class="btn sm" data-keepon="${esc(x.v)}">zurücknehmen</button></p>`:`<p class="tdkp">${esc(x.t)} <button type="button" class="btn primary vgnb" data-keepon="${esc(x.v)}">Wieder anzeigen</button></p>`).join(''):'<p class="small">Keine.</p>'}</details>`}
 function keepOn(v){const i=v.indexOf(':'),k=v.slice(0,i),x=v.slice(i+1);
@@ -13657,6 +13665,7 @@ function keepOn(v){const i=v.indexOf(':'),k=v.slice(0,i),x=v.slice(i+1);
   else if(k==='b'){const c=cxById(+x);if(c)delete c.bvFeeOk}
   else if(k==='e'){const c=cxById(+x);if(c)delete c.eOk}
   else if(k==='l'){const c=cxById(+x);if(c)delete c.lwOk}
+  else if(k==='o'){const t=S.tag[x];if(t)delete t.ocOk}
   else if(k==='d'){const [a,b]=x.split('|').map(Number);for(const [p,q] of [[a,b],[b,a]]){const c=cxById(p);if(c&&c.dupOk){c.dupOk=c.dupOk.filter(y=>y!==q);if(!c.dupOk.length)delete c.dupOk}}}
   save();render()}
 // Ab 0.49 (1.1), ab 0.50 als Funktion (auch für „Speichern“ in der Rückfrage, 1.2): Kartengebühr übernehmen (angehakte oder nur diese) mit „Rückgängig“.
