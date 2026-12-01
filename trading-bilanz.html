@@ -14613,6 +14613,8 @@ function xlLab(f,l,st){const c=f.cx!=null?S.cx[f.cx]:null;if(!c||f.xfee||f.aux||
   return l}
 // Ab 0.215 (Florians Auftrag 0.215, B1, Freigabe R11): Satz oben im Blatt „Krypto-Rechnung“ (beide Excel, im Excel mit allen Daten unter KR_NOTE)
 const KR_SATZ=alle=>`Jeder Vorgang mit Einkaufswert, Gewinn oder Verlust und dem Bestand danach. Die Spalte „aus“ nennt die Nummer in den Blättern „Krypto-Einträge“ (E) und „${alle?'Tag Wallet':'Ein- und Auszahlungen Broker'}“ (B).`;
+// Ab 0.217 (Florians Auftrag 0.217, 2.2, Freigabe R7, Florians Wortlaut): Satz oben im Blatt „Krypto-Liste“ der Steuer-Excel
+const KL_SATZ='Alle Vorgänge mit USDC und USDT außer Überträgen zwischen deinen eigenen Wallets. Bei Tauschen mit anderen Coins steht die Menge des anderen Coins, Käufe und Verkäufe anderer Coins stehen nicht hier.';
 const KE_SATZ='Die Krypto-Einträge, von Hand und aus Dateien von Wallets und Börsen. Aus ihnen ist das Blatt „Krypto-Rechnung“ gerechnet.';
 function xlKrypto(fl,o){const DE=!!o.DE,NR=o.nr||(()=>''),lab0=o.lab;o=Object.assign({},o,{lab:f=>xlLab(f,lab0(f),!o.alle)});
   const giveX=f=>!f.give?'':DE?' (Zum Weitergeben: '+f.give.map(x=>`${fmtNum(x.q)} ${f.coin} gekauft am ${fD(x.kd)}, Einkaufswert ${fE.format(x.ak)}`).join(', ')+')':` (Zum Weitergeben: ${fmtNum(f.give.q)} ${f.coin}, Ø-Preis ${fDec(f.give.avg,4)} €)`;
@@ -14691,14 +14693,16 @@ function xlTagBroker(tags,o){const ST=!!o.steuer,HW=Object.keys(S.wtx).length>0,
 // vorne die feste Spalte „Nr.“ (E1, E2, …, xlSortE), „Was“ aus xlArt, „Nach“, „Angekommen“ und „Hergegeben“ wie die Felder der Formulare (bis 0.214 „nach
 // Wallet“, „Menge angekommen“, „Menge hergegeben“), „Herkunft“, sobald ein Eintrag aus einer Datei stammt (bis 0.214 nur mit Wallet-Dateien).
 function xlEigene(list,o){const ST=!!o.steuer,DE=!!o.DE,C0=o.C0,LI=!!o.liste;if(LI)list=list.filter(c=>KL_ARTEN.includes(c.kind));const HW=list.some(c=>cxOrigN(c)!=='von Hand');
-  const QI=ST||list.some(c=>c.kind==='uebertrag'&&c.qtyIn>0),OQ=!ST&&list.some(c=>c.kind==='tauschein'&&c.otherQ>0);
+  // Ab 0.217 (Florians Auftrag 0.217, 3.1, Freigabe R8 a): „Bekommen“ (die bekommene Menge des anderen Coins bei „In anderen Coin getauscht“) neben
+  // „Hergegeben“; beide in beiden Excel, nur wenn ein Eintrag sie hat (bis 0.216 „Hergegeben“ nur im Excel mit allen Daten, Florians Antwort zu 0.74)
+  const QI=ST||list.some(c=>c.kind==='uebertrag'&&c.qtyIn>0),OQ=list.some(c=>c.kind==='tauschein'&&c.otherQ>0),BQ=list.some(c=>c.kind==='tauschaus'&&c.otherQ>0);
   const gv={};for(const f of C0.flow)if(f.give&&f.cx!=null)gv[f.cx]=f;
   const bzE={};for(const f of C0.flow)if(f.k==='bzein'&&f.cx!=null&&isFinite(f.eur))bzE[f.cx]=f.eur;
   const xf={},xes={};for(const f of C0.flow)if(f.xfer!=null&&f.cx!=null){xf[f.cx]=f.xfer;if(f.estV)xes[f.cx]=1}
   // [Kopf, Breite, Wert(c, ev, ve, gt)]; die Steuer-Excel behält Datum, Was, Wallet, Coin und Menge immer, die anderen Spalten nur mit Inhalt
   const col=[['Datum',11,c=>X.D(c.date)],['Was',28,c=>ST||kindL(c)===KIND[c.kind]?xlArt(c,ST):kindL(c)],['Wallet',14,c=>c.wallet],['Nach',14,c=>c.to||''],['Coin',6,c=>c.coin],['Menge',12,c=>X.Q(c.qty)],
     ...(QI?[['Angekommen',12,c=>c.kind==='uebertrag'&&c.qtyIn>0?X.Q(c.qtyIn):'']]:[]),['in Coin',7,c=>c.coin2||''],['Menge erhalten',13,c=>c.qty2?X.Q(c.qty2):''],['anderer Coin (in/aus)',14,c=>c.other||''],
-    ...(OQ?[['Hergegeben',13,c=>c.kind==='tauschein'&&c.otherQ>0?X.Q(c.otherQ):'']]:[]),['Währung',8,(c,ev)=>ev?(c.cur==='USD'?'USD':'EUR'):bzE[c.i]!=null?'EUR':''],['Betrag USD',12,c=>c.cur==='USD'&&c.usd!=null?X.N(c.usd):''],
+    ...(BQ?[['Bekommen',13,c=>c.kind==='tauschaus'&&c.otherQ>0?X.Q(c.otherQ):'']]:[]),...(OQ?[['Hergegeben',13,c=>c.kind==='tauschein'&&c.otherQ>0?X.Q(c.otherQ):'']]:[]),['Währung',8,(c,ev)=>ev?(c.cur==='USD'?'USD':'EUR'):bzE[c.i]!=null?'EUR':''],['Betrag USD',12,c=>c.cur==='USD'&&c.usd!=null?X.N(c.usd):''],
     ['Euro',12,(c,ev,ve)=>ev&&isFinite(ve)&&!cxMissing(c).length?X.E(ve):bzE[c.i]!=null?X.E(bzE[c.i]):(c.kind==='tauschaus'&&c.eur>0?X.E(c.eur):'')],['Euro geschätzt',9,c=>(ST?cxEst(c):c.est)||xes[c.i]?'ja':''],
     ['Einkaufswert übertragen',16,c=>xf[c.i]!=null?X.E(xf[c.i]):''],['Kaufdatum der schenkenden Person',14,c=>c.gd?X.D(c.gd):''],['Kaufdatum geschätzt',10,c=>c.kind==='eingang'&&(c.estD||(DE&&!c.gd))?'ja':''],
     ...CX_GEB_H.map((h,k)=>[h,10,c=>cxGeb(c)[k]]),['KESt abgezogen',9,c=>c.kest?'ja':''],['KESt EUR',10,c=>c.kestEur>0?X.E(c.kestEur):''],['keine Kryptowährung (NFT)',10,c=>c.nft?'ja':''],
@@ -14706,11 +14710,13 @@ function xlEigene(list,o){const ST=!!o.steuer,DE=!!o.DE,C0=o.C0,LI=!!o.liste;if(
   const LS=xlSortE(list),rows=LS.map(c=>{const ev=CX_FIELDS[c.kind]&&CX_FIELDS[c.kind].eur,ve=ev?cxEur(c):null;
     const g=gv[c.i],gt=!g?'':DE?g.give.map(x=>`${fmtNum(x.q)} ${c.coin} gekauft am ${fD(x.kd)}, Einkaufswert ${fE.format(x.ak)}`).join(', '):`${fmtNum(g.give.q)} ${c.coin}, Ø-Preis ${fmtDec(g.give.avg,4)} €, Einkaufswert ${fE.format(g.give.q*g.give.avg)}`;
     return col.map(k=>k[2](c,ev,ve,gt))});
-  if(LI){const LK=['Datum','Was','Wallet','Coin','Menge','Betrag USD','Euro','Euro geschätzt',...CX_GEB_H];
-    const cl=col.map((k,j)=>[k,j]).filter(([k])=>LK.includes(k[0])).map(([k,j])=>k[0]==='Was'?[['Art',34],c=>klArt(c)]:k[0]==='Coin'?[['Coin',20],c=>klCoin(c)]:[[k[0],k[1]],null,j]);
-    const R2=LS.map((c,n)=>cl.map(([h,f,j])=>f?f(c):rows[n][j]));
+  // Ab 0.217 (Florians Auftrag 0.217, Teil 2, Freigabe R5 a, R6 a, R7): dazu „in Coin“ und „Menge erhalten“ (Tausch USDC ↔ USDT), „Bekommen“ und
+  // „Hergegeben“ (Tausch mit einem anderen Coin), je nur mit Inhalt; bei Tauschen bleiben Betrag USD, Euro und „Euro geschätzt“ leer. Oben Florians Satz.
+  if(LI){const LK=['Datum','Was','Wallet','Coin','Menge','in Coin','Menge erhalten','Bekommen','Hergegeben','Betrag USD','Euro','Euro geschätzt',...CX_GEB_H],OHNE_T=['Betrag USD','Euro','Euro geschätzt'];
+    const cl=col.map((k,j)=>[k,j]).filter(([k])=>LK.includes(k[0])).map(([k,j])=>k[0]==='Was'?[['Art',34],c=>klArt(c)]:k[0]==='Coin'?[['Coin',20],c=>klCoin(c)]:OHNE_T.includes(k[0])?[[k[0],k[1]],(c,n)=>KL_TAUSCH.includes(c.kind)?'':rows[n][j]]:[[k[0],k[1]],null,j]);
+    const R2=LS.map((c,n)=>cl.map(([h,f,j])=>f?f(c,n):rows[n][j]));
     const kp=cl.map(([h],j)=>['Datum','Art','Wallet','Coin','Menge'].includes(h[0])||R2.some(r=>r[j]!==''&&r[j]!=null));
-    return {name:'Krypto-Liste',rows:[cl.filter((x,j)=>kp[j]).map(([h])=>X.B(h[0])),...R2.map(r=>r.filter((v,j)=>kp[j]))],freeze:1,widths:cl.filter((x,j)=>kp[j]).map(([h])=>h[1])}}
+    return {name:'Krypto-Liste',rows:[[KL_SATZ],[],cl.filter((x,j)=>kp[j]).map(([h])=>X.B(h[0])),...R2.map(r=>r.filter((v,j)=>kp[j]))],hdr:[2],skip:[0],freeze:3,widths:cl.filter((x,j)=>kp[j]).map(([h])=>h[1])}}
   const keep=col.map((k,j)=>!ST||['Datum','Was','Wallet','Coin','Menge'].includes(k[0])||rows.some(r=>r[j]!==''&&r[j]!=null));
   // Ab 0.216: hdr und skip in beiden Excel (Kopf in Zeile 3, der Satz zählt nicht zur Breite; bis 0.215 nur im Excel mit allen Daten)
   const kopf=[X.B('Nr.'),...col.filter((k,j)=>keep[j]).map(k=>X.B(k[0]))],Z=rows.map((r,n)=>['E'+(n+1),...r.filter((v,j)=>keep[j])]),W=[6,...col.filter((k,j)=>keep[j]).map(k=>k[1])];
@@ -15305,10 +15311,17 @@ const BZ_TAX='bezahlungen in Coins versteuerst du gesondert. Bei Coins rechnet d
 const bzLine=(C,y)=>{const v=bzSum(C,y);return v>0?`<p class="sigl">Bezahlungen in Coins erhalten ${y}: ${fE.format(v)} (Wert beim Erhalt).</p>`:''};
 const txKind=k=>k==='hatte'?'Bestand von früher':KIND[k];
 // Ab 0.215 (Florians Auftrag 0.215, A4, Freigabe R7): Arten der Krypto-Liste und ihre eine Auswahl (Häkchen und Blatt), Name der Art und Coin je Zeile
-const KL_ARTEN=['kauf','verkauf','bezahlung','rueckerst'];
+// Ab 0.217 (Florians Auftrag 0.217, Teil 2, Freigabe R7): alle Arten außer Überträgen zwischen den eigenen Wallets (auch Aufladungen), „Bezahlung erhalten“
+// und „Hatte ich schon“; neu dabei die Tausche (USDC ↔ USDT, aus und in einen anderen Coin), Gebühren in Coins und Geschenke (gemacht, erhalten), dazu
+// „Verloren oder gestohlen“. KL_TAUSCH: Zeilen nur mit Mengen, ohne Euro, Betrag USD und „Euro geschätzt“ (Freigabe R6 a).
+const KL_ARTEN=['kauf','verkauf','bezahlung','rueckerst','tausch','tauschein','tauschaus','gebuehr','weg','eingang','verloren'];
+const KL_TAUSCH=['tausch','tauschein','tauschaus'];
 const klZeilen=y=>S.cx.map((c,i)=>Object.assign({i},c)).filter(c=>KL_ARTEN.includes(c.kind)&&String(c.date||'').slice(0,4)===String(y));
-const klArt=c=>{if(c.kind!=='rueckerst')return KIND[c.kind];const p=S.cx.find(x=>x.id===c.of&&x.kind==='bezahlung');return p&&p.date?`Rückerstattung (zur Zahlung vom ${fD(p.date)})`:KIND[c.kind]};
-const klCoin=c=>c.wk&&S.wtx[c.wk]&&S.wtx[c.wk].card?`${c.coin} (Kartenguthaben)`:c.coin;
+// Ab 0.217: Namen aus xlArt wie in „Krypto-Einträge“ (z. B. „Aus anderem Coin getauscht (ETH)“, „Gebühr (Kartenanbieter)“, „Geschenk gemacht“)
+const klArt=c=>{if(c.kind!=='rueckerst')return xlArt(c,true);const p=S.cx.find(x=>x.id===c.of&&x.kind==='bezahlung');return p&&p.date?`Rückerstattung (zur Zahlung vom ${fD(p.date)})`:KIND[c.kind]};
+// Ab 0.217 (Florians Auftrag 0.217, 2.3): „USDC (Kartenguthaben)“ auch bei einer Zahlung oder Rückerstattung in USDC, die in einer Wallet der Art „Karte“
+// eingetragen ist (payCardW, wie die Gebühr in USD einer Kartenzahlung), nicht nur bei einer verknüpften Bewegung mit dem Token des Kartenanbieters
+const klCoin=c=>(c.wk&&S.wtx[c.wk]&&S.wtx[c.wk].card)||((c.kind==='bezahlung'||c.kind==='rueckerst')&&c.coin==='USDC'&&payCardW(S,c.wallet))?`${c.coin} (Kartenguthaben)`:c.coin;
 function taxXlsx(y){
   const Z=taxCtx(y),{B,R,T,DE,ds}=Z,L=DE?'DE':'AT',cxOn=S.ui.cxIncl!==false,C0=Z.C,C=cxOn?C0:{flow:[],byY:{},byM:{},n:0,short:[],sales:[],fees:[],pots:[]};
   const cy=Object.assign({gain:0,loss:0,gainK:0,lossK:0,nK:0,kest:0,fee:0,vp:0,ak:0,wk:0,free:0,n:0,nT:0},C.byY[y]);
@@ -15366,7 +15379,7 @@ function taxXlsx(y){
   const mitTg=shTg.rows.length>1;
   // Ab 0.215 (A4): Krypto-Liste nur bei „aus“, mit Häkchen und mit Zeilen im Jahr; ihre Kurse sind die Tage der Zeilen in USD
   const KLz=!cxOn&&S.ui.cxListe===true?klZeilen(y):[],shKl=KLz.length?xlEigene(KLz,{steuer:true,DE,C0,liste:true}):null;
-  const klTage=KLz.filter(c=>c.cur==='USD'&&c.usd!=null).map(c=>rateDateFor(c.date,'USD',c.time||''));
+  const klTage=KLz.filter(c=>!KL_TAUSCH.includes(c.kind)&&c.cur==='USD'&&c.usd!=null).map(c=>rateDateFor(c.date,'USD',c.time||''));
   const shKu=xlKurse(new Set([...kursTage(R,mitTg?tgOk.filter(t=>yr(tagD(t))<=y):[],cxOn?C:null,y),...klTage].filter(Boolean)),{});
   const sheets=[ovS,shMo,shWo,shKo,shTr,shBu];
   if(cxOn&&C.n){sheets.push(shKr);if(DE)sheets.push(shFf);sheets.push(shBe);if(shGe.rows.length>1)sheets.push(shGe)}
