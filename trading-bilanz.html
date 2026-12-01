@@ -1525,6 +1525,12 @@ button.chki:hover,button.chki:focus-visible{border-color:var(--accent)}
 #acc-table td,#acc-table td:first-child,#acc-table th,#acc-card .hcopy th{white-space:nowrap}
 #acc-table th.nm{width:100%}
 #acc-table input[data-name]{width:100%}
+/* Vorschlagsliste beim Tippen der Strategie: außerhalb der Tabelle (wird vom seitlich scrollenden Behälter nicht abgeschnitten), Lage über popPlace,
+   Aussehen wie die Menüs, ohne × (eine Liste beim Tippen ist kein Menü) */
+.stpop{position:fixed;z-index:60;display:flex;flex-direction:column;min-width:160px;max-width:min(320px,calc(100vw - 16px));overflow:auto;overscroll-behavior:contain;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:var(--radius);box-shadow:0 10px 28px rgba(0,0,0,.18);padding:6px}
+.stpop[hidden]{display:none}
+.stvo{border:0;background:none;color:var(--ink);font:inherit;text-align:left;padding:7px 10px;border-radius:8px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stvo:hover,.stvo.on{background:var(--sub-bg)}
 #acc-table td .sm.neg{color:var(--neg)}
 #acc-table button.zlink{font-size:var(--fs-xxs)}
 /* Ab 0.58 (5): Feld „andere Zahl …“ neben der Auswahl (wie .wnew), Menü „für alle ▾“; (4) Zeile ohne Trading Benefit leuchtet nach dem Sprung auf */
@@ -3366,6 +3372,7 @@ tr.wk.open .wl{display:block;height:0;overflow:hidden;visibility:hidden}
 <!-- Ab 0.44: Antippen statt Hovern: ganze Adresse, ⧉, „im Explorer ansehen ↗“; Wallet: ihre Adressen; Hinweis (data-ap, data-apw, data-tip) -->
 <div id="adpop" class="noprint" role="dialog" aria-label="Einzelheiten" hidden></div>
 <!-- Popup für Begriffe und ⓘ, siehe „Begriffe und ⓘ (Popups)“ im Skript -->
+<div id="stpop" class="stpop noprint" role="listbox" aria-label="Vorschläge: Strategie" hidden></div>
 <div id="glpop" class="noprint" role="dialog" aria-labelledby="glpop-t" hidden><button type="button" class="glx" aria-label="Schließen">×</button><div class="glin"><div class="glt" id="glpop-t"></div><div class="glh" id="glpop-h"></div></div></div>
 <!-- Ab 0.100: Grafik im Vollbild (gfsOpen). #graf-chart wandert beim Öffnen hierher und beim Schließen zurück. -->
 <div id="gfs" class="gfs noprint" hidden role="dialog" aria-modal="true" aria-label="Grafik im Vollbild">
@@ -4541,12 +4548,30 @@ function agg(rows){
   }
   z.tax=z.res+z.fee;return z;
 }
-function positions(rows,scope){ // gleiche Position auf mehreren Konten zusammenfassen. scope: Investition für rI/rX (Standard 'sel', siehe capOf)
+// Strategie eines Kontos zum Vergleich: ohne Groß- und Kleinschreibung und ohne Leerzeichen am Anfang und Ende; '' = keine Strategie
+function stratNorm(a){const x=S.accounts[a];return x&&typeof x.strat==='string'?x.strat.trim().toLowerCase():''}
+// Schlüssel eines Trades: die eine Stelle, die festlegt, welche Zeilen zusammen ein Trade sind.
+// Schließungen mit gleicher Sekunde und gleichem Symbol bilden eine Gruppe (Grundschlüssel „Zeit|Symbol“). Haben die Konten einer Gruppe
+// zwei oder mehr verschiedene Strategien, ist jede Strategie ein eigener Trade („Zeit|Symbol|strategie“), die Konten ohne Strategie
+// zusammen ebenfalls („Zeit|Symbol|“), weil sie zu keiner Strategie eindeutig passen. Mit höchstens einer Strategie bleibt die Gruppe
+// ein Trade, Konten ohne Strategie zählen bei ihm mit. Ohne Strategien ist jeder Schlüssel der Grundschlüssel.
+// Die Gruppe bilden die übergebenen Zeilen, je Art getrennt (Schließung, Eröffnung). Rückgabe: Funktion Zeile → Schlüssel.
+// o.grund: nur der Grundschlüssel, ohne Trennung nach Strategie (Max. Drawdown: zwischen zwei Schließungen derselben Sekunde gibt es
+// keinen Moment, eine Zwischenstufe wäre erfunden).
+function tradeSchl(rows,o){
+  const grund=r=>r.x.t+'|'+r.x.sym;
+  if(o&&o.grund||!Object.keys(S.accounts).some(stratNorm))return grund;
+  const sn=new Map(),st=a=>{if(!sn.has(a))sn.set(a,stratNorm(a));return sn.get(a)},g=new Map();
+  for(const r of rows){if(r.cat!=='close'&&r.cat!=='open')continue;const k=r.cat+'|'+grund(r),v=st(r.a);let m=g.get(k);if(!m)g.set(k,m=new Set());if(v)m.add(v)}
+  return r=>{const b=grund(r),m=g.get(r.cat+'|'+b);return m&&m.size>1?b+'|'+st(r.a):b}}
+// Gleiche Position auf mehreren Konten zusammenfassen (Schlüssel aus tradeSchl, als p.k an der Position). scope: Investition für rI/rX
+// (Standard 'sel', siehe capOf)
+function positions(rows,scope){
   // Ab 0.161: u = Ergebnis vor PF in USD (Kontowährung), für Gewinn oder Verlust (gvVz)
   // Ab 0.162: uX = Ergebnis nach PF in USD, für die Woche im Plus (serElem; Florians Entscheidung vom 18.11.2026 zu Fund D)
-  const m=new Map();
+  const m=new Map(),ks=tradeSchl(rows);
   // cap = Investition des Scopes zum Zeitpunkt der Position (Trade-Zeilen in „Pro Woche“)
-  for(const r of rows){if(r.cat!=='close')continue;const k=r.x.t+'|'+r.x.sym;const p=m.get(k)||{t:r.x.t,sym:r.x.sym,eur:0,exE:0,u:0,uX:0,accs:0,d:r.d,wk:r.wk,ym:r.ym,by:{},acc:{},rI:0,rX:0,rMiss:false,cap:capOf(r,scope||'sel')};p.eur+=r.eur;p.exE+=r.exE;p.u+=r.amt;p.uX+=r.exU;p.accs++;p.by[r.a]=(p.by[r.a]||0)+r.eur;
+  for(const r of rows){if(r.cat!=='close')continue;const k=ks(r);const p=m.get(k)||{k,t:r.x.t,sym:r.x.sym,eur:0,exE:0,u:0,uX:0,accs:0,d:r.d,wk:r.wk,ym:r.ym,by:{},acc:{},rI:0,rX:0,rMiss:false,cap:capOf(r,scope||'sel')};p.eur+=r.eur;p.exE+=r.exE;p.u+=r.amt;p.uX+=r.exU;p.accs++;p.by[r.a]=(p.by[r.a]||0)+r.eur;
     // Werte je Konto (Konto-Zeilen in „Pro Woche“), Rendite dort auf die Investition dieses Kontos (cO)
     const q=p.acc[r.a]||(p.acc[r.a]={eur:0,exE:0,amt:0,exU:0,cO:r.cO});q.eur+=r.eur;q.exE+=r.exE;q.amt+=r.amt;q.exU+=r.exU;
     // Rendite der Position auf die Investition der gewählten Konten (r.cS, gesetzt in renderStats) bzw. des Scopes, vor und nach PF
@@ -4881,14 +4906,15 @@ function retSum(rows,scope,ex){
   return {v,n,miss};
 }
 // Max. Drawdown der aufaddierten Trade-Renditen (ohne Einzahlungen und Auszahlungen), in Anteilen (−0,0345 = −3,45 %).
-// ex = nach PF (Beträge nach Abzug der anteiligen PF). Gleiche Position (Zeit + Symbol) auf mehreren Konten zählt als ein Schritt. d = Datum des tiefsten Punkts.
+// ex = nach PF (Beträge nach Abzug der anteiligen PF). Gleiche Sekunde und gleiches Symbol auf mehreren Konten zählt als ein Schritt, auch bei
+// verschiedener Strategie (Grundschlüssel aus tradeSchl). d = Datum des tiefsten Punkts.
 function maxDD(rows,scope,ex){
-  const steps=new Map();let miss=false;
+  const steps=new Map(),ks=tradeSchl(rows,{grund:true});let miss=false;
   for(const r of rows){
     if(r.cat!=='close'&&r.cat!=='open')continue;
     if(capOf(r,scope)==null){miss=true;continue}
     const x=trRet(r,scope,ex);if(x==null)continue;
-    const k=r.x.t+'|'+r.x.sym;const s=steps.get(k)||{v:0,d:r.d};s.v+=x;steps.set(k,s);
+    const k=ks(r);const s=steps.get(k)||{v:0,d:r.d};s.v+=x;steps.set(k,s);
   }
   let cum=0,peak=0,dd=0,d='';
   for(const s of steps.values()){cum+=s.v;if(cum>peak)peak=cum;if(peak-cum>dd){dd=peak-cum;d=s.d}}
@@ -5177,7 +5203,7 @@ function serElem(T,scope,cw){
   const W=[...wm.values()].sort((a,b)=>a.w<b.w?-1:1);
   // Trades und Tage mit dem Vorzeichen in USD (ab 0.161; bis 0.160 in der Währung der Zeilen), Wochen mit dem Netto-Gewinn nach PF in USD (ab
   // 0.162; bis 0.161 in der Währung der Zeilen)
-  return {P,D,W,t:P.map(p=>({d:p.d,key:p.t+'|'+p.sym,v:p.u,x:p})),dV:D.map(x=>({d:x.d,key:x.d,v:x.uI,x})),dN:D.map(x=>({d:x.d,key:x.d,v:x.uX,x})),w:W.map(x=>({d:x.w,key:x.w,v:x.u,x}))}}
+  return {P,D,W,t:P.map(p=>({d:p.d,key:p.k,v:p.u,x:p})),dV:D.map(x=>({d:x.d,key:x.d,v:x.uI,x})),dN:D.map(x=>({d:x.d,key:x.d,v:x.uX,x})),w:W.map(x=>({d:x.w,key:x.w,v:x.u,x}))}}
 function serLaeufe(l,sgn){const out=[];let c=null;l.forEach((x,i)=>{if(sgn*x.v>0){if(!c)out.push(c={n:0,s:x,e:x,i});c.n++;c.e=x}else c=null});return out}
 function serStand(l,sgn,zr){let best=null;
   for(const r of serLaeufe(l,sgn)){let n=0,e=null,im=false;
@@ -5310,7 +5336,7 @@ function msCalc(rows,sel,o){
   const T=BS.T,miss=res.miss=BS.miss,cw=res.cw=BS.cw;
   const first=res.first=BS.first,B=res.B=addDays(monday(first),14),win=BS.win;
   const P=BS.P;
-  const pk=p=>p.t+'|'+p.sym,sat=w=>addDays(w,5);
+  const pk=p=>p.k,sat=w=>addDays(w,5);
   // Ausgangsstand je Jahr. Ab 0.160 (Florians Antwort 4 zur Freigabe 0.160): die ersten zwei Kalenderwochen ab dem ersten Trade des Jahres
   // (Kalenderjahr), wie beim allerersten Start; dazu kein Jahres-Rekord vor dem Ende des Allzeit-Ausgangsstands (B). Bis 0.159: ab der ersten
   // Woche mit Trades des Jahres nach der Donnerstag-Regel.
@@ -6053,7 +6079,10 @@ function nachBildJetzt(){const L=NACH_BILD;NACH_BILD=[];for(const f of L)f()}
 // Sprung über das Datum nach „Pro Woche“. Liegt das Ziel außerhalb von Zeitraum oder Konten des Filters, stellt das Tool nur um, was nötig
 // ist (Zeitraum auf „Gesamter Zeitraum“, Konten auf alle), springt hin und sagt es in einem Toast. Liegt es im Filter, bleibt alles.
 function msJumpNeed(e,rows){const [k,key]=e.j,f=S.ui.flt,d=k==='t'?dOf(key.split('|')[0]):key,to=k==='w'?addDays(key,6):d;
-  const hit=r=>isTrade(r)&&(k==='t'?r.x.t+'|'+r.x.sym===key:k==='d'?r.d===key:r.wk===key);
+  // Trade: über den Schlüssel aus tradeSchl; zählt der Filter andere Konten, kann derselbe Trade dort getrennt oder ungetrennt stehen,
+  // deshalb passt auch der Grundschlüssel
+  const ks=k==='t'?tradeSchl(rows.filter(isTrade)):null,kg=k==='t'?tradeSchl(rows,{grund:true}):null;
+  const hit=r=>isTrade(r)&&(k==='t'?ks(r)===key||kg(r)===key||kg(r)===key.split('|').slice(0,2).join('|'):k==='d'?r.d===key:r.wk===key);
   const all=rows.filter(hit),sel=new Set(fltAccs()),rg=fltRange(years(rows)),accOk=all.some(r=>sel.has(r.a)),cand=accOk?all.filter(r=>sel.has(r.a)):all;
   const inR=r=>!rg.bad&&(!rg.from||r.d>=rg.from)&&(!rg.to||r.d<=rg.to);
   return {acc:!accOk,range:f.range!=='all'&&!cand.some(inR)}}
@@ -14590,9 +14619,11 @@ const CATN={close:'Trade geschlossen',open:'Trade eröffnet',fee:'Performance Fe
 // Ab 0.41: pay = Zahlungen im Zeitraum, dann der Satz zur Zahlung im Absatz Kryptowährungen
 // Ab 0.77 (Teil 3): nur neutrale Rechenannahmen, ohne Tarif, KESt, Werbungskosten, Paragraphen und „steuerneutral“ (nur in der Excel mit allen Daten).
 // o = {pay: Zahlungen mit Coins, cx: Krypto-Daten vorhanden, tb: ein Konto mit Trading Benefit}
+// Was ein Trade „gesamt“ ist, ein Satz für beide Excel (Steuer-Excel unter „Trades“, Excel mit allen Daten in den Annahmen); Regel in tradeSchl
+const TRADE_SATZ='Ein Trade „gesamt“ ist dieselbe Position auf mehreren Konten (gleicher Schließzeitpunkt und gleiches Symbol), zusammengezählt. Konten mit verschiedener Strategie zählen als getrennte Trades.';
 function assumptions(o){return [
  'Umrechnung: EZB-Referenzkurs (USD je EUR) vom Buchungstag (Datum wie im MT5-Report); an Wochenenden und Feiertagen der letzte Kurs davor.',
- 'Ein Trade „gesamt“ ist dieselbe Position auf mehreren Konten (gleicher Schließzeitpunkt und gleiches Symbol), zusammengezählt.',
+ TRADE_SATZ,
  'Die Performance Fee ist im Saldo und in der Spalte „Ergebnis nach PF (am Abbuchungstag)“ an dem Tag abgezogen, an dem sie abgebucht wurde. Die Spalten „PF verteilt“ verteilen sie auf die Trades ihrer Woche.',
  ...(o.tb?['Investition und Rendite: Einzahlungen und Kapitalabzüge geteilt durch den Trading Benefit des Kontos (siehe Blatt Investition). Den Zusatzbetrag gibt der Broker dazu, er ist kein eigenes Geld.']:[]),
  ...(o.cx?['Krypto: USDC und USDT, 1 Coin = 1 USD. Einzahlung bei Tag (Tausch in USD) = Verkauf, Auszahlung in Coins = Kauf. Auszahlung: Einkaufswert = Betrag bei Tag in USD (inklusive Gebühren) zum EZB-Kurs. Einzahlung: Erlös = Wert der weggegangenen Coins zum EZB-Kurs, der Unterschied zum Betrag bei Tag ist eine Verkaufsgebühr und wird abgezogen. Gebühren beim Kauf erhöhen den Einkaufswert, Gebühren beim Verkauf mindern den Erlös. Gebühren in Coins (z. B. für Überträge) zählen als Verkauf zum Tageswert. Einkaufswert nach gleitendem Durchschnittspreis, getrennt je Wallet und Coin; am selben Tag ohne Uhrzeit zuerst Zugänge, dann Abgänge. Bei einem Tausch Krypto gegen Krypto geht der Einkaufswert auf den neuen Coin über.'+(o.pay?' '+PAY_ANN.AT:'')]:[]),
@@ -14624,7 +14655,7 @@ function kxSumme(C,year){return (year?[C.byY[year]].filter(Boolean):Object.value
    - xlMonate(R, o) und xlWochen(R, o): o.keys (Monate bzw. Wochen; ohne: die aus R), o.z (agg, Vorgabe, oder pfz), o.nach ({h, v(z)}: die
      Spalte nach der Performance Fee), o.pw (Spalte „Gewinnauszahlungen“), o.mehr (weitere Spalten), o.item(k, rr) (weitere Felder je Zeile),
      o.fertig(items) (z. B. kumulierte Summen); nur Monate: o.krypto(m), o.kryptoSumme, o.summeMehr(T) (weitere Zellen der Summenzeile).
-   - xlKonten(R, accs, o): o.voll (Spalten „Name“, „Broker“, „Gewinnauszahlungen“), o.nach wie oben.
+   - xlKonten(R, accs, o): o.voll (Spalten „Strategie“, „Name“, „Broker“, „Gewinnauszahlungen“), o.nach wie oben.
    - xlTrades(P, accs, o): o.zeitDT (Schließzeit als Datum-Uhrzeit statt Text), o.nachZeit, o.nachDatum, o.nachErgebnis (weitere Spalten an
      diesen Stellen), o.item(p) (weitere Felder je Position), o.fuss (Satz unter der Tabelle), ab 0.184 o.steuer (Name der Uhr für die
      Steuerberatung, siehe UHR_X).
@@ -14658,7 +14689,7 @@ function xlWochen(R,o){const N=o.nach;
 // Konten: Trades, bester und schlechtester Trade aus glKz wie „Pro Konto“ (ab 0.165, Schritt 11c; ohne Wert bleibt die Zelle leer)
 function xlKonten(R,accs,o){const N=o.nach,V=!!o.voll;
   const items=accs.map(a=>{const ra=R.filter(r=>r.a===a),Gk=glKz(ra,'own',null,[]);return {a,A:S.accounts[a],z:agg(ra),n:Gk.n,bt:Gk.V.bestT.a,wt:Gk.V.worstT.a}});
-  return xSheet('Konten',[{h:'Konto',w:11,c:x=>x.a},...(V?[{h:'Name',w:14,c:x=>x.A.name||''}]:[]),{h:'Inhaberin laut Report',w:24,c:x=>x.A.holder||''},...(V?[{h:'Broker',w:20,c:x=>x.A.company||''}]:[]),
+  return xSheet('Konten',[{h:'Konto',w:11,c:x=>x.a},...(V?[{h:'Strategie',w:14,c:x=>x.A.strat||''},{h:'Name',w:14,c:x=>x.A.name||''}]:[]),{h:'Inhaberin laut Report',w:24,c:x=>x.A.holder||''},...(V?[{h:'Broker',w:20,c:x=>x.A.company||''}]:[]),
     {h:'Währung',w:8,c:x=>x.A.cur},{h:'Trading Benefit',w:10,c:x=>x.A.factor?facT(x.A.factor):''},{h:'Trades',w:7,c:x=>x.n},{h:'Ergebnis',w:12,c:x=>X.E(x.z.res)},
     {h:'Performance Fee',w:14,c:x=>X.E(x.z.fee)},{h:N.h,w:13,c:x=>X.E(N.v(x.z))},...(V?[{h:'Gewinnauszahlungen',w:16,c:x=>X.E(x.z.pw)}]:[]),
     {h:'Bester Trade',w:12,c:x=>x.bt?X.E(x.bt.v):''},{h:'Schlechtester Trade',w:16,c:x=>x.wt?X.E(x.wt.v):''}],items)}
@@ -15156,8 +15187,8 @@ function xlsxAll(rows,o){
   const P=positions(rows,'all');
   // Trades: Positionen (gleiche Schließzeit und gleiches Symbol auf mehreren Konten), dazu Eröffnung und Haltedauer
   const HO=holdOpens(rows);let unclear=0;
-  const PU=new Map(positions(RU,'all').map(p=>[p.t+'|'+p.sym,p]));
-  const opn=new Set(tr.filter(r=>r.opn).map(r=>r.x.t+'|'+r.x.sym));
+  const PU=new Map(positions(RU,'all').map(p=>[p.k,p])),ksT=tradeSchl(tr);
+  const opn=new Set(tr.filter(r=>r.opn).map(ksT));
   // Ab 0.165 (Schritte 11a und 11d): Baustein beider Excel (xlTrades, Reihenfolge aus posFolge) mit den Spalten nur dieses Excel
   const trades=xlTrades(P,accs,{zeitDT:true,
     // Ab 0.216 (Fund 0.216): Haltedauer mit dem Stil der Dauer 12 ([h]:mm); 0.215 schrieb hier noch Stil 10 (ab 0.215 Umbruch), die Zelle zeigte eine Zahl
@@ -15167,9 +15198,9 @@ function xlsxAll(rows,o){
       {h:'Ergebnis gesamt USD',w:16,k:'eu',c:p=>X.N(p.pu.eur)},{h:'PF-Anteil USD',w:13,k:'fu',c:p=>X.N(p.pu.exE-p.pu.eur)},{h:'Netto nach PF USD',w:15,c:(p,n,L)=>X.F(`${L.eu}${n}+${L.fu}${n}`,p.pu.exE,5)},
       {h:'Investition USD (zum Zeitpunkt)',w:16,c:p=>{const c=capAll(p.t);return c==null?'':X.N(c)}},{h:'Investition EUR (zum Zeitpunkt)',w:16,c:p=>{const c=capAllE(p.t);return c==null?'':X.E(c)}},
       {h:'Rendite vor PF',w:12,c:p=>p.rMiss?'':X.P(p.rI)},{h:'Rendite nach PF',w:12,c:p=>p.rMiss?'':X.P(p.rX)},
-      {h:'PF ausgerechnet',w:10,c:p=>opn.has(p.t+'|'+p.sym)?'ja':'nein'}],
+      {h:'PF ausgerechnet',w:10,c:p=>opn.has(p.k)?'ja':'nein'}],
     item:p=>{let op='',bad=false;for(const a of Object.keys(p.acc)){const v=HO.get(a+'|'+p.t+'|'+p.sym);if(v==null){bad=true;break}if(!op||v<op)op=v}
-      if(bad){op='';unclear++}return Object.assign({},p,{op,pu:PU.get(p.t+'|'+p.sym)})}});
+      if(bad){op='';unclear++}return Object.assign({},p,{op,pu:PU.get(p.k)})}});
   // Investition: Einzahlungen und Kapitalabzüge je Konto, Investition = Summe (Betrag ÷ Trading Benefit)
   const IV=rows.filter(r=>r.cat==='einzahlung'||r.cat==='kapitalabzug').sort((p,q)=>p.a<q.a?-1:p.a>q.a?1:p.x.t<q.x.t?-1:1);
   const inv=xSheet('Investition',[{h:'Datum',w:11,c:r=>X.D(r.d)},{h:'Zeit im MT5-Report',w:19,c:r=>xDT(r.x.t)},{h:'Konto',w:10,c:r=>r.a},{h:'Art',w:13,c:r=>CATN[r.cat]},
@@ -15535,7 +15566,7 @@ function taxXlsx(y){
   // Ab 0.217 (Florians Freigabe 0.217, R9): bei „aus“ ohne die Spalte „Krypto Gewinn/Verlust“ (bis 0.216 voller 0,00 €)
   const shMo=xlMonate(R,Object.assign({nach:DE?NDE:{h:'Steuerpflichtig (CFD)',v:z=>z.tax}},cxOn?{krypto:m=>C.byM[m]||0,kryptoSumme:cy.gain+cy.loss}:{}));
   const NST=DE?NDE:{h:'Steuerpflichtig',v:z=>z.tax},shWo=xlWochen(R,{nach:NST}),shKo=xlKonten(R,accs,{nach:NST});
-  const shTr=xlTrades(positions(R),accs,{steuer:true,fuss:'Ein Trade „gesamt“ ist dieselbe Position auf mehreren Konten (gleicher Schließzeitpunkt und gleiches Symbol), zusammengezählt.'}),shBu=xlBuchungen(R,{steuer:true});
+  const shTr=xlTrades(positions(R),accs,{steuer:true,fuss:TRADE_SATZ}),shBu=xlBuchungen(R,{steuer:true});
   // Ab 0.166 (Ablauf „Eine Wurzel“, Runde 5): die Krypto-Blätter aus den Bausteinen beider Excel (xlKrypto, xlFifo, xlBestand, xlCoinGeb, xlTagBroker,
   // xlEigene) mit den Einstellungen der Steuer: Namen der Vorgänge mit txLab (Broker statt „Tag“, ohne Vorgangsnummer und Notiz, 4.2, 4.5, 4.11);
   // ab 0.120 (Florians Antwort im Plan) Summen- und Einkommenszeile der erhaltenen Bezahlungen, die Zugänge stehen oben wie ein Kauf; Bestand am
@@ -15749,7 +15780,7 @@ function renderAccounts(rows){
   const KB=kontoBeginn(rows);
   if(!accs.length){$('acc-card').style.display='none';return}
   $('acc-card').style.display='';
-  let h=`<tr><th>Konto${SM0}</th><th class="nm">Name${smx('frei wählbar')}</th><th>${gl('invk','Investition')}${SM0}</th><th>${gl('tb','Trading Benefit')}${accs.length>1?smx('<button type="button" class="zlink facall" aria-expanded="false" aria-controls="fp-tb">für alle ▾</button>'):SM0}</th><th>Zeitraum${SM0}</th><th>Buchungen${SM0}</th><th>${gl('repvom','Report vom')}${SM0}</th><th>${gl('abgl','Abgleich')}${smx('mit Report')}</th><th>${SM0}</th></tr>`;
+  let h=`<tr><th>Konto${SM0}</th><th>${gl('strat','Strategie')}${smx('frei wählbar')}</th><th class="nm">Name${smx('frei wählbar')}</th><th>${gl('invk','Investition')}${SM0}</th><th>${gl('tb','Trading Benefit')}${accs.length>1?smx('<button type="button" class="zlink facall" aria-expanded="false" aria-controls="fp-tb">für alle ▾</button>'):SM0}</th><th>Zeitraum${SM0}</th><th>Buchungen${SM0}</th><th>${gl('repvom','Report vom')}${SM0}</th><th>${gl('abgl','Abgleich')}${smx('mit Report')}</th><th>${SM0}</th></tr>`;
   for(const a of accs){
     const A=S.accounts[a];const rs=rows.filter(r=>r.a===a);
     const f=A.factor,st=INV[a],cap=CAP(a,'9999');
@@ -15766,6 +15797,7 @@ function renderAccounts(rows){
     // Ab 0.58 (7): je Zeile, die nicht passt, Name, gelesen und laut Report (Stände vor 0.58: nur die Summe der Spalte Gewinn)
     const chk=A.check?(A.check.ok?'<span class="chk-ok">✓ stimmt</span>':`<span class="chk-bad">⚠ Abweichung</span>`+(A.check.rows||[{l:'Gewinn',g:A.check.sumProf,r:A.check.repProf}]).filter(x=>!x.ok).map(x=>{const v=y=>x.n?fI.format(y):fN.format(y)+' USD';return `<span class="sm">${x.l}<br>gelesen ${v(x.g)}<br>im Report ${v(x.r)}</span>`}).join('')):'–';
     h+=`<tr><td>${a}${hold}</td>
+    <td><input type="text" data-strat="${a}" value="${esc(A.strat||'')}" placeholder="optional" autocomplete="off" aria-autocomplete="list" aria-controls="stpop" aria-label="Strategie für Konto ${a}" style="width:${stBreite(A.strat)}ch"></td>
     <td><input type="text" data-name="${a}" value="${esc(A.name)}" placeholder="z. B. Hauptkonto" aria-label="Name für Konto ${a}" style="min-width:${Math.min(24,Math.max(10,(A.name||'').length+2))}ch"></td>
     <td>${inv}</td>
     <td><select data-fac="${a}" aria-label="Trading Benefit von Konto ${a}"><option value="">–</option>${[...new Set([...FAC_STD,...(f>0?[f]:[])])].sort((x,y)=>x-y).map(v=>`<option value="${v}" ${f==v?'selected':''}>${facT(v)}</option>`).join('')}<option value="x">andere Zahl …</option></select>${f?'':' <span class="small" style="color:var(--neg)">fehlt</span>'}</td>
@@ -15774,6 +15806,8 @@ function renderAccounts(rows){
   }
   $('acc-table').innerHTML=h;
   $('acc-table').querySelectorAll('[data-name]').forEach(i=>i.onchange=()=>{S.accounts[i.dataset.name].name=i.value.trim();save();renderKeepFocus()});
+  $('acc-table').querySelectorAll('[data-strat]').forEach(i=>{i.onchange=()=>stSetzen(i.dataset.strat,i.value);i.oninput=()=>{i.style.width=stBreite(i.value)+'ch';stAuf(i)};
+    i.onkeydown=stTaste;i.onblur=()=>stZu()});
   $('acc-table').querySelectorAll('[data-fac]').forEach(i=>i.onchange=()=>{if(i.value==='x'){facOpen(i);return}facShut(i);S.accounts[i.dataset.fac].factor=i.value?+i.value:null;save();renderKeepFocus()});
   $('acc-table').querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>accX(b.dataset.del));
   // Ab 0.59 (2): über chGo (derselbe Weg wie die Knöpfe im Begriff zum „–“)
@@ -15793,6 +15827,35 @@ function fitKonten(){
   for(const e of hs){const s=e.dataset.h,m=s.length/2;let b=-1;for(let i=0;i<s.length;i++)if(s[i]===' '&&(b<0||Math.abs(i-m)<Math.abs(b-m)))b=i;
     if(b>0)e.innerHTML=esc(s.slice(0,b))+'<br>'+esc(s.slice(b+1))}
 }
+/* ---------------- Strategie je Konto ----------------
+   Freier Text, gespeichert am Konto (strat), ohne Leerzeichen am Anfang und Ende; leer = keine Strategie. Wie sie Trades trennt, regelt tradeSchl.
+   Beim Tippen schlägt eine Liste unter dem Feld die Strategien der anderen Konten vor (verglichen wie in tradeSchl, jede einmal in der Schreibweise
+   ihres ersten Kontos), die das Getippte enthalten. Klick oder ↓ ↑ und Enter übernimmt, Esc, Klick daneben und Verlassen des Felds schließen. */
+const stBreite=v=>Math.min(16,Math.max(10,String(v||'').length+2));
+function stSetzen(a,v){const A=S.accounts[a];if(!A)return;v=String(v||'').trim();if(v===(A.strat||''))return;if(v)A.strat=v;else delete A.strat;stZu();save();renderKeepFocus()}
+let ST_IN=null;
+function stVorschlaege(a,v){const q=String(v||'').trim().toLowerCase(),seen=new Set(),L=[];
+  for(const b of Object.keys(S.accounts).sort()){if(b===a)continue;const n=stratNorm(b);if(!n||seen.has(n))continue;seen.add(n);if(n!==q&&n.includes(q))L.push(S.accounts[b].strat.trim())}
+  return L}
+function stAuf(i){const p=$('stpop'),L=stVorschlaege(i.dataset.strat,i.value);if(!L.length){stZu();return}
+  ST_IN=i;p.innerHTML=L.map((t,k)=>`<button type="button" class="stvo" role="option" id="stvo-${k}" aria-selected="false" tabindex="-1" data-sv="${esc(t)}">${esc(t)}</button>`).join('');
+  p.hidden=false;i.setAttribute('aria-expanded','true');i.removeAttribute('aria-activedescendant');stLage()}
+function stLage(){const p=$('stpop');if(!ST_IN||p.hidden)return;if(!ST_IN.isConnected||!ST_IN.getClientRects().length){stZu();return}
+  const r=ST_IN.getBoundingClientRect();if(r.bottom<navBottom()||r.top>innerHeight){stZu();return}
+  p.style.minWidth=Math.max(160,r.width)+'px';popPlace(ST_IN,p,{top:navBottom()})}
+function stZu(){const p=$('stpop');if(p.hidden&&!ST_IN)return;p.hidden=true;p.innerHTML='';if(ST_IN){ST_IN.removeAttribute('aria-expanded');ST_IN.removeAttribute('aria-activedescendant')}ST_IN=null}
+function stNimm(t){const i=ST_IN;if(!i)return;i.value=t;stSetzen(i.dataset.strat,t)}
+function stTaste(e){const p=$('stpop'),offen=!p.hidden&&ST_IN===e.target,L=offen?[...p.querySelectorAll('.stvo')]:[],k=L.findIndex(b=>b.classList.contains('on'));
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){if(!offen){if(e.key==='ArrowDown'){stAuf(e.target);e.preventDefault()}return}
+    e.preventDefault();const n=e.key==='ArrowDown'?(k+1)%L.length:(k<=0?L.length-1:k-1);L.forEach((b,j)=>{b.classList.toggle('on',j===n);b.setAttribute('aria-selected',String(j===n))});
+    e.target.setAttribute('aria-activedescendant',L[n].id);L[n].scrollIntoView({block:'nearest'});return}
+  if(e.key==='Enter'&&offen&&k>=0){e.preventDefault();stNimm(L[k].dataset.sv);return}
+  if(e.key==='Escape'&&offen){e.preventDefault();e.stopPropagation();stZu()}}
+// Klick in der Liste: mousedown hält den Fokus im Feld (sonst schlösse blur die Liste vor dem Klick)
+$('stpop').addEventListener('mousedown',e=>e.preventDefault());
+$('stpop').addEventListener('click',e=>{const b=e.target.closest('.stvo');if(b)stNimm(b.dataset.sv)});
+{let q=0;const f=e=>{if(ST_IN&&!q&&!(e&&e.target&&e.target.nodeType===1&&e.target.closest&&e.target.closest('#stpop')))q=requestAnimationFrame(()=>{q=0;stLage()})};
+ document.addEventListener('scroll',f,{capture:true,passive:true});window.addEventListener('resize',f)}
 /* ---------------- Ab 0.58 (5): Trading Benefit frei eingeben und „für alle“ ----------------
    „andere Zahl …“ in der Auswahl: daneben ein Zahlenfeld mit OK (wie „+ Neue Wallet …“). Erlaubt ist eine Zahl über 0, auch mit Komma.
    Enter = OK, Esc = zurück zur vorigen Wahl, leer oder ungültig = Pflichtfeld (needMark). */
@@ -16551,7 +16614,8 @@ const GL={
   // (bis 0.201 „… außer für Zeilen, bei denen du Woher/Wohin oder den Coin selbst gewählt hast.“)
   'k-tagmeth':{t:'Per Bank oder mit Krypto?',h:'Tag nennt bei jeder Ein- und Auszahlung eine Methode. Kennt das Tool eine Methode noch nicht, fragt es beim Einfügen einmal, ob sie per Bank oder mit Krypto lief, und merkt sich die Antwort.\nHier kannst du die Antwort später ändern. Sie gilt dann für alle Buchungen mit dieser Methode, außer für die, die du schon selbst zugeordnet hast, und die mit „Anderer Coin“. Vorher fragt das Tool nach.\n<b>Per Bank</b> heißt: Überweisung in Euro, keine Wallet, keine Krypto-Steuer. <b>Mit Krypto</b> heißt: Die Buchung braucht eine Wallet und zählt für die Krypto-Steuer, wenn sie an ist.'},
   'k-buchungsarten':{t:'Buchungsarten',h:'Jede Buchung im MT5-Report, die kein Trade ist, braucht eine Bedeutung. Danach rechnet das Tool:\n• Einzahlung von Kapital (z. B. Deposit, Reinvestition): Geld, das auf dein MT5-Konto kommt, mit Trading Benefit. Die Investition steigt um Betrag ÷ Trading Benefit. Das ist kein Gewinn.\n• Kapitalabzug: Du nimmst eingesetztes Geld wieder vom Konto, zum Beispiel wenn du ein Konto verkleinerst oder auflöst. Die Investition sinkt. Das ist kein Verlust.\n• Gewinnauszahlung (Profit Withdrawal): Du hebst Gewinn vom MT5-Konto ab. Ergebnis und Investition bleiben gleich. Versteuert werden die Trades, nicht die Auszahlung.\n• Performance Fee / Gebühr (z. B. PF Deduction): Sie mindert deinen Gewinn. Ob sie auch die Steuer mindert, hängt vom Land ab. Das steht im Reiter Steuer.\n• Noch unklar: Die Buchung zählt vorerst nirgends, und das Tool zeigt einen Hinweis. Ordne sie zu, sobald du weißt, was sie ist.'},
-  'k-konten':{t:'Deine Konten',h:'Alle Konten aus deinen Reports. Wähle bei jedem den Trading Benefit und, wenn du möchtest, einen Namen.'},
+  'k-konten':{t:'Deine Konten',h:'Alle Konten aus deinen Reports. Wähle bei jedem den Trading Benefit und, wenn du möchtest, eine Strategie und einen Namen.'},
+  strat:{t:'Strategie',h:'Konten mit verschiedener Strategie zählen getrennte Trades, auch wenn sie in derselben Sekunde schließen. Ein Konto ohne Strategie zählt beim Trade mit, zu dem es passt.'},
   'k-kurse':{t:'Wechselkurse',h:`Ohne Kurse funktioniert die Auswertung in USD vollständig. Für Euro und für die Steuer braucht das Tool den Kurs jedes Tages, an dem du eine Buchung hast. Es rechnet jede Buchung mit dem Referenzkurs der Europäischen Zentralbank (EZB) vom Tag der Buchung um. An Wochenenden und Feiertagen gilt der letzte Kurs davor.
 <b>Woher die Kurse kommen:</b> Eingebaut sind die EZB-Kurse ab 2023 bis zum Stand dieser Version (${fD(RB.stand)}). Neuere holt das Tool von selbst aus dem Internet, sobald sie fehlen (Häkchen „Fehlende Kurse automatisch laden“), oder mit „Kurse laden“: direkt von der EZB, und wenn sie nicht antwortet, vom Dienst Frankfurter, der die EZB-Kurse unverändert weitergibt. Wenn du nicht willst, dass das Tool ins Internet geht, nimmst du dort das Häkchen weg und liest die Datei der EZB ein. Fehlt ein Kurs trotzdem, trägst du ihn von Hand ein.
 <b>Wann fehlt ein Kurs?</b> Die EZB veröffentlicht an jedem Werktag einen Kurs, außer am 1. Januar, Karfreitag, Ostermontag, 1. Mai, 25. und 26. Dezember. An diesen Tagen und am Wochenende gilt der letzte Kurs davor. Hat ein anderer Werktag keinen Kurs, meldet das Tool ihn als fehlend. Die EZB veröffentlicht den Kurs eines Tages erst am Nachmittag, meist gegen 16 Uhr. Bei manchen Diensten kommt er etwas später an. Für eine Buchung von heute nutzt das Tool vorläufig den letzten Kurs und rechnet neu, sobald der Kurs des Tages da ist.
@@ -17204,7 +17268,7 @@ function renderStats(rows){
   const pick=(A,Rr)=>{const [c,o]=pct?[Rr,A]:[A,Rr];return [c.v,c.s,o.f]};
   // Bester/Schlechtester Trade: Zeile 3 Datum (Link) und Symbol, Zeile 4 Zahl der Konten (wenn mehr als 1) und PF-Stellung
   // Ab 0.179 (Florians Entscheidung, Auftrag 0.179): „nach PF“ bzw. „vor PF“ als Begriff pfst
-  const trSub=p=>{const n=Object.keys(p.by).length;return jlink('t',p.t+'|'+p.sym,dS(p.d))+', '+esc(p.sym)+'<br>'+(n>1?`${n} Konten · `:'')+gl('pfst',mode)};
+  const trSub=p=>{const n=Object.keys(p.by).length;return jlink('t',p.k,dS(p.d))+', '+esc(p.sym)+'<br>'+(n>1?`${n} Konten · `:'')+gl('pfst',mode)};
   const mTx=invMissTxt(sel),noR={v:invDash(sel),s:mTx,f:'–'},none={v:'–',s:'',f:'–'};
   const trTile=(pa,pp)=>pick(pa?{v:monT(pa[key]),s:trSub(pa),f:fCur(pa[key])}:none,AK.miss?noR:pp?{v:fR.format(pr(pp)),s:trSub(pp),f:fR.format(pr(pp))}:none);
   // Beste und Schlechteste Woche: nur gezählte ganze Wochen mit Trades. „Ø pro Woche“ zählt mit dem Häkchen weiter auch Wochen ohne Trade mit 0.
@@ -17260,7 +17324,7 @@ function renderStats(rows){
   // Ab 0.139: Schmetterling an der Kachel, wenn sie gerade den neuen Meilenstein zeigt: „Beste Woche“ und „Bester Trade“ dieselbe Woche bzw.
   // denselben Trade (in der gewählten Einheit und PF-Stellung), Stufen an „Netto-Gewinn“ (nur bei „PF verteilt“) und „Rendite“
   const bwS=pct?(AK.miss?null:GW.bestW.r):GW.bestW.a,btS=pct?(AK.miss?null:eo(GW.bestT.r)):eo(GW.bestT.a);
-  const tbf=[ex?msBf('k:sn',['sn']):'',msBf('k:sr',['sr']),'','',bwS?msBf('k:aw',['aw','jw'],bwS.o.w):'','',btS?msBf('k:at',['at','jt'],btS.t+'|'+btS.sym):''];
+  const tbf=[ex?msBf('k:sn',['sn']):'',msBf('k:sr',['sr']),'','',bwS?msBf('k:aw',['aw','jw'],bwS.o.w):'','',btS?msBf('k:at',['at','jt'],btS.k):''];
   // Ab 0.100: Leiste „Diese Woche“. Stand: laufend (CW) vor Samstag „n von 5 Handelstagen“ (n = Handelstage der Woche bis zum Datenstand,
   // ab 0.159 aus htListe: der Datenstand zählt nur mit Trade, in einer Woche mit dem 25.12. oder dem 01.01. ohne Trade „von 4“), ab Samstag
   // „PF noch offen“, wenn die Woche vor PF in USD im Plus ist, sonst „Handel vorbei“; danach „abgerechnet“ (Wortlaut ab 0.182, unten).
@@ -17395,7 +17459,7 @@ function renderHL(G,AK,h){
   const sm=x=>`<span class="sm">${x}</span>`;
   // Ab 0.58 (2): ohne Investition der Begriff statt „–“ (invDash)
   const md=invDash(MISS_SEL),Fu=u=>u==='r'?(v=>miss?md:v==null?'–':retHtml({v,n:1,miss:false},'–',true)):(v=>v==null?'–':mon(v,false));
-  const lT=p=>sm(jlink('t',p.t+'|'+p.sym,dS(p.d))),lD=(x,b)=>sm(jlink('d',x.d,dS(x.d))+(b||''));
+  const lT=p=>sm(jlink('t',p.k,dS(p.d))),lD=(x,b)=>sm(jlink('d',x.d,dS(x.d))+(b||''));
   const lW=x=>sm(x.n?jlink('w',x.w,wkSub(x.w)):wkSub(x.w));
   // Ab 0.139: bf = Schmetterling, wenn die Zeile gerade den neuen Meilenstein zeigt (msBf). Er steht in der kleinen Zeile hinter dem Datum und
   // nimmt dort keinen Platz ein (CSS .bf-h, frei hinter dem Datum), so bleibt das gemessene Raster der Tabellen (fitHL) gleich.
@@ -17538,7 +17602,10 @@ function hlMeasure(w,ts){
 function jumpTo(kind,key){
   const c=$('st-week'),tb=$('t-week');
   const d=kind==='t'?dOf(key.split('|')[0]):kind==='d'?key:null,w=kind==='w'?key:monday(d);
-  const row=[...tb.querySelectorAll(kind==='t'?'tr.tr':kind==='d'?'tr.dy':'tr.wk')].find(x=>kind==='t'?x.dataset.p===key:kind==='d'?x.dataset.d===key:x.dataset.w===key);
+  const L=[...tb.querySelectorAll(kind==='t'?'tr.tr':kind==='d'?'tr.dy':'tr.wk')];
+  // Trade: genau der Schlüssel; zählen die gewählten Konten den Trade anders (getrennt nach Strategie oder nicht), der erste Teil bzw. der ganze
+  const g=kind==='t'?key.split('|').slice(0,2).join('|'):'';
+  const row=L.find(x=>kind==='t'?x.dataset.p===key:kind==='d'?x.dataset.d===key:x.dataset.w===key)||(kind==='t'?L.find(x=>x.dataset.p===g||x.dataset.p.startsWith(g+'|')):null);
   if(!row)return;
   closeFpanel();
   unfold(c);
@@ -17654,7 +17721,7 @@ function weekTree(R0,cx){
       const wdI=(new Date(d+'T12:00:00Z').getUTCDay()+6)%7;
       dh+=`<tr class="dy" data-w="${w}" data-d="${d}">${c1(`${ps.length?'<span class="tw">▸</span> ':'<span class="tw"></span> '}${WD[wdI]} ${dm(d)}`)}<td>${ps.length||''}</td><td>${sw(tr.length||fr?netD(zd.nV,zd.res):'',tr.length?netD(zd.nN,zd.res):'')}</td><td>${rtSw(rd,'sel','')}</td><td>${invM(invStart(rd,cx.sel,d),cx.sel)}</td><td>${tr.length?mon(zd.res):''}</td><td>${sw(fr?fee(fCur(zd.fV)):'',tr.length?pfP(zd.fN):'')}</td><td>${ddSw(rd,'sel','')}</td><td></td></tr>`;
       for(const p of ps){
-        const pk=esc(p.t+'|'+p.sym);
+        const pk=esc(p.k);
         dh+=`<tr class="tr${multi?' x':''}" data-d="${d}" data-p="${pk}">${c1(`${multi?'<span class="tw">▸</span> ':''}${p.t.slice(11,16)} · ${esc(p.sym)}`)}<td></td><td>${sw(mon(p.eur),mon(p.exE))}</td><td>${p.rMiss?'':sw(rH(p.rI),rH(p.rX))}</td><td>${invM(CUR_EFF==='usd'?p.cap:invSum(cx.sel,p.t),cx.sel)}</td><td>${mon(p.eur)}</td><td>${sw('',pfP(p.exE-p.eur))}</td><td></td><td></td></tr>`;
         if(multi)for(const a of Object.keys(p.acc).sort()){const q=p.acc[a];
           dh+=`<tr class="ac" data-d="${d}" data-p="${pk}">${c1(esc(accName(a)))}<td></td><td>${sw(mon(q.eur),mon(q.exE))}</td><td>${q.cO>0?sw(rH(q.amt/q.cO),rH(q.exU/q.cO)):''}</td><td>${invM(CUR_EFF==='usd'?q.cO:capCur(a,p.t),[a])}</td><td>${mon(q.eur)}</td><td>${sw('',pfP(q.exE-q.eur))}</td><td></td><td></td></tr>`}
@@ -19040,7 +19107,7 @@ $('btn-boot-wipe').onclick=()=>$('btn-wipe').onclick();
 // Ein Klick daneben schließt die Rückfrage wieder wie „Abbrechen“, auch aus dem Hinweis beim Start.
 $('btn-wipe').onclick=async()=>{if(!(await askBox({title:'Alles löschen',text:'Wirklich alle Daten aus diesem Browser löschen?',ok:'Alles löschen',danger:true,more:ASK_BK})))return;BOOT_BAD=false;S=blank();S.ui.tab='reports';save(true);try{sessionStorage.setItem(KEY+'-wiped','1')}catch(e){}location.reload()};
 // Version und Datum: bei der Weitergabe auf 1.0 und den Tag der Weitergabe setzen
-const VERSION='0.221',VDATE='01.12.2026',DL_URL='https://trading-bilanz.github.io';
+const VERSION='0.222',VDATE='01.12.2026',DL_URL='https://trading-bilanz.github.io';
 /* ================= TEXTE ZUM TAUSCHEN (ab 0.134) =================
    KOMMT: Punkte der Karte „Was vielleicht noch kommt“ im Reiter „Resonanz“, je Punkt ein Text in Anführungszeichen, getrennt mit Komma,
    z. B. const KOMMT=['Erster Punkt','Zweiter Punkt']. Solange die Liste leer ist, ist die ganze Karte unsichtbar.
