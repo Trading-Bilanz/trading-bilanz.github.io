@@ -14846,7 +14846,9 @@ function xlEigene(list,o){const ST=!!o.steuer,DE=!!o.DE,LI=!!o.liste;let C0=o.C0
     // Ab 0.219 (Florians Freigabe 0.219, R5): darunter dieselbe Summenzeile wie bei Weg 1 im Blatt „Krypto-Rechnung“, aus derselben Wurzel (bzSum über die
     // Krypto-Rechnung C0, die auch bei Krypto-Steuer aus mitläuft); Beschriftung ab Spalte A (zählt nicht zur Breite), Betrag in der Spalte „Euro“
     const bz=o.y?bzSum(C0,o.y):0,BZ=[];if(bz>0&&H.includes('Euro')){const z=H.map(()=>'');z[0]=`Summe Bezahlungen in Coins erhalten ${o.y} (Einkommen, gesondert zu versteuern, Wert beim Erhalt)`;z[H.indexOf('Euro')]=X.E(bz);BZ.push([],z)}
-    return {name:'Krypto-Liste',rows:[[KL_SATZ],[],H.map(h=>X.B(h)),...R2.map(r=>r.filter((v,j)=>kp[j])),...BZ],hdr:[2],skip:[0,...(BZ.length?[3+R2.length+1]:[])],freeze:3,widths:cl.filter((x,j)=>kp[j]).map(([h])=>h[1])}}
+    // die Beschriftung der Summenzeile steht in verbundenen Zellen von Spalte A bis vor „Euro“ (so läuft sie in Excel und LibreOffice über die leeren Zellen)
+    const zs=3+R2.length+2,mg=BZ.length&&H.indexOf('Euro')>1?[`A${zs}:${String.fromCharCode(64+H.indexOf('Euro'))}${zs}`]:[];
+    return {name:'Krypto-Liste',rows:[[KL_SATZ],[],H.map(h=>X.B(h)),...R2.map(r=>r.filter((v,j)=>kp[j])),...BZ],hdr:[2],skip:[0,...(BZ.length?[3+R2.length+1]:[])],freeze:3,widths:cl.filter((x,j)=>kp[j]).map(([h])=>h[1]),...(mg.length?{merges:mg}:{})}}
   const keep=col.map((k,j)=>!ST||['Datum','Was','Wallet','Coin','Menge'].includes(k[0])||rows.some(r=>r[j]!==''&&r[j]!=null));
   // Ab 0.216: hdr und skip in beiden Excel (Kopf in Zeile 3, der Satz zählt nicht zur Breite; bis 0.215 nur im Excel mit allen Daten)
   const NRE=(o.nr||xlNr(list,[])).E;
