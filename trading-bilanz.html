@@ -2479,7 +2479,9 @@ tr.wk.open .wl{display:block;height:0;overflow:hidden;visibility:hidden}
   <!-- Ab 0.215 (Florians Auftrag 0.215, A2.5 und A2.7, Freigabe R4): „dafür genügen die Tag-Daten“; der letzte Satz hängt vom Schalter ab (wHintCx) -->
   <p class="hint">Hier trägst du deine Ein- und Auszahlungen bei Tag ein, per Bank oder mit Krypto. Daraus rechnet das Tool „Dein echtes Geld“ in der Auswertung, dafür genügen die Tag-Daten. <span id="w-cxs">Die Krypto-Steuer für USDC und USDT kannst du dazuschalten.</span> <button type="button" class="ib" data-wiopen aria-label="Was du hier machst: So gehst du vor">i</button></p>
   <!-- Ab 0.40: oben Überblick und „Noch offen“, dann „Daten einlesen“, darunter „Details“ (die bisherigen Karten, beim ersten Öffnen zu) -->
-  <div class="card fold" data-fold="cxres-card" id="cxres-card" style="display:none">
+  <!-- Ab 0.221 (Florians Auftrag aus dem Nachtrag zu 0.219, Punkt 2): „Bestand“ und „Andere Coins“ sind nur eine Zeile und klappen nicht mehr zu
+       (ohne fold und ▾ vor dem Titel, wie die Karte „Krypto {Jahr}“ im Reiter Steuer); bis 0.220 „card fold“ mit data-fold -->
+  <div class="card" id="cxres-card" style="display:none">
     <!-- Ab 0.45 (4.1): Titel und Spaltenköpfe des Bestands stehen (Kopie der Kopfzeile wie in der Auswertung).
          Ab 0.48 (4.1): Die Karte heißt „Bestand jetzt“ (bzw. „Bestand am …“), mit (i) und rechts dem blauen Knopf „Kontostände prüfen“ wie in der Auswertung.
          Ab 0.207 (Florians Auftrag 0.207, Phase 1, Vorlage aus dem Chat): Die Karte heißt „Bestand“ (bzw. „Bestand am …“) und ist eine Zeile mit den Summen je
@@ -2492,7 +2494,7 @@ tr.wk.open .wl{display:block;height:0;overflow:hidden;visibility:hidden}
   <!-- Ab 0.74 (5.2): Werte für andere Coins (ocRows, renderOc). Nur mit einem Tausch mit anderen Coins und mit Krypto-Steuer. -->
   <!-- Ab 0.219 (Florians Auftrag 0.219, Teil 5, Freigabe R11): wie „Bestand“ eine Zeile (Zahl der Tausche, „offen“ in Rot) und rechts der blaue Knopf
        „Andere Coins ansehen“; die Tabelle mit Fußzeile und Knöpfen steht im Fenster #oc-modal (bis 0.218 hier in der Karte, mit stehendem Kopf) -->
-  <div class="card fold" data-fold="oc-card" id="oc-card" style="display:none">
+  <div class="card" id="oc-card" style="display:none">
     <div class="sthd"><h2 class="hx"><span id="oc-h">Andere Coins</span> <button type="button" class="ib" data-gl="k-oc" aria-expanded="false" aria-controls="glpop" aria-label="Über diese Karte: Andere Coins">i</button><span class="tbtns"><button type="button" class="btn h2btn noprint" id="btn-oc">Andere Coins ansehen</button></span></h2></div>
     <p class="potline" id="oc-line"></p>
   </div>
@@ -3589,6 +3591,9 @@ for(const k of ['tag','cx','wallets','defCoin','rsrc','rown','rcov','tagDrop','t
   // Ab 0.191 (Florians Auftrag 0.191, Teil 4.3; OFFEN „Aus 0.175“): Seit 0.175 ist „Anregungen, Fehler, Feedback“ eine Kachel ohne Zuklappen. Der
   // gemerkte Zustand der alten Karte fällt beim Laden eines Stands weg (Start und „Sicherung laden“), beim nächsten Speichern auch im Speicher.
   if(S.ui.fold&&typeof S.ui.fold==='object')delete S.ui.fold['fb-card'];
+  // Ab 0.221 (Florians Auftrag aus dem Nachtrag zu 0.219, Punkt 2): „Bestand“ und „Andere Coins“ sind Zeilen ohne Zuklappen; ein gemerkter Zustand fällt
+  // beim Laden weg wie bei „fb-card“
+  if(S.ui.fold&&typeof S.ui.fold==='object'){delete S.ui.fold['cxres-card'];delete S.ui.fold['oc-card']}
   // ab Version 0.41: Tag des Einlesens je Adresse und Netzwerk (impN)
   wImpN(S);
   S.ui.deOther=S.ui.deOther==null?'':String(S.ui.deOther);if(!['DE','none'].includes(S.ui.country))S.ui.country='AT';
@@ -13640,11 +13645,20 @@ function wiLandSet(v){if(!['AT','DE'].includes(v))return;landSetzen(v);save();re
 // Ab 0.219 (Florians Auftrag 0.219, Teil 2, Freigabe R3): bei gewähltem Land drei leichte Kästen in der Reihenfolge des Menüs der Karte, je mit dem Namen
 // aus CX_WEGE, beim gewählten Weg „gewählt“ und ein leicht grauer Hintergrund; darunter der Link „Zur Karte „Krypto {Jahr}““ (cxKarteGo). Die Wahl
 // passiert nur noch in der Karte (bis 0.218 Knopf „Krypto-Steuer einschalten“ bzw. „… ausschalten“ und bei „an“ ein eigener Satz).
+// Ab 0.221 (Florians Auftrag aus dem Nachtrag zu 0.219, Punkt 4, Florians Wortlaut): Kasten 2 „Das passt, wenn deine Steuerberatung …“ (bis 0.220
+// „Deine Steuerberatung bekommt deine Vorgänge …“)
 const WI_WEGE=['Das Tool rechnet nur USDC und USDT. Das passt, wenn du nie Netzwerkgebühren in anderen Coins (z. B. ETH, BNB) bezahlt hast.',
-  'Deine Steuerberatung bekommt deine Vorgänge mit USDC und USDT in der Steuer-Excel, ohne Steuerrechnung.',
+  'Das passt, wenn deine Steuerberatung die Krypto-Steuer rechnet. Die Steuer-Excel enthält dann ein Blatt mit deinen Vorgängen mit USDC und USDT, ohne Steuerrechnung, das du weitergeben kannst.',
   'Das passt, wenn du deine Kryptos mit einem Tool für Krypto-Steuern rechnest. Dann lass die Krypto-Steuer hier aus, sonst zählen deine USDC und USDT doppelt. Wichtig für das andere Tool: Markiere dort eine Einzahlung bei Tag als Verkauf deiner USDC oder USDT und eine Auszahlung von Tag als Kauf. Kläre das mit deiner Steuerberatung.'];
 // Link zur Karte „Krypto {Jahr}“ (Jahr: das gewählte Steuerjahr, sonst das laufende), in „Was du hier machst“ und unten in „Noch offen“
-const cxKarteH=a=>`<button type="button" class="zlink" ${a}>Zur Karte „Krypto ${esc(String(S.ui.yTax||new Date().getFullYear()))}“</button>`;
+// Ab 0.221 (Nachtrag zu 0.219, Punkt 1, Freigabe N1 a): den Link gibt es nur, wenn die Karte steht (Wurzel cxKarteGrund); sonst steht an seiner Stelle
+// grau ein Satz je Grund
+const CX_KARTE_FEHLT={reports:()=>'Die Wahl findest du im Reiter „Steuer“, sobald Reports eingelesen sind.',
+  arten:()=>'Die Wahl findest du im Reiter „Steuer“, sobald in „Buchungsarten“ nichts mehr offen ist.',
+  kurse:y=>`Die Wahl findest du im Reiter „Steuer“, sobald die Wechselkurse für ${y} da sind.`,
+  leer:()=>'Die Wahl findest du im Reiter „Steuer“, sobald du Krypto-Daten eingelesen oder eingetragen hast.'};
+const cxKarteH=a=>{const y=esc(String(S.ui.yTax||new Date().getFullYear())),g=cxKarteGrund();
+  return g?`<span class="small cxkf">${CX_KARTE_FEHLT[g](y)}</span>`:`<button type="button" class="zlink" ${a}>Zur Karte „Krypto ${y}“</button>`};
 // Sprung: Fenster zu, Reiter Steuer, Karte des Landes unter die Leisten, sie leuchtet einmal als Ring auf (wie accGo)
 function cxKarteGo(){const id=S.ui.country==='DE'?'de-cx':'tx-cx';goTo('tax',id);const c=$(id);if(c&&c.offsetParent!==null){c.classList.remove('hlc');void c.offsetWidth;c.classList.add('hlc')}}
 for(const id of ['tx-cx','de-cx'])$(id).addEventListener('animationend',e=>{if(e.target===e.currentTarget)e.currentTarget.classList.remove('hlc')});
@@ -14856,9 +14870,9 @@ function xlEigene(list,o){const ST=!!o.steuer,DE=!!o.DE,LI=!!o.liste;let C0=o.C0
     // Ab 0.219 (Florians Freigabe 0.219, R5): darunter dieselbe Summenzeile wie bei Weg 1 im Blatt „Krypto-Rechnung“, aus derselben Wurzel (bzSum über die
     // Krypto-Rechnung C0, die auch bei Krypto-Steuer aus mitläuft); Beschriftung ab Spalte A (zählt nicht zur Breite), Betrag in der Spalte „Euro“
     const bz=o.y?bzSum(C0,o.y):0,BZ=[];if(bz>0&&H.includes('Euro')){const z=H.map(()=>'');z[0]=`Summe Bezahlungen in Coins erhalten ${o.y} (Einkommen, gesondert zu versteuern, Wert beim Erhalt)`;z[H.indexOf('Euro')]=X.E(bz);BZ.push([],z)}
-    // die Beschriftung der Summenzeile steht in verbundenen Zellen von Spalte A bis vor „Euro“ (so läuft sie in Excel und LibreOffice über die leeren Zellen)
-    const zs=3+R2.length+2,mg=BZ.length&&H.indexOf('Euro')>1?[`A${zs}:${String.fromCharCode(64+H.indexOf('Euro'))}${zs}`]:[];
-    return {name:'Krypto-Liste',rows:[[KL_SATZ],[],H.map(h=>X.B(h)),...R2.map(r=>r.filter((v,j)=>kp[j])),...BZ],hdr:[2],skip:[0,...(BZ.length?[3+R2.length+1]:[])],freeze:3,widths:cl.filter((x,j)=>kp[j]).map(([h])=>h[1]),...(mg.length?{merges:mg}:{})}}
+    // Ab 0.221 (Florians Auftrag aus dem Nachtrag zu 0.219, Punkt 6 c): die Beschriftung der Summenzeile läuft ohne verbundene Zellen über die leeren Zellen
+    // bis vor „Euro“ (so zeigen es Excel und LibreOffice; die LibreOffice-Prüfung misst das ab 0.221). 0.219 und 0.220 verbanden A bis vor „Euro“.
+    return {name:'Krypto-Liste',rows:[[KL_SATZ],[],H.map(h=>X.B(h)),...R2.map(r=>r.filter((v,j)=>kp[j])),...BZ],hdr:[2],skip:[0,...(BZ.length?[3+R2.length+1]:[])],freeze:3,widths:cl.filter((x,j)=>kp[j]).map(([h])=>h[1])}}
   const keep=col.map((k,j)=>!ST||['Datum','Was','Wallet','Coin','Menge'].includes(k[0])||rows.some(r=>r[j]!==''&&r[j]!=null));
   // Ab 0.216: hdr und skip in beiden Excel (Kopf in Zeile 3, der Satz zählt nicht zur Breite; bis 0.215 nur im Excel mit allen Daten)
   const NRE=(o.nr||xlNr(list,[])).E;
@@ -15406,6 +15420,15 @@ const CX_WEGE=[['Krypto-Steuer mit diesem Tool rechnen','Gewinn und Verlust dein
 const cxWeg=()=>S.ui.cxIncl!==false?1:S.ui.cxListe===true?2:3;
 // Ab 0.219: Gibt es Wallet-Dateien (Bewegungen), steht die Karte „Krypto {Jahr}“ mit der Wahl auch ohne Krypto-Vorgänge (renderTax, renderTaxDE)
 const cxWDaten=()=>Object.keys(S.wtx||{}).length>0;
+// Ab 0.221 (Florians Auftrag aus dem Nachtrag zu 0.219, Punkt 1, Freigabe N1 und N2): eine Wurzel dafür, ob die Karte „Krypto {Jahr}“ im Reiter Steuer
+// steht. cxKarteZeigt(y,has) ist die Bedingung in renderTax und renderTaxDECx (has: Krypto-Daten in der Rechnung des Landes): Krypto-Daten, Wallet-Dateien
+// oder Tag-Zeilen mit anderen Coins im Jahr, diese unabhängig vom Weg (bis 0.220 nur bei Krypto-Steuer an). cxKarteGrund() sagt für den Link in
+// „Was du hier machst“ und „Noch offen“, ob die Karte steht ('') oder warum nicht: keine Reports, offene Buchungsarten, fehlende Kurse im Jahr, keine Krypto-Daten
+const cxKarteZeigt=(y,has)=>has||cxWDaten()||tagOcJahr(y).length>0;
+function cxKarteGrund(){if(!Object.keys(S.accounts).length)return 'reports';if(status().unk)return 'arten';
+  const y=String(S.ui.yTax||new Date().getFullYear());if(missingRates({year:y,tax:1}).n)return 'kurse';
+  if(cxWDaten()||tagOcJahr(y).length)return '';
+  return cxKarteZeigt(y,cryptoCalc(S.ui.country==='DE'?'DE':'AT').n>0)?'':'leer'}
 // Ab 0.219 (Florians Auftrag 0.219, Teil 1, Freigabe R1 a und R2): die drei Wege im eigenen Menü (Baustein wahlH) statt der drei Auswahlknöpfe,
 // angebunden über ein unsichtbares Auswahlfeld mit data-cxweg (Wert 1, 2 oder 3); cxWegSet und die Toasts bleiben, wie sie sind.
 const taxCxWegH=(k,y)=>{const w=cxWeg();return wahlH('cxw-'+k,{label:'Krypto in der Steuer',sel:'data-cxweg',cls:'noprint',val:w,opts:CX_WEGE.map(([n,t],i)=>[i+1,n,t])})+(w===2&&!klZeilen(y).length?`<p class="small txweg-leer noprint">In ${y} gibt es keine Vorgänge für die Krypto-Liste.</p>`:'')};
@@ -18186,12 +18209,14 @@ function renderTax(rows){
   const ocY=cxIncl&&!hasCxData&&tagOcJahr(y).length>0;
   // Ab 0.219 (Fund beim Bauen von Teil 2): die Wahl gibt es nur noch hier, deshalb steht die Karte mit dem Menü auch, wenn es nur Wallet-Dateien gibt
   // (ihre offenen Bewegungen hängen in „Noch offen“ am Weg); bis 0.218 ging das dort über „Noch offen“ und „Was du hier machst“
-  const wda=!hasCxData&&cxWDaten();
-  $('tx-cx').style.display=hasCxData||ocY||wda?'':'none';$('tax-cx-title').textContent=`Krypto ${y}`;
-  $('tax-cx-tick').innerHTML=hasCxData||wda?taxCxWegH('at',y):'';
+  // Ab 0.221 (Nachtrag zu 0.219, Freigabe N2): ob die Karte steht, sagt die Wurzel cxKarteZeigt (auch für den Link in „Was du hier machst“ und „Noch offen“);
+  // sie steht auch bei Tag-Zeilen mit anderen Coins unabhängig vom Weg und hat dann immer das Menü (bis 0.220 nur bei Krypto-Steuer an, ohne Menü)
+  const kz=cxKarteZeigt(y,hasCxData);
+  $('tx-cx').style.display=kz?'':'none';$('tax-cx-title').textContent=`Krypto ${y}`;
+  $('tax-cx-tick').innerHTML=kz?taxCxWegH('at',y):'';
   const cxTab=hasCx?taxTabH(XT,'cx'):'';$('t-taxcx').innerHTML=cxTab;$('tax-cx-tab').style.display=cxTab?'':'none';
   // Ab 0.120: Jahressumme „Bezahlungen in Coins erhalten“ (grau, nur über 0) nach dem Satz zum Herausnehmen
-  $('taxcx-warn').innerHTML=ocY?tagOcNoteH(y):((hasCxData||wda)&&!cxIncl?'<p class="sigl y">'+TAX_CX_AUS.AT+'</p>':hasCxData?taxCxNote(C,y):'')+(hasCxData?bzLine(C,y):'');
+  $('taxcx-warn').innerHTML=ocY?tagOcNoteH(y):(kz&&!cxIncl?'<p class="sigl y">'+TAX_CX_AUS.AT+'</p>':hasCxData?taxCxNote(C,y):'')+(hasCxData?bzLine(C,y):'');
   $('tx-not-l').innerHTML=taxNotList('AT',y);
   // Schätzung
   if(document.activeElement!==$('other'))$('other').value=S.ui.other;
@@ -18390,12 +18415,13 @@ function renderTaxDECx(y){
   // Ab 0.200 (Teil C): wie in Österreich auch nur mit Tag-Zeilen mit anderem Coin (Titel und Satz)
   const ocY=inc&&!X.has&&tagOcJahr(y).length>0;
   // Ab 0.219: wie in Österreich auch nur mit Wallet-Dateien (die Wahl gibt es nur noch hier)
-  const wda=!X.has&&cxWDaten();
-  $('de-cx').style.display=X.has||ocY||wda?'':'none';$('de-cx-title').textContent=`Krypto ${y}`;
-  $('de-cx-tick').innerHTML=X.has||wda?taxCxWegH('de',y):'';
+  // Ab 0.221 (Nachtrag zu 0.219, Freigabe N2): wie in Österreich über die Wurzel cxKarteZeigt, mit Menü auch bei Tag-Zeilen mit anderen Coins
+  const kz=cxKarteZeigt(y,X.has);
+  $('de-cx').style.display=kz?'':'none';$('de-cx-title').textContent=`Krypto ${y}`;
+  $('de-cx-tick').innerHTML=kz?taxCxWegH('de',y):'';
   $('de-cx-body').style.display=X.has&&inc?'':'none';
   // Ab 0.120: Jahressumme „Bezahlungen in Coins erhalten“ (grau, nur über 0)
-  $('de-cx-warn').innerHTML=!X.has?(ocY?tagOcNoteH(y):wda&&!inc?'<p class="sigl y">'+TAX_CX_AUS.DE+'</p>':''):(inc?taxCxNote(C,y):'<p class="sigl y">'+TAX_CX_AUS.DE+'</p>')+bzLine(C,y);
+  $('de-cx-warn').innerHTML=!X.has?(ocY?tagOcNoteH(y):kz&&!inc?'<p class="sigl y">'+TAX_CX_AUS.DE+'</p>':''):(inc?taxCxNote(C,y):'<p class="sigl y">'+TAX_CX_AUS.DE+'</p>')+bzLine(C,y);
   const form=FORM_SO[y]?`Eintragen: Anlage SO, Abschnitt „Kryptowerte“ (Formular ${y}): ${FORM_SO[y].ja} „Ja“, ${FORM_SO[y].bez} Bezeichnung (z. B. „USDC/USDT, siehe Aufstellung“), ${FORM_SO[y].zeit} Zeitpunkte laut Aufstellung, ${FORM_SO[y].vp} bis ${FORM_SO[y].wk} die Summen oben, ${FORM_SO[y].g} Gewinn/Verlust, Übertrag in ${FORM_SO[y].zur}. Als gesonderte Aufstellung dient das Excel-Blatt „Verkäufe nach FIFO“. Ob alle Verkäufe in einer Zeile stehen dürfen oder in ${FORM_SO[y].weitere}, klärst du mit deiner Steuerberatung.`:
     `Trag Verkäufe von USDC und USDT im Abschnitt Kryptowerte der Anlage SO ein. Fass sie zusammen und leg eine Aufstellung bei. Prüf die Zeilennummern im aktuellen Formular. Als gesonderte Aufstellung dient das Excel-Blatt „Verkäufe nach FIFO“.`;
   // Ab 0.195 (Freigabe A3): das (i) der Karte „Krypto“ ist k-decx mit dem Satz zu Zahlungen mit Coins und „Eintragen: …“ (bis 0.194 nach „Krypto:“ an k-taxde)
@@ -19014,7 +19040,7 @@ $('btn-boot-wipe').onclick=()=>$('btn-wipe').onclick();
 // Ein Klick daneben schließt die Rückfrage wieder wie „Abbrechen“, auch aus dem Hinweis beim Start.
 $('btn-wipe').onclick=async()=>{if(!(await askBox({title:'Alles löschen',text:'Wirklich alle Daten aus diesem Browser löschen?',ok:'Alles löschen',danger:true,more:ASK_BK})))return;BOOT_BAD=false;S=blank();S.ui.tab='reports';save(true);try{sessionStorage.setItem(KEY+'-wiped','1')}catch(e){}location.reload()};
 // Version und Datum: bei der Weitergabe auf 1.0 und den Tag der Weitergabe setzen
-const VERSION='0.220',VDATE='01.12.2026',DL_URL='https://trading-bilanz.github.io';
+const VERSION='0.221',VDATE='01.12.2026',DL_URL='https://trading-bilanz.github.io';
 /* ================= TEXTE ZUM TAUSCHEN (ab 0.134) =================
    KOMMT: Punkte der Karte „Was vielleicht noch kommt“ im Reiter „Resonanz“, je Punkt ein Text in Anführungszeichen, getrennt mit Komma,
    z. B. const KOMMT=['Erster Punkt','Zweiter Punkt']. Solange die Liste leer ist, ist die ganze Karte unsichtbar.
