@@ -736,13 +736,14 @@ tr.hide{display:none}
 #t-taxparts tr.txp td:first-child,#t-de-parts tr.txp td:first-child,#t-taxcx tr.txp td:first-child,#t-de-cx tr.txp td:first-child{padding-left:22px}
 p.txck{margin:4px 0 10px}
 /* Ab 0.217 (Florians Auftrag 0.217, Teil 1): die drei Wege der Karte „Krypto {Jahr}“, Name fett, Beschreibung grau bündig darunter (Raster: Knopf | Text,
-   darunter die Beschreibung in Spalte 2). Bis 0.216 hier .txli, das Häkchen der Krypto-Liste mit demselben Raster. */
-.cxw{display:grid;grid-template-columns:auto 1fr;align-items:baseline;margin:4px 0 12px}
-.cxw>input{margin:3px 3px 3px 4px}
-.cxw>label{padding-left:.25em;font-weight:700;cursor:pointer}
-.cxw>.small{grid-column:2;padding-left:.25em;margin:1px 0 8px}
-.cxw>.small:last-child{margin-bottom:0}
-.cxw-leer{margin:-4px 0 12px}
+   darunter die Beschreibung in Spalte 2). Bis 0.216 hier .txli, das Häkchen der Krypto-Liste mit demselben Raster. Nicht .cxw: das ist der Platz
+   für das Häkchen „keine Kryptowährung“ im Formular. */
+.txweg{display:grid;grid-template-columns:auto 1fr;align-items:baseline;margin:4px 0 12px}
+.txweg>input{margin:3px 3px 3px 4px}
+.txweg>label{padding-left:.25em;font-weight:700;cursor:pointer}
+.txweg>.small{grid-column:2;padding-left:.25em;margin:1px 0 8px}
+.txweg>.small:last-child{margin-bottom:0}
+.txweg-leer{margin:-4px 0 12px}
 /* Ab 0.217 (4.2): „Was du hier machst“ bei Weg 3 mit nur einem Schritt, ohne Nummer */
 #wi-ol.eins{list-style:none;padding-left:0}
 @media(max-width:700px){
@@ -15302,7 +15303,7 @@ const CX_WEGE=[['Krypto-Steuer mit diesem Tool rechnen','Gewinn und Verlust dein
   ['Nur eine Krypto-Liste für die Steuerberatung','Nur Tatsachen zu deinen USDC und USDT, ohne Steuerrechnung: alle Vorgänge außer Überträgen zwischen deinen Wallets.'],
   ['Krypto hier weglassen','Du rechnest deine Kryptos mit einem anderen Tool.']];
 const cxWeg=()=>S.ui.cxIncl!==false?1:S.ui.cxListe===true?2:3;
-const taxCxWegH=(k,y)=>{const w=cxWeg();return `<div class="cxw noprint" role="radiogroup" aria-label="Krypto in der Steuer">`+CX_WEGE.map(([n,t],i)=>`<input type="radio" name="cxw-${k}" id="cxw-${k}-${i+1}" value="${i+1}" data-cxweg="${i+1}"${w===i+1?' checked':''} aria-describedby="cxw-${k}-${i+1}-t"><label for="cxw-${k}-${i+1}">${n}</label><span class="small" id="cxw-${k}-${i+1}-t">${t}</span>`).join('')+'</div>'+(w===2&&!klZeilen(y).length?`<p class="small cxw-leer noprint">In ${y} gibt es keine Vorgänge für die Krypto-Liste.</p>`:'')};
+const taxCxWegH=(k,y)=>{const w=cxWeg();return `<div class="txweg noprint" role="radiogroup" aria-label="Krypto in der Steuer">`+CX_WEGE.map(([n,t],i)=>`<input type="radio" name="cxw-${k}" id="cxw-${k}-${i+1}" value="${i+1}" data-cxweg="${i+1}"${w===i+1?' checked':''} aria-describedby="cxw-${k}-${i+1}-t"><label for="cxw-${k}-${i+1}">${n}</label><span class="small" id="cxw-${k}-${i+1}-t">${t}</span>`).join('')+'</div>'+(w===2&&!klZeilen(y).length?`<p class="small txweg-leer noprint">In ${y} gibt es keine Vorgänge für die Krypto-Liste.</p>`:'')};
 // Ab 0.215 (Florians Auftrag 0.215, A2.4): Satz der Karte bei „aus“ (S-24, S-25). Ab 0.217 (Florians Auftrag 0.217, 1.5): unten in der Karte, nur bei Weg 2
 // und 3, ohne „Die Krypto-Steuer ist in diesem Tool aus.“ (die Wahl darüber sagt es)
 const TAX_CX_AUS={AT:'Eine Einzahlung bei Tag mit USDC oder USDT ist steuerlich ein Verkauf dieser Coins. Krypto-Gewinne sind trotzdem steuerpflichtig.',
