@@ -748,12 +748,6 @@ p.txck{margin:4px 0 10px}
 /* Abschnitt „Krypto-Steuer“ in „Was du hier machst“ mit feiner Linie abgesetzt; jeder Weg in einem
    leichten Kasten (Rahmen --line), der gewählte mit „gewählt“ und ganz leicht grauem Hintergrund (--bg, der Grauton der Seite; kein Blau) */
 #wi-cx{border-top:1px solid var(--line);margin-top:18px;padding-top:4px}
-.wiweg{border:1px solid var(--line);border-radius:var(--radius);padding:8px 14px 10px;margin:8px 0}
-.wiweg.wigw{background:var(--bg)}
-.wiweg p{margin:2px 0}
-.wiweg .wigt{font-size:var(--fs-s);color:var(--muted);font-weight:400;margin-left:.5em}
-/* „Was du hier machst“ bei Weg 3 mit nur einem Schritt, ohne Nummer */
-#wi-ol.eins{list-style:none;padding-left:0}
 @media(max-width:700px){
   /* Spalte „Kennzahl E1kv“ 72 px (vorher 66) und „Anlage und Zeile“ 96 px (vorher 88), damit „Kennzahl“ und „Kryptowerte“ auch mit
      breiterer Schrift ganz hineinpassen (Chromium unter Linux bei 412 px: 2 bzw. 3 px zu breit) */
@@ -2451,7 +2445,7 @@ tr.wk.open .wl{display:block;height:0;overflow:hidden;visibility:hidden}
 <section id="s-wallet">
   <!-- Ein- und Auszahlungen per Bank oder mit Krypto; der Hinweis zur Bank steht als Satz im Überblick -->
   <!-- „dafür genügen die Tag-Daten“; der letzte Satz hängt vom Schalter ab (wHintCx) -->
-  <p class="hint">Hier trägst du deine Ein- und Auszahlungen bei Tag ein, per Bank oder mit Krypto. Daraus rechnet das Tool „Dein echtes Geld“ in der Auswertung, dafür genügen die Tag-Daten. <span id="w-cxs">Die Krypto-Steuer für USDC und USDT kannst du dazuschalten.</span> <button type="button" class="ib" data-wiopen aria-label="Was du hier machst: So gehst du vor">i</button></p>
+  <p class="hint">Hier trägst du deine Ein- und Auszahlungen bei Tag ein, per Bank oder mit Krypto. Daraus rechnet das Tool „Dein echtes Geld“ in der Auswertung, dafür genügen die Tag-Daten. <span id="w-cxs">Die Krypto-Steuer für USDC und USDT kannst du im Reiter „Steuer“ dazuschalten.</span> <button type="button" class="ib" data-wiopen aria-label="Was du hier machst: So gehst du vor">i</button></p>
   <!-- oben Überblick und „Noch offen“, dann „Daten einlesen“, darunter „Details“ (Karten, beim ersten Öffnen zu) -->
   <!-- „Bestand“ und „Andere Coins“ sind nur eine Zeile und klappen nicht zu
        (ohne fold und ▾ vor dem Titel, wie die Karte „Krypto {Jahr}“ im Reiter Steuer) -->
@@ -3054,6 +3048,8 @@ tr.wk.open .wl{display:block;height:0;overflow:hidden;visibility:hidden}
     <label id="cx-to-l" style="display:none">nach Wallet<br><select id="cx-to" data-wnew="1"></select><span class="small" id="cx-to-h" hidden> optional, z. B. beim Aufladen der Karte</span></label>
     <label id="cx-coin-l">Coin<br><select id="cx-coin"><option>USDC</option><option>USDT</option></select></label>
     <label id="cx-qty-l">Menge<br><input type="text" class="n" id="cx-qty" placeholder="Menge"></label>
+    <!-- Einzahlung zu Tag und Auszahlung von Tag mit „Bank“: Feld „Euro laut Kontoauszug“ (cxKaSetz hängt es in den Block der Werte) und der EZB-Wert daneben -->
+    <label id="cx-ebank-l" style="display:none">Euro laut Kontoauszug<br><input type="text" class="n" id="cx-ebank" placeholder="optional"><span class="small" id="cx-ebanks"></span></label>
     <!-- Übertrag, in der Ziel-Wallet kam weniger an (Differenz = Gebühr der sendenden Wallet) -->
     <label id="cx-qin-l" style="display:none">Menge angekommen<br><input type="text" class="n" id="cx-qin" placeholder="optional"></label>
     <label id="cx-coin2-l" style="display:none">getauscht in<br><select id="cx-coin2"><option>USDT</option><option>USDC</option></select></label>
@@ -3307,16 +3303,11 @@ tr.wk.open .wl{display:block;height:0;overflow:hidden;visibility:hidden}
   <p class="gimg"><a href="https://trading-bilanz.github.io/anleitung.html#reiter-wallet" target="_blank" rel="noopener">Anleitung mit Bildern&nbsp;↗ (braucht Internet)</a></p>
   <p id="wi-p">Hier hältst du fest, wie dein Geld zu Tag und von Tag zurück geflossen ist. Daraus rechnet das Tool „Dein echtes Geld“ (was du wirklich eingezahlt und ausgezahlt hast).</p>
   <p><b>So gehst du vor:</b></p>
-  <!-- Schritt 2 nur bei Weg 1 und 2, Schritt 3 nur bei Weg 1; bei Weg 3 der eine Schritt ohne
-       Nummer (#wi-ol.eins), gestellt in wiCxFill -->
-  <ol id="wi-ol">
-    <!-- die Schritte nennen den Ort -->
+  <!-- die Schritte nennen den Ort, mit Aufzählungszeichen statt Nummern -->
+  <ul id="wi-ul">
     <li><b>Füge die Tag-Daten ein:</b> über „＋ Daten“ oben in der Leiste, dann „Tag-Daten“.</li>
-    <li id="wi-s2"><b>Trage ein, woher die Coins kamen:</b> über „＋ Daten“, bei „Von Hand“ oder „Börsen“ (Käufe bei einer Börse und Überträge zwischen deinen Wallets).</li>
-    <li id="wi-s3"><b>Sieh dir „Noch offen“ oben in der Leiste an:</b> Dort steht, was dem Tool noch fehlt.</li>
-  </ol>
-  <p class="small">Wallet-Dateien sind ein zusätzlicher Weg für Fortgeschrittene.</p>
-  <!-- Schon ein anderes Krypto-Tool? (wiCxFill). Abschnitt „Krypto-Steuer“ mit Einschalten bzw. Ausschalten -->
+  </ul>
+  <!-- unter der feinen Linie die Schritte nur für die Krypto-Steuer oder die Krypto-Liste (wiCxFill), immer alle, egal welcher Weg gewählt ist -->
   <div id="wi-cx"></div>
   <p class="small">Diese Erklärung findest du wieder über das (i) oben im Reiter Wallet.</p>
   <!-- Börse oder eigene Wallet (derselbe Text wie im (i) beim Anlegen, aus GL.wkind) -->
@@ -10670,6 +10661,11 @@ const tagMethNew=D=>[...new Set(D.P.rows.filter(r=>r.meth&&!/crypto|krypto/i.tes
 const tagMethRows=m=>Object.values(S.tag).filter(t=>t&&!t.hand&&t.meth===m);
 // die Wörter der beiden Antworten an einer Stelle (Vorschau beim Einfügen, Liste, Rückfrage, Knöpfe, Toast)
 const TM_ART={bank:'per Bank',crypto:'mit Krypto'},tmArtG=v=>TM_ART[v][0].toUpperCase()+TM_ART[v].slice(1);
+// Bank-Zeile bei Tag: der Satz dazu, der EZB-Wert ohne Angabe und die Meldung zu einer ungültigen Zahl, je eine Quelle für das Fenster der
+// Tag-Zeile, „Noch offen“ und das Formular „Neuer Eintrag“ (Einzahlung zu Tag und Auszahlung von Tag mit „Bank“)
+const TAG_BANK_SATZ=()=>`${tmArtG('bank')}: keine Krypto-Steuer, keine Wallet. Zählt für „Dein echtes Geld“.`;
+const tagBankS=e=>e?`ohne Angabe ${fE.format(e)} (EZB-Kurs, geschätzt)`:'ohne Angabe zum EZB-Kurs';
+const EUR_BANK_BAD='Euro laut Kontoauszug: Das ist keine gültige Zahl. Schreibe z. B. 1050,00 oder lass das Feld leer.';
 // auch „Anderer Coin“ zählt als eigene Wahl; die Zeile bleibt beim Umstellen, wie sie ist
 const tagMethOwn=t=>!!(t.man&&(t.man.w||t.man.b))||t.wq==='g'||tagAnders(t);
 const tagMethLk=t=>{const m=!t.fiat&&t.wk&&S.wtx[t.wk];return !!(m&&m.st==='tag'&&m.ref===t.id)};
@@ -11339,7 +11335,7 @@ const wHasOwnW=()=>Object.keys(S.wbal||{}).some(k=>S.wallets.includes(k.slice(0,
   S.wallets.some(w=>!wProv(w)&&(w!=='Meine Wallet'||wMetaSet(w)||Object.values(S.addr).some(x=>x&&(x.wallet===w||x.load===w))));
 // letzter Satz oben im Reiter Wallet: „Ohne Steuer“ der Satz zum Einschalten im Reiter „Steuer“, Krypto-Steuer aus „… kannst du dazuschalten.“,
 // an „… ist an.“
-const wHintCx=()=>{$('w-cxs').textContent=S.ui.country==='none'?WI_STEUER:taxOff()?'Die Krypto-Steuer für USDC und USDT kannst du dazuschalten.':'Die Krypto-Steuer für USDC und USDT ist an.'};
+const wHintCx=()=>{$('w-cxs').textContent=S.ui.country==='none'?WI_STEUER:taxOff()?'Die Krypto-Steuer für USDC und USDT kannst du im Reiter „Steuer“ dazuschalten.':'Die Krypto-Steuer für USDC und USDT ist an.'};
 function renderWallet(){
   wHintCx();
   renderTagPrev();renderWfPrev();if(Object.keys(S.wtx).length)wFix();renderWfTok();if(DT.open)dtRender();
@@ -12202,8 +12198,8 @@ function tgUI(){const t=S.tag[TG_ID],R=$('tg-wf'),v=R.querySelector('[data-tw="w
   // Menge [Menge | Coin] in einer Zeile; bei Bank ohne diese Zeile, bei „Anderer Coin“ nur der Coin (Zeile „Coin“)
   $('tg-qty-l').style.display=b?'none':'';$('tg-qty').hidden=oc;$('tg-qty-t').textContent=oc?'Coin':'Menge';$('tg-qty-t').htmlFor=oc?'tg-coin':'tg-qty';R.style.display=oc?'none':'';if(!t)return;
   // „✓ Verknüpft mit einer Bewegung …“ mit dem Begriff „Verknüpft“ und „In der Liste zeigen ›“ (die Absätze dazu stehen im Begriff)
-  const be=R.querySelector('[data-tw="eur"]'),es=$('tg-eurs');if(es)es.textContent=b?(e=>e?`ohne Angabe ${fE.format(e)} (EZB-Kurs, geschätzt)`:'ohne Angabe zum EZB-Kurs')(tagBankEur(t,true)):'';
-  $('tg-link').innerHTML=oc?'Anderer Coin: keine Krypto-Rechnung, keine Wallet. Zählt für „Dein echtes Geld“.':b?`${tmArtG('bank')}: keine Krypto-Steuer, keine Wallet. Zählt für „Dein echtes Geld“.`:
+  const be=R.querySelector('[data-tw="eur"]'),es=$('tg-eurs');if(es)es.textContent=b?tagBankS(tagBankEur(t,true)):'';
+  $('tg-link').innerHTML=oc?'Anderer Coin: keine Krypto-Rechnung, keine Wallet. Zählt für „Dein echtes Geld“.':b?TAG_BANK_SATZ():
     m&&tagWAddr(t)?`<span class="tgok" aria-hidden="true">✓</span> <span>${glH(gl('verkn','Verknüpft'),'Menge und Coin kommen aus der Bewegung, außer du änderst sie hier. Die Wallet kommt aus dem Adressbuch.\n<b>Stimmt die Verknüpfung nicht?</b> Öffne die Bewegung und wähle „Verknüpfung lösen“. Dann sind alle Wahlen wieder da.')} mit einer Bewegung aus der Wallet-Datei vom ${dm(m.date)} ${m.time.slice(0,5)}</span> <button type="button" class="zlink tglkb" data-tgmv="${esc(t.wk)}">In der Liste zeigen&nbsp;›</button>`:''}
 // Menge mit Coin für den Titel des Geschenk-Blocks im Fenster der Tag-Zeile
 function tgMengeT(){const q=parseDe($('tg-qty').value),c=$('tg-coin').value;return q>0?`${fmtNum(q)}&nbsp;${esc(c)}`:''}
@@ -12631,7 +12627,7 @@ const tagGiftQs=(R,t)=>R&&R.closest&&R.closest('#tg-modal')?tgMengeT():t&&!t.fia
 // Rückgabe null (Feld markiert) oder {w, b, eB, G, C, gift, pn}
 function tagWCheck(t,R,kind,mid){const s=R.querySelector('[data-tw="w"]'),w=s.value,b=w==='~b',E=R.querySelector('[data-tw="eur"]');
   const say=(txt,L)=>{if(mid){msg(mid,'bad',txt);needMark(R,L.map(e=>[e,'']))}else needMark(R,L.map((e,i)=>[e,i?'':txt]));return null};
-  let eB=null;if(b){const v=E.value.trim();eB=v?betragLies(E):null;if(eB!=null&&!(eB>0))return say('Euro laut Kontoauszug: Das ist keine gültige Zahl. Schreibe z. B. 1050,00 oder lass das Feld leer.',[E])}
+  let eB=null;if(b){const v=E.value.trim();eB=v?betragLies(E):null;if(eB!=null&&!(eB>0))return say(EUR_BANK_BAD,[E])}
   if(!b&&!S.wallets.includes(w)&&w!=='~q'&&w!=='~g'){const wi=W_NEWV(w)&&R.querySelector('.wnew input');if(wi){if(mid)msg(mid,'','');needMark(R,[[wi,W_NEED(w)]]);return null}return say('Wähle eine Wallet oder „weiß ich noch nicht“.',[s])}
   const G=giftOf(R),gift=w==='~g'&&kind==='ein';let C=null;
   if(gift){C=giftCheck(G,tagAT(t).date,true);if(C.miss.length)return say(GIFT_MISS(C.miss.map(x=>x[1])),C.miss.map(x=>x[0]));if(C.bad)return say(C.bad.msg,[C.bad.el])}
@@ -13552,38 +13548,29 @@ async function cxTaxSet(on,keep){if(on&&!(await askBox({title:'Krypto-Steuer ein
 async function cxWegSet(w){const alt=cxWeg();if(w===alt)return true;if(w===1)return cxTaxSet(true,true);
   S.ui.cxIncl=false;S.ui.cxListe=w===2;save();renderKeepFocus();toast(cxWegToast(alt,w));return true}
 function cxTaxToggle(){return cxTaxSet(S.ui.cxIncl===false)}
-// beim Land „Ohne Steuer“ ein Satz mit dem Sprung in den Reiter „Steuer“ (WI_STEUER); eingeschaltet wird nur dort (Karte „Wo zahlst du Steuern?“).
-// Derselbe Satz steht dann oben im Reiter Wallet (wHintCx). Wortlaut fest.
+// beim Land „Ohne Steuer“ oben im Reiter Wallet der Satz zum Einschalten im Reiter „Steuer“ (wHintCx); eingeschaltet wird nur dort (Karte „Wo zahlst du Steuern?“).
+// Wortlaut fest.
 const WI_STEUER='Die Steuer schaltest du im Reiter „Steuer“ ein.';
-// Wortlaut fest: Abschnitt „Krypto-Steuer“. Aus (der Normalfall): zwei Wege, mit diesem Tool
-// (Knopf „Krypto-Steuer einschalten“, Rückfrage S-59) oder mit einem Tool für Krypto-Steuern. An: ein Satz mit „Krypto-Steuer ausschalten“ (ohne
-// Rückfrage). Kein Name eines anderen Tools.
-// Wortlaut fest: bei „aus“ drei Wege, der dritte „Mit deiner Steuerberatung“ mit der Krypto-Liste (Karte
-// „Krypto {Jahr}“ mit dem gewählten Steuerjahr, sonst dem laufenden Jahr)
-// bei gewähltem Land drei leichte Kästen in der Reihenfolge des Menüs der Karte, je mit dem Namen
-// aus CX_WEGE, beim gewählten Weg „gewählt“ und ein leicht grauer Hintergrund; darunter der Link „Zur Karte „Krypto {Jahr}““ (cxKarteGo). Die Wahl
-// passiert nur in der Karte.
-// Wortlaut fest: Kasten 2 „Das passt, wenn deine Steuerberatung …“
-const WI_WEGE=['Das Tool rechnet nur USDC und USDT. Das passt, wenn du nie Netzwerkgebühren in anderen Coins (z. B. ETH, BNB) bezahlt hast.',
-  'Das passt, wenn deine Steuerberatung die Krypto-Steuer rechnet. Die Steuer-Excel enthält dann ein Blatt mit deinen Vorgängen mit USDC und USDT, ohne Steuerrechnung, das du weitergeben kannst.',
-  'Das passt, wenn du deine Kryptos mit einem Tool für Krypto-Steuern rechnest. Dann lass die Krypto-Steuer hier aus, sonst zählen deine USDC und USDT doppelt. Wichtig für das andere Tool: Markiere dort eine Einzahlung bei Tag als Verkauf deiner USDC oder USDT und eine Auszahlung von Tag als Kauf. Kläre das mit deiner Steuerberatung.'];
 // Link zur Karte „Krypto {Jahr}“ (Jahr: das gewählte Steuerjahr, sonst das laufende), in „Was du hier machst“ und unten in „Noch offen“
 // den Link gibt es nur, wenn die Karte steht (Wurzel cxKarteGrund); sonst steht an seiner Stelle
 // grau ein Satz je Grund
 const CX_KARTE_FEHLT={reports:()=>'Die Wahl findest du im Reiter „Steuer“, sobald Reports eingelesen sind.',
   arten:()=>'Die Wahl findest du im Reiter „Steuer“, sobald in „Buchungsarten“ nichts mehr offen ist.',
-  kurse:y=>`Die Wahl findest du im Reiter „Steuer“, sobald die Wechselkurse für ${y} da sind.`,
-  leer:()=>'Die Wahl findest du im Reiter „Steuer“, sobald du Krypto-Daten eingelesen oder eingetragen hast.'};
+  kurse:y=>`Die Wahl findest du im Reiter „Steuer“, sobald die Wechselkurse für ${y} da sind.`};
 const cxKarteH=a=>{const y=esc(String(S.ui.yTax||new Date().getFullYear())),g=cxKarteGrund();
   return g?`<span class="small cxkf">${CX_KARTE_FEHLT[g](y)}</span>`:`<button type="button" class="zlink" ${a}>Zur Karte „Krypto ${y}“</button>`};
 // Sprung: Fenster zu, Reiter Steuer, Karte des Landes unter die Leisten, sie leuchtet einmal als Ring auf (wie accGo)
 function cxKarteGo(){const id=S.ui.country==='DE'?'de-cx':'tx-cx';goTo('tax',id);const c=$(id);if(c&&c.offsetParent!==null){c.classList.remove('hlc');void c.offsetWidth;c.classList.add('hlc')}}
 for(const id of ['tx-cx','de-cx'])$(id).addEventListener('animationend',e=>{if(e.target===e.currentTarget)e.currentTarget.classList.remove('hlc')});
-function wiCxFill(){{const w=S.ui.country==='none'?1:cxWeg();$('wi-s2').hidden=w===3;$('wi-s3').hidden=w!==1;$('wi-ol').className=w===3?'eins':''}
-  const w=cxWeg();
-  $('wi-cx').innerHTML=S.ui.country==='none'?`<p>${WI_STEUER}</p><p><button type="button" class="zlink" data-witax>Zum Reiter „Steuer“</button></p>`:
-    '<p><b>Krypto-Steuer</b></p><p>Hast du mit USDC oder USDT bei Tag eingezahlt, ist das steuerlich ein Verkauf dieser Coins. Eine Auszahlung von Tag ist ein Kauf. Dafür hast du drei Wege:</p>'+
-    CX_WEGE.map(([n],i)=>`<div class="wiweg${w===i+1?' wigw':''}"><p><b>${n}</b>${w===i+1?'<span class="wigt">gewählt</span>':''}</p><p>${WI_WEGE[i]}</p></div>`).join('')+`<p>${cxKarteH('data-wicx')}</p>`}
+// Teil unter der feinen Linie in „Was du hier machst“, Wortlaut fest. Die Punkte stehen immer, egal welcher Weg gewählt ist; gewählt wird nur in
+// der Karte „Krypto {Jahr}“. Zuerst die Wahl, weil „Noch offen“ die Punkte zur Krypto-Steuer erst bei Weg 1 zeigt. Mit Land der Link zur Karte
+// (cxKarteH), bei „Ohne Steuer“ der Punkt zum Einschalten mit dem Sprung in den Reiter „Steuer“.
+function wiCxFill(){const y=esc(String(S.ui.yTax||new Date().getFullYear()));
+  const wahl=S.ui.country==='none'?`<li><b>Schalte im Reiter „Steuer“ die Steuer ein.</b> Dann wählst du in der Karte „Krypto ${y}“, ob das Tool die Krypto-Steuer rechnet oder eine Liste für deine Steuerberatung erstellt.<br><button type="button" class="zlink" data-witax>Zum Reiter „Steuer“</button></li>`:
+    `<li><b>Wähle, ob das Tool die Krypto-Steuer rechnet oder eine Liste für deine Steuerberatung erstellt:</b> im Reiter „Steuer“, in der Karte „Krypto ${y}“.<br>${cxKarteH('data-wicx')}</li>`;
+  $('wi-cx').innerHTML='<p><b>Nur für die Krypto-Steuer oder die Krypto-Liste</b></p><p>Hast du mit USDC oder USDT bei Tag eingezahlt, ist das steuerlich ein Verkauf dieser Coins. Eine Auszahlung von Tag ist ein Kauf. Soll das Tool die Krypto-Steuer rechnen oder eine Liste für deine Steuerberatung erstellen, geht es so weiter:</p><ul>'+wahl+
+    '<li><b>Trage ein, woher die Coins kamen:</b> über „＋ Daten“, bei „Von Hand“ oder „Börsen“ (Käufe bei einer Börse und Überträge zwischen deinen Wallets). Wallet-Dateien sind ein zusätzlicher Weg für Fortgeschrittene.</li>'+
+    '<li><b>Sieh dir „Noch offen“ oben in der Leiste an:</b> Dort steht, was dem Tool noch fehlt.</li></ul>'}
 $('wi-cx').addEventListener('click',e=>{if(e.target.closest('[data-witax]')){goTo('tax');return}if(e.target.closest('[data-wicx]'))cxKarteGo()});
 // „Aus anderem Coin getauscht“ in Österreich mit Ersatzwert, noch nicht bestätigt
 const cxSwOpen=c=>c.kind==='tauschein'&&!!c.est&&!c.eOk&&cxLand()!=='DE';
@@ -13865,9 +13852,12 @@ function cxKaSetz(k,card,DE,oc){const key=[k,card?1:0,DE?1:0,oc?1:0].join('|');i
   if(k==='bezahlung'&&card){const X=kzH('cx',{offen:CX_KZB,fuer:{kza:'cx-qty',kzg:'cx-fee',kzbf:'cx-eur'}});K.insertAdjacentHTML('beforeend',X.k);B.insertAdjacentHTML('beforeend',X.b);K.hidden=false;B.hidden=false;
     cxKaRahmen($('cx-kza'),'mc',$('cx-qty'),$('cx-coin'));const g=$('cx-kzg');cxKaHin(g,$('cx-feep-w'));g.insertAdjacentHTML('beforeend','<span class="kzgl" aria-hidden="true">=</span>');cxKaRahmen(g,'bw',$('cx-fee'),'USD');
     cxKaHin($('cx-kzbf'),$('cx-eurw'));return}
-  // K4: „Anderer Coin“ bei Tag: der Betrag in USD und der Coin je in einer eigenen Zeile
-  if(oc){mc(Z('cx-kq','cx-qty'),'cx-qty','USD');cxKaHin(Z('cx-kc','cx-coin'),$('cx-coin'))}else mc(Z('cx-kq','cx-qty'),'cx-qty','cx-coin');
-  if(k==='tagein'||k==='tagaus'){if(!oc)geb(Z('cx-kf','cx-fee'),'coin')}
+  // Einzahlung zu Tag und Auszahlung von Tag: zuerst die Zeile „Womit?“ mit der Auswahl (USDC, USDT, „Anderer Coin“, „Bank“), darunter
+  // „Betrag laut Tag“ mit dem Coin als Text (bei „Anderer Coin“ und „Bank“ USD), die Gebühr nur bei USDC und USDT; bei „Bank“ im Block
+  // „Euro laut Kontoauszug“ mit dem EZB-Wert daneben
+  const tg=k==='tagein'||k==='tagaus';
+  if(tg){cxKaHin(Z('cx-kc','cx-coin'),$('cx-coin'));mc(Z('cx-kq','cx-qty'),'cx-qty',oc?'USD':'coin')}else mc(Z('cx-kq','cx-qty'),'cx-qty','cx-coin');
+  if(tg){if(!oc)geb(Z('cx-kf','cx-fee'),'coin');if(oc==='bk'){const s=Y('cx-keb','cx-ebank');cxKaRahmen(s,'bw',$('cx-ebank'),'EUR');cxKaHin(s,$('cx-ebanks'))}}
   else if(k==='bezahlung'&&card)geb(Z('cx-kf','cx-fee'),'USD');
   if(k==='uebertrag'){const s=Z('cx-ki','cx-qin');mc(s,'cx-qin','coin');const g=document.createElement('span');g.className='fngeb';g.id='cx-kig';s.appendChild(g)}
   if(k==='rueckerst'){const s=Z('cx-ko','cx-of');cxKaHin(s,$('cx-of'));cxKaHin(s,$('cx-of-h'));cxKaHin(s,$('cx-ofall-l'))}
@@ -13888,7 +13878,7 @@ function cxKaText(k,DE,card,oc){if(!k||CX_SW[k])return;const set=(id,h)=>{const 
   const N={kauf:gl('fkgek','Gekauft'),verkauf:gl('fkvk','Verkauft'),bezahlung:card?gl('fkabgk','Abgebucht'):gl('fkabg','Abgebucht'),gebuehr:gl('fkgeb','Gebühr'),verloren:gl('fkverl','Verloren'),bzein:gl('fkbzb','Bekommen'),
     rueckerst:gl('fkzur','Zurückbekommen'),hatte:gl('fkhat','Bestand vor dem Start'),tagein:gl('fkblt','Betrag laut Tag'),tagaus:gl('fkblt','Betrag laut Tag'),uebertrag:gl('fkabs','Abgeschickt'),
     weg:gl('fkher','Hergegeben'),eingang:gl('fkgbek','Bekommen')}[k];
-  set('cx-kql',N);set('cx-kcl','Coin');set('cx-kol','Gehört zu Zahlung');set('cx-kpl',k==='weg'?'An wen?':'Von wem?');
+  set('cx-kql',N);set('cx-kcl',k==='tagein'||k==='tagaus'?'Womit?':'Coin');set('cx-kebl','Euro laut Kontoauszug');set('cx-kol','Gehört zu Zahlung');set('cx-kpl',k==='weg'?'An wen?':'Von wem?');
   set('cx-kfl',card?gl('fkkgeb','Kartengebühr'):k==='tagein'?gl('fktgebe','Gebühr'):gl('fktgeba','Gebühr'));set('cx-kil',gl('fkang','Angekommen'));
   set('cx-kwl',{kauf:gl('fkbez','Bezahlt'),verkauf:gl('fkbek','Bekommen'),bezahlung:card?gl('fkwdz','Wert der Zahlung'):gl('fkkpb','Kaufpreis laut Beleg'),hatte:`${gl('fkhek','Einkaufswert')} der ${qs}`}[k]||'');
   set('cx-kgl',k==='kauf'?gl('fkdgeb','davon Gebühr'):k==='verkauf'?gl('fkvgeb','Gebühr'):gl('fkpgeb','Gebühr'));
@@ -13906,7 +13896,9 @@ function cxKaText(k,DE,card,oc){if(!k||CX_SW[k])return;const set=(id,h)=>{const 
     set('cx-kel',N.eur);set('cx-kdl',N.gd);$('cx-geur').placeholder='Betrag';
     // K3: „dann gilt: …“ unter „Weiß ich nicht“
     set('cx-kedg',N.dgE);set('cx-kddg',N.dgD)}
-  $('cx-help').innerHTML=cxKaSatz(k,DE,card,C)+' '+gl('zahlen','Zahlen eingeben')}
+  // „Bank“: der EZB-Wert neben „Euro laut Kontoauszug“ und als Satz unter dem Formular derselbe wie im Fenster der Tag-Zeile
+  if(oc==='bk'){const d=$('cx-date').value;$('cx-ebanks').textContent=d&&q>0?tagBankS(tagBankEur({date:d,time:cxTimeIn(),tz:'at',usd:q},true)):''}
+  $('cx-help').innerHTML=(oc==='bk'?TAG_BANK_SATZ():cxKaSatz(k,DE,card,C))+' '+gl('zahlen','Zahlen eingeben')}
 // Der eine Satz unter dem Formular je Art (Übertrag und Geschenk erhalten: Wortlaut fest, Bezahlung erhalten: BZ_HINT)
 function cxKaSatz(k,DE,card,C){
   if(k==='kauf')return `Was du bezahlt hast, ist der ${gl('fkek','Einkaufswert')} deiner ${C}${DE?`, das Datum ihr ${gl('fkkd','Kaufdatum')}`:''}.`;
@@ -14010,11 +14002,12 @@ function cxHelp(){
   $('cx-esthint').textContent=pay?' · ≈ = abgebuchter Betrag minus Gebühr, wenn du keinen Beleg hast.':' · ≈ = Tageswert schätzen, wenn du den genauen Euro-Wert nicht kennst.';
   $('btn-estval').title=card?'Abgebuchter Betrag minus Kartengebühr, in USD':pay?'Ohne Beleg: abgebuchter Betrag minus Gebühr, in USD':'Tageswert eintragen (Schätzung): Menge ÷ EZB-Kurs an diesem Tag, Annahme 1 Coin = 1 USD';$('btn-estval').setAttribute('aria-label',card?'Wert berechnen':pay?'Wert ohne Beleg: abgebuchter Betrag minus Gebühr':'Tageswert schätzen');
   sh('cx-fee-l',f.fee||f.feeIn);$('cx-fee-t').textContent=card?'Gebühr (USD, laut Karten-App)':f.tag?'Gebühr (Coins)':(f.feeIn?'davon Gebühr (':'Gebühr (')+(f.cur&&$('cx-cur').value==='USD'?'USD':'€')+')';
-  // bei Einzahlung zu Tag und Auszahlung von Tag auch „Anderer Coin“ (nicht bei einer Bewegung aus einer
+  // bei Einzahlung zu Tag und Auszahlung von Tag auch „Anderer Coin“ und „Bank“ (nicht bei einer Bewegung aus einer
   // Wallet-Datei); dann ohne Wallet und Gebühr, „Menge“ heißt „Betrag in USD“ (wie Tag ihn zeigt)
-  {const C=$('cx-coin'),o=C.querySelector(`option[value="${TAG_OC}"]`),et=EDIT_TAG&&S.tag[EDIT_TAG],ok=f.tag&&!(CX_META&&CX_META.wk)&&!(et&&et.wk);
-   if(ok&&!o)C.insertAdjacentHTML('beforeend',`<option value="${TAG_OC}">Anderer Coin</option>`);else if(!ok&&o){if(C.value===TAG_OC)C.value='USDC';o.remove()}
-   const oc=ok&&C.value===TAG_OC;sh('cx-wallet-l',!oc);if(oc)sh('cx-fee-l',false);$('cx-qty-l').firstChild.textContent=oc?'Betrag in USD':'Menge';$('cx-qty').placeholder=oc?'in USD':'Menge'}
+  {const C=$('cx-coin'),et=EDIT_TAG&&S.tag[EDIT_TAG],ok=f.tag&&!(CX_META&&CX_META.wk)&&!(et&&et.wk);
+   for(const [v,n] of [[TAG_OC,'Anderer Coin'],[CX_BANK,'Bank']]){const o=C.querySelector(`option[value="${v}"]`);
+     if(ok&&!o)C.insertAdjacentHTML('beforeend',`<option value="${v}">${n}</option>`);else if(!ok&&o){if(C.value===v)C.value='USDC';o.remove()}}
+   const oc=ok&&(C.value===TAG_OC||C.value===CX_BANK);sh('cx-wallet-l',!oc);if(oc)sh('cx-fee-l',false);$('cx-qty-l').firstChild.textContent=oc?'Betrag in USD':'Menge';$('cx-qty').placeholder=oc?'in USD':'Menge'}
   sh('cx-feein-h',!!f.feeIn);sh('cx-feep-w',!f.tag);$('cx-feep').setAttribute('aria-label',pay?'Gebühr in Prozent vom abgebuchten Betrag':'Gebühr in Prozent vom Wert');
   sh('cx-kest-l',f.kest&&!DE);sh('cx-kestv-l',$('cx-kest').checked);
   sh('cx-nft-l',f.recv&&!DE);sh('cx-recv-l',f.recv&&(DE||$('cx-nft').checked));
@@ -14039,7 +14032,7 @@ function cxHelp(){
   if(!k)$('cx-help').textContent='Wähle zuerst bei „Was?“, was es war. Danach zeigt das Formular die passenden Felder.';
   // bei den drei Tausch-Arten ein Satz mit „Zahlen eingeben“ (cxSwText), mit dem übergehenden Einkaufswert (cxSwxPlan)
   // bei allen Arten: ein Satz mit „Zahlen eingeben“ (cxKaText bzw. beim Tausch cxSwText); Karte und Block baut cxKaSetz
-  {const oc=!!f.tag&&$('cx-coin').value===TAG_OC;cxKaSetz(k,card,DE,oc);$('cx-zahl').hidden=!!k;if(CX_SW[k])cxSwText();else{clearTimeout(CX_SWXT);$('cx-swx').hidden=true;cxKaText(k,DE,card,oc)}}
+  {const oc=cxTagArt(k);cxKaSetz(k,card,DE,oc);$('cx-zahl').hidden=!!k;if(CX_SW[k])cxSwText();else{clearTimeout(CX_SWXT);$('cx-swx').hidden=true;cxKaText(k,DE,card,oc)}}
   // Altvermögen (nur Österreich)
   const d=$('cx-date').value,gd=$('cx-gd').value;
   const alt=!DE&&((k==='hatte'&&d&&d<AT_ALT)||(k==='eingang'&&!$('cx-unkd').checked&&gd&&gd<AT_ALT));
@@ -14102,6 +14095,10 @@ function cxRhCalc(){const s=$('cx-rhs'),E=$('cx-eur');if(!$('cx-rhq').value.trim
   E.value=numIn(r.v);E.dataset.ew='hilfe';E.dataset.ewt=r.t;E.dataset.ewv=String(r.v);unkPair($('cx-unk'),E,E);needClear(E);cxHelp()}
 // Bearbeiteter Eintrag (seine id) oder null = neuer Eintrag. CX_META = neuer Eintrag zu einer Bewegung aus der Wallet-Datei {wk, time}.
 let EDIT=null,CX_META=null,EDIT_TAG=null,CX_PROV=null;
+// Wahl „Bank“ in der Zeile „Womit?“ (Einzahlung zu Tag, Auszahlung von Tag): derselbe Wert wie „Bank“ bei Woher/Wohin (tagWSet)
+const CX_BANK='~b';
+// Art der Zeile „Womit?“ im Formular: 'oc' = „Anderer Coin“, 'bk' = „Bank“, '' = USDC oder USDT bzw. keine Tag-Art
+const cxTagArt=k=>{if(!(CX_FIELDS[k]||{}).tag)return '';const v=$('cx-coin').value;return v===TAG_OC?'oc':v===CX_BANK?'bk':''};
 // „Speichern und nächster“. CX_NEXT = gerade mit diesem Knopf gespeichert, CX_SESS = Einträge dieser Runde [{ref, txt}] (ref 'c:id' oder
 // 't:id'), solange das Fenster offen ist. Stehen bleiben Wallet, Datum, Art, Coin und Ziel-Wallet; Menge, Menge angekommen, Uhrzeit, Wert, Gebühr und
 // Notiz werden leer, der Cursor springt in „Menge“. Nach dem Schließen leuchten die neuen Zeilen auf, die Liste springt zur ersten.
@@ -14109,7 +14106,7 @@ let CX_NEXT=false,CX_SESS=[];
 function cxSessAdd(ref,txt){const i=CX_SESS.findIndex(x=>x.ref===ref);if(i>=0)CX_SESS[i].txt=txt;else CX_SESS.push({ref,txt});cxSessRender()}
 function cxSessRender(){const b=$('cx-sess');b.hidden=!CX_SESS.length;
   b.innerHTML=CX_SESS.length?`<p class="small"><b>Gerade eingetragen (${fI.format(CX_SESS.length)})</b></p><ul class="cxsl">${CX_SESS.map(x=>`<li>${esc(x.txt)} <button type="button" class="btn sm" data-cxse="${esc(x.ref)}" aria-label="Bearbeiten: ${esc(x.txt)}">✎</button></li>`).join('')}</ul>`:''}
-function cxNextReset(){EDIT=null;EDIT_TAG=null;CX_META=null;CX_KZB=false;{const t=document.querySelector('[data-kzbt="cx"]');if(t)kzBeleg(t,false)}$('cx-feep').value='';$('cx-time').step='60';for(const id of ['cx-qty','cx-qin','cx-time','cx-eur','cx-fee','cx-note','cx-qty2','cx-other','cx-recv','cx-kestv'])$(id).value='';delete $('cx-eur').dataset.est;delete $('cx-recv').dataset.est;cxSwReset();
+function cxNextReset(){EDIT=null;EDIT_TAG=null;CX_META=null;CX_KZB=false;{const t=document.querySelector('[data-kzbt="cx"]');if(t)kzBeleg(t,false)}$('cx-feep').value='';$('cx-time').step='60';for(const id of ['cx-qty','cx-qin','cx-time','cx-eur','cx-fee','cx-note','cx-qty2','cx-other','cx-recv','cx-kestv'])$(id).value='';betragFeld($('cx-ebank'),null);delete $('cx-eur').dataset.est;delete $('cx-recv').dataset.est;cxSwReset();
   $('cx-t').textContent='Neuer Eintrag';cxHelp();$('cx-qty').focus()}
 // „Speichern“ beendet eine Reihe: Eintrag in die Reihe, Fenster zu (closeModal zeigt nach dem nächsten Bild alle Einträge der Reihe in der
 // Liste, wenn bis dahin kein Fenster offen ist). Einen Toast gibt es nur, wenn das Speichern selbst etwas
@@ -14138,9 +14135,11 @@ function cxSwReset(){for(const id of ['cx-otherq','cx-rhq','cx-rhe'])$(id).value
 // Formular-Fenster öffnen: id = Eintrag bearbeiten (✎), sonst neu, pre = Vorbelegung (fehlender Einkauf oder Bewegung aus der Wallet-Datei:
 // Art, Datum, Wallet, nach Wallet, Coin, Menge, bei der Datei auch wk und time)
 // Tag-Zeile von Hand im selben Formular bearbeiten (Art Einzahlung zu Tag oder Auszahlung von Tag)
-function openCxTag(id){const t=S.tag[id];if(!t)return;openCx(null,{kind:t.kind==='ein'?'tagein':'tagaus',date:t.date,wallet:t.wallet,coin:t.coin,qty:t.usd,time:t.time||''});
+// Bank-Zeile von Hand mit „Bank“ bei „Womit?“ und dem Feld „Euro laut Kontoauszug“
+function openCxTag(id){const t=S.tag[id];if(!t)return;openCx(null,{kind:t.kind==='ein'?'tagein':'tagaus',date:t.date,wallet:t.wallet,coin:t.fiat?CX_BANK:t.coin,qty:t.usd,time:t.time||''});
   // cxHelp zeigt danach „Löschen“
-  EDIT_TAG=id;$('cx-t').textContent='Eintrag bearbeiten';$('cx-fee').value=Math.abs(t.qty-t.usd)>1e-9?numFeld(+Math.abs(t.qty-t.usd).toFixed(8)):'';$('cx-note').value=t.note||'';cxHelp()}
+  EDIT_TAG=id;$('cx-t').textContent='Eintrag bearbeiten';$('cx-fee').value=!t.fiat&&Math.abs(t.qty-t.usd)>1e-9?numFeld(+Math.abs(t.qty-t.usd).toFixed(8)):'';$('cx-note').value=t.note||'';
+  betragFeld($('cx-ebank'),t.fiat&&t.eurBank>0?t.eurBank:null);cxHelp()}
 // Menü „Was?“ gefiltert: dir 'out' (Ausgang aus einer Datei, Auszahlung der Börse) nur „Coins gingen weg“, 'in' (Eingang,
 // „Einkauf fehlt“, Einzahlung bei der Börse) nur „Coins kamen dazu“, '' (von Hand, Bearbeiten) alle Gruppen. „Seltener“ immer zuletzt.
 // Namen: zuerst der Begriff, die Erklärung in Klammern.
@@ -14218,34 +14217,38 @@ function openCx(id,pre){
   // Bei Vorbelegung fehlt meist nur der Wert
   const fo=pre&&v.kind?((CX_FIELDS[v.kind]||{}).eur?$('cx-eur'):null):$('cx-kind');if(fo)fo.focus();
 }
-function endEdit(){EDIT=null;CX_META=null;EDIT_TAG=null;CX_PROV=null;cxGelb(null);$('cx-sug').innerHTML='';$('cx-feep').value='';cxSwReset();for(const id of ['cx-time','cx-qty','cx-qin','cx-qty2','cx-eur','cx-other','cx-note','cx-gd','cx-fee','cx-kestv','cx-recv'])$(id).value='';delete $('cx-eur').dataset.est;delete $('cx-eur').dataset.calc;delete $('cx-recv').dataset.est;
+function endEdit(){EDIT=null;CX_META=null;EDIT_TAG=null;CX_PROV=null;cxGelb(null);betragFeld($('cx-ebank'),null);$('cx-sug').innerHTML='';$('cx-feep').value='';cxSwReset();for(const id of ['cx-time','cx-qty','cx-qin','cx-qty2','cx-eur','cx-other','cx-note','cx-gd','cx-fee','cx-kestv','cx-recv'])$(id).value='';delete $('cx-eur').dataset.est;delete $('cx-eur').dataset.calc;delete $('cx-recv').dataset.est;
   for(const id of ['cx-kest','cx-nft'])$(id).checked=false;giftFill(giftOf($('cx-gift')),{})}
 // Ein- oder Auszahlung zu Tag von Hand als Tag-Zeile (id h1, h2 …, hand). Menge = Betrag laut Tag (usd), Gebühr = Unterschied
 // zur Wallet: Einzahlung qty = Menge + Gebühr (aus der Wallet weg), Auszahlung qty = Menge − Gebühr (in der Wallet angekommen). tz 'at' = Uhrzeit
 // schon österreichisch. Rechnet wie eine Zeile aus den Tag-Daten.
 // Coin „Anderer Coin“ (TAG_OC): keine Wallet, keine Gebühr, Menge = Betrag laut Tag; die Zeile zählt nur für „Dein echtes Geld“
-async function saveTagHand(k,d,w,c,q){const oc=c===TAG_OC,fs0=oc?'':$('cx-fee').value.trim(),fee=fs0?parseDe(fs0):0,tm=cxTimeIn(),note=$('cx-note').value.trim();if(oc)w='';
+// „Bank“ (CX_BANK): gespeichert wie im Fenster der Tag-Zeile über tagWPut (Bank-Zeile, „Euro laut Kontoauszug“ freiwillig)
+async function saveTagHand(k,d,w,c,q){const oc=c===TAG_OC,bk=c===CX_BANK,fs0=oc||bk?'':$('cx-fee').value.trim(),fee=fs0?parseDe(fs0):0,tm=cxTimeIn(),note=$('cx-note').value.trim();if(oc||bk)w='';
   // Felder zusätzlich markiert
   const nd=(...L)=>needMark($('cx-form'),L.map(x=>[x,'']));
   const miss=[],ms=[];if(!d){miss.push('Datum');ms.push('#cx-date')}if(!(q>0)){miss.push(cxFeldN({kind:k},'qty'));ms.push('#cx-qty')}if(miss.length){msg('cxmsg','bad','Es fehlt: '+miss.join(', ')+'. Trage es ein.');return nd(...ms)}
   if(!(fee>=0)){msg('cxmsg','bad','Gebühr: Das ist keine gültige Zahl. Schreibe z. B. 0,50 oder lass das Feld leer.');return nd('#cx-fee')}
+  let eB=null;if(bk){const E=$('cx-ebank');eB=E.value.trim()?betragLies(E):null;if(eB!=null&&!(eB>0)){msg('cxmsg','bad',EUR_BANK_BAD);return nd('#cx-ebank')}}
   const ein=k==='tagein',qty=+(ein?q+fee:q-fee).toFixed(8);if(!(qty>0)){msg('cxmsg','bad',`Die Gebühr ist nicht kleiner als „${cxFeldN({kind:k},'qty')}“. Prüfe die beiden Zahlen.`);return nd('#cx-fee','#cx-qty')}
-  if(!oc&&!S.wallets.includes(w)){msg('cxmsg','bad','Wähle eine Wallet oder lege mit „+ Neue Wallet …“ bzw. „+ Neue Karte …“ eine an.');return nd('#cx-wallet')}
+  if(!oc&&!bk&&!S.wallets.includes(w)){msg('cxmsg','bad','Wähle eine Wallet oder lege mit „+ Neue Wallet …“ bzw. „+ Neue Karte …“ eine an.');return nd('#cx-wallet')}
   // aus einer offenen Bewegung der Wallet-Datei (Punkt in „Noch offen“) wie bei jedem anderen Eintrag: die eigene Adresse geht ins
   // Adressbuch (Rückfrage wie in addCx, eine vorläufige Wallet geht in der gewählten auf), die neue Tag-Zeile ist gleich mit der Bewegung verknüpft.
   // Bisher entstand eine lose Tag-Zeile, die Bewegung blieb offen und die Datei ohne Wallet.
-  const wk=!oc&&!EDIT_TAG&&CX_META&&CX_META.wk&&S.wtx[CX_META.wk]&&cxMetaSt(S.wtx[CX_META.wk])?CX_META.wk:'',AS=wk?cxAddrPlan(k,w,''):[];
+  const wk=!oc&&!bk&&!EDIT_TAG&&CX_META&&CX_META.wk&&S.wtx[CX_META.wk]&&cxMetaSt(S.wtx[CX_META.wk])?CX_META.wk:'',AS=wk?cxAddrPlan(k,w,''):[];
   {const Q=AS.filter(x=>x.ask).map(x=>addrMvTxt(S,x.a,x.w));if(Q.length&&!(await askBox({title:'Adresse zuordnen',text:Q.join('\n\n'),ok:'Zuordnen'})))return}
   for(const x of AS)addrAssign(S,x.a,x.w,addrOwnFor(x.a,x.w),()=>true);
   let id=EDIT_TAG;if(!id||!S.tag[id]){let n=1;while(S.tag['h'+n])n++;id='h'+n}
-  const o=S.tag[id]||{},t=Object.assign(o,{id,hand:1,src:'hand',kind:ein?'ein':'aus',date:d,usd:q,qty,coin:c,wallet:w,status:'ok',own:o.own!=null?o.own:true,fiat:false,man:{q:1,c:1,w:1},chk:1});
+  const o=S.tag[id]||{},t=Object.assign(o,{id,hand:1,src:'hand',kind:ein?'ein':'aus',date:d,usd:q,qty,coin:bk?(S.defCoin==='USDT'?'USDT':'USDC'):c,wallet:w,status:'ok',own:o.own!=null?o.own:true,fiat:false,man:{q:1,c:1,w:1},chk:1});
+  delete t.qPre;
   if(tm){t.time=tm;t.tz='at'}else{delete t.time;delete t.tz}if(note)t.note=note;else delete t.note;
   if(oc){delete t.wq;delete t.wok}
+  if(bk)tagWPut(t,{w:CX_BANK,b:true,eB});
   S.tag[id]=t;const was=!!EDIT_TAG;if(wk){wTagLink(wk,t,true);CX_META=null}wSync();save();
   const pvTxt=AS.map(x=>` Die Adresse ${wShort(x.a)} gehört jetzt zu „${x.w}“.`).join('')+provMsg();
   // nur „Speichern und nächster“ bleibt im Fenster. „Speichern“ nach einer Reihe nimmt den Eintrag in die Reihe,
   // schließt das Fenster, und alle Einträge der Reihe leuchten auf (cxSessEnde, wie beim Schließen).
-  const cn=oc?'USD (anderer Coin)':c,txS=(ein?'Einzahlung zu Tag':'Auszahlung von Tag')+' '+fD(d)+', '+fmtNum(q)+' '+cn;
+  const cn=oc?'USD (anderer Coin)':bk?'USD per Bank':c,txS=(ein?'Einzahlung zu Tag':'Auszahlung von Tag')+' '+fD(d)+', '+fmtNum(q)+' '+cn;
   if(CX_NEXT){cxSessAdd('t:'+id,txS);cxNextReset();msg('cxmsg','ok',(was?'Gespeichert: ':'Eingetragen: ')+txS+'. Nächster Eintrag:');render();return true}
   if(CX_SESS.length&&!CX_EMB){cxSessEnde('t:'+id,txS,pvTxt);return true}
   const tx=(was?'Gespeichert: ':'Eingetragen: ')+(ein?'Einzahlung zu Tag':'Auszahlung von Tag')+', '+fmtNum(q)+' '+cn+(fee>0?' (Gebühr '+fmtNum(fee)+')':'')+'.'+pvTxt;
@@ -14289,7 +14292,7 @@ function rueckAsk(of,d,q,coin,tm,w){const p=S.cx.find(x=>x.id===of);if(!p||p.kin
 async function addCx(){
   // Namen der Felder wie im Formular (cxFeldN), bei den Tausch-Arten „Bekommen (Menge)“ usw.
   const fv={kind:$('cx-kind').value,karte:$('cx-kind').value==='bezahlung'&&cxCardW()};
-  if(!askDots([[$('cx-qty'),cxFeldN(fv,'qty')],[$('cx-qin'),cxFeldN(fv,'qin')],[$('cx-qty2'),cxFeldN(fv,'qty2')],[$('cx-otherq'),cxFeldN(fv,'otherQ')],[$('cx-eur'),CX_SW[fv.kind]?$('cx-eur-t').textContent:cxFeldN(fv,'eur')],[$('cx-geur'),giftNm($('cx-pn').value).eur],[$('cx-fee'),cxFeldN(fv,'fee')],[$('cx-kestv'),'Abgezogene KESt'],[$('cx-recv'),'Wert der erhaltenen Coins']],$('cxmsg'),addCx))return;
+  if(!askDots([[$('cx-qty'),cxFeldN(fv,'qty')],[$('cx-qin'),cxFeldN(fv,'qin')],[$('cx-qty2'),cxFeldN(fv,'qty2')],[$('cx-otherq'),cxFeldN(fv,'otherQ')],[$('cx-eur'),CX_SW[fv.kind]?$('cx-eur-t').textContent:cxFeldN(fv,'eur')],[$('cx-geur'),giftNm($('cx-pn').value).eur],[$('cx-fee'),cxFeldN(fv,'fee')],[$('cx-kestv'),'Abgezogene KESt'],[$('cx-ebank'),'Euro laut Kontoauszug'],[$('cx-recv'),'Wert der erhaltenen Coins']],$('cxmsg'),addCx))return;
   // Zahlung mit Karte: leerer Beleg zählt wie zugeklappt; ohne Beleg der Wert aus „Abgebucht“ minus Kartengebühr,
   // die Gebühr auf Cent im Feld
   if(fv.karte){if(CX_KZB&&!$('cx-eur').value.trim()){CX_KZB=false;const t=document.querySelector('[data-kzbt="cx"]');if(t)kzBeleg(t,false)}if(!CX_KZB)cxKzSync(true)}
@@ -14300,7 +14303,7 @@ async function addCx(){
   const F=CX_FIELDS[k],DE=cxLand()==='DE',usdIn=F.cur&&$('cx-cur').value==='USD',other=$('cx-other').value.trim();
   // „+ Neue Wallet …“ ohne OK: das Namensfeld daneben
   // bei „Anderer Coin“ (Tag) gibt es kein Feld „Wallet“
-  {const wv=[['cx-wallet',w],['cx-to',to]].filter(([id,v])=>W_NEWV(v)&&(id==='cx-wallet'||F.to||F.to2)&&!(F.tag&&c===TAG_OC)),wn=wv.map(([id])=>$(id).nextElementSibling).filter(x=>x&&x.classList.contains('wnew')).map(x=>x.querySelector('input'));
+  {const wv=[['cx-wallet',w],['cx-to',to]].filter(([id,v])=>W_NEWV(v)&&(id==='cx-wallet'||F.to||F.to2)&&!(F.tag&&(c===TAG_OC||c===CX_BANK))),wn=wv.map(([id])=>$(id).nextElementSibling).filter(x=>x&&x.classList.contains('wnew')).map(x=>x.querySelector('input'));
     if(wn.length){msg('cxmsg','','');return needMark($('cx-form'),wn.map((x,i)=>[x,i?'':W_NEED(wv[0][1])]))}}
   if(F.tag)return (await saveTagHand(k,d,w,c,q))===true;
   // Geschenk über den Baustein (giftCheck, gleich wie an der Tag-Zeile)
@@ -15281,7 +15284,7 @@ function taxCtx(y){const L=S.ui.country==='DE'?'DE':'AT',DE=L==='DE',rows=(windo
     // Tag-Zeilen mit anderem Coin im Steuerjahr, bei jedem Weg, für die offene Frage q-oc
     oc:tagOcJahr(y),
     usd:{on:Object.values(S.tag).some(t=>t.status==='ok'&&yr(tagD(t))===y),bank:Object.values(S.tag).some(t=>t.fiat&&t.kind==='ein'&&yr(tagD(t))<=y),blatt:tgSteuer(y).length>0},
-    ny:nyData(rows,y),cxSaldo:cy.gain+cy.loss,not:taxNotItems(L,0,y).filter(x=>{const w=cxWeg();return w===1||!TAX_NOT_CX.includes(x.id)||w===2&&TAX_NOT_W2.includes(x.id)}),f:{E:v=>fE.format(v).replace(' €',' €'),D:fD,N:v=>fN.format(v),U:v=>usd(v).replace(' USD',' USD')}};
+    ny:nyData(rows,y),cxSaldo:cy.gain+cy.loss,not:taxNotItems(L,0,y).filter(x=>cxWeg()!==3||!TAX_NOT_CX.includes(x.id)),f:{E:v=>fE.format(v).replace(' €',' €'),D:fD,N:v=>fN.format(v),U:v=>usd(v).replace(' USD',' USD')}};
   // Buchungen „noch unklar“ des Steuerjahres von Konten mit „Zählt“ für die offene Frage q-unklar, aus derselben Wurzel wie der Hinweis der
   // Karte „CFD {Jahr}“ (unklarDeals, unklarEur), mit den Zahlenformaten der Bausteine
   c.unklar=unklarListe(unklarDeals({jahr:y,zaehlt:true}).map(x=>({a:x.a,t:unklarAm(x,c.f.E,c.f.U)})),0);
@@ -15320,24 +15323,31 @@ function taxTabH(X,teil){const DE=X.DE;let g='';const L=taxRows(X,1).filter(x=>{
 // Statt der zwei Häkchen eine Wahl mit drei Auswahlknöpfen (Wortlaute fest), Name fett, Beschreibung grau
 // bündig darunter. Kein neues Feld: Weg 1 = S.ui.cxIncl an, Weg 2 = aus und S.ui.cxListe an, Weg 3 = aus und S.ui.cxListe aus (cxWeg). Ein neuer Stand
 // steht auf Weg 3, ein alter Stand ohne Feld auf Weg 1. Weg 2 ohne Zeilen im Jahr: grauer Satz darunter (S-61). Nicht im Druck.
-const CX_WEGE=[['Krypto-Steuer mit diesem Tool rechnen','Gewinn und Verlust deiner USDC und USDT, in Zusammenfassung und Excel.'],
-  ['Nur eine Krypto-Liste für die Steuerberatung','Nur Tatsachen zu deinen USDC und USDT, ohne Steuerrechnung: alle Vorgänge außer Überträgen zwischen deinen Wallets.'],
-  ['Krypto hier weglassen','Du rechnest deine Kryptos mit einem anderen Tool.']];
+const CX_WEGE=[['Krypto-Steuer mit diesem Tool rechnen','Gewinn und Verlust deiner USDC und USDT, in Zusammenfassung und Excel. Das passt, wenn du nie Netzwerkgebühren in anderen Coins (z. B. ETH, BNB) bezahlt hast.'],
+  ['Nur eine Krypto-Liste für die Steuerberatung','Ein Blatt in der Steuer-Excel zum Weitergeben: alle Vorgänge deiner USDC und USDT außer Überträgen zwischen deinen Wallets, ohne Steuerrechnung. Das passt, wenn deine Steuerberatung die Krypto-Steuer rechnet.'],
+  ['Krypto hier weglassen','Du rechnest deine Kryptos mit einem Tool für Krypto-Steuern. Lass sie hier weg, sonst zählen deine USDC und USDT doppelt.']];
 const cxWeg=()=>S.ui.cxIncl!==false?1:S.ui.cxListe===true?2:3;
-// Gibt es Wallet-Dateien (Bewegungen), steht die Karte „Krypto {Jahr}“ mit der Wahl auch ohne Krypto-Vorgänge (renderTax, renderTaxDE)
+// Gibt es Wallet-Dateien (Bewegungen)? Für den Satz zu „aus“ in der Karte „Krypto {Jahr}“ (cxUsdDaten)
 const cxWDaten=()=>Object.keys(S.wtx||{}).length>0;
 // eine Wurzel dafür, ob die Karte „Krypto {Jahr}“ im Reiter Steuer
-// steht. cxKarteZeigt(y,has) ist die Bedingung in renderTax und renderTaxDECx (has: Krypto-Daten in der Rechnung des Landes): Krypto-Daten, Wallet-Dateien
-// oder Tag-Zeilen mit anderen Coins im Jahr, diese unabhängig vom Weg. cxKarteGrund() sagt für den Link in
-// „Was du hier machst“ und „Noch offen“, ob die Karte steht ('') oder warum nicht: keine Reports, offene Buchungsarten, fehlende Kurse im Jahr, keine Krypto-Daten
-const cxKarteZeigt=(y,has)=>has||cxWDaten()||tagOcJahr(y).length>0;
+// steht. cxKarteZeigt(y,has) ist die Bedingung in renderTax und renderTaxDECx: Die Karte steht immer, wenn ein Land gewählt ist, auch ohne Daten mit
+// USDC oder USDT (dann mit dem Satz und dem Link in den Reiter Wallet unter dem Menü, taxCxWegH). y und has werden nicht mehr gebraucht.
+// cxKarteGrund() sagt für den Link in „Was du hier machst“ und „Noch offen“, ob die Karte steht ('') oder warum nicht: keine Reports, offene
+// Buchungsarten, fehlende Kurse im Jahr (dann zeigt der Reiter Steuer keine Karten)
+const cxKarteZeigt=(y,has)=>S.ui.country!=='none';
 function cxKarteGrund(){if(!Object.keys(S.accounts).length)return 'reports';if(status().unk)return 'arten';
   const y=String(S.ui.yTax||new Date().getFullYear());if(missingRates({year:y,tax:1}).n)return 'kurse';
-  if(cxWDaten()||tagOcJahr(y).length)return '';
-  return cxKarteZeigt(y,cryptoCalc(S.ui.country==='DE'?'DE':'AT').n>0)?'':'leer'}
+  return ''}
 // die drei Wege im eigenen Menü (Baustein wahlH),
 // angebunden über ein unsichtbares Auswahlfeld mit data-cxweg (Wert 1, 2 oder 3).
-const taxCxWegH=(k,y)=>{const w=cxWeg();return wahlH('cxw-'+k,{label:'Krypto in der Steuer',sel:'data-cxweg',cls:'noprint',val:w,opts:CX_WEGE.map(([n,t],i)=>[i+1,n,t])})+(w===2&&!klZeilen(y).length?`<p class="small txweg-leer noprint">In ${y} gibt es keine Vorgänge für die Krypto-Liste.</p>`:'')};
+// Unter dem Menü: bei Weg 3 der Satz für das Tool für Krypto-Steuern (CX_W3), dann ohne Daten mit USDC oder USDT im Jahr (cxUsdDaten mit Jahr)
+// grau der Satz mit dem Link in den Reiter Wallet, sonst bei Weg 2 ohne Zeilen der Krypto-Liste S-61. Wortlaute fest.
+const CX_W3='Wichtig für dein Tool für Krypto-Steuern: Markiere dort eine Einzahlung bei Tag als Verkauf deiner USDC oder USDT und eine Auszahlung von Tag als Kauf. Kläre das mit deiner Steuerberatung.';
+const taxCxWegH=(k,y)=>{const w=cxWeg(),da=cxUsdDaten(false,y);return wahlH('cxw-'+k,{label:'Krypto in der Steuer',sel:'data-cxweg',cls:'noprint',val:w,opts:CX_WEGE.map(([n,t],i)=>[i+1,n,t])})+
+  (w===3?`<p class="txweg-leer noprint">${CX_W3}</p>`:'')+
+  (!da?`<p class="small txweg-leer noprint">Für ${y} gibt es noch keine Daten mit USDC oder USDT. Du trägst sie im Reiter „Wallet“ ein. <button type="button" class="zlink" data-cxwgo>Zum Reiter „Wallet“</button></p>`:
+    w===2&&!klZeilen(y).length?`<p class="small txweg-leer noprint">In ${y} gibt es keine Vorgänge für die Krypto-Liste.</p>`:'')};
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-cxwgo]'))goTo('wallet')});
 // Satz der Karte bei „aus“ (S-24, S-25). Unten in der Karte, nur bei Weg 2
 // und 3 mit Daten mit USDC oder USDT (cxWarnH), ohne „Die Krypto-Steuer ist in diesem Tool aus.“ (die Wahl darüber sagt es)
 const TAX_CX_AUS={AT:'Eine Einzahlung bei Tag mit USDC oder USDT ist steuerlich ein Verkauf dieser Coins. Krypto-Gewinne sind trotzdem steuerpflichtig.',
@@ -18120,12 +18130,8 @@ function renderTax(rows){
   $('t-taxparts').innerHTML=taxTabH(XT,'cfd');
   // Hinweis „noch unklar“ für das Steuerjahr, direkt unter der Tabelle
   $('tax-unklar').innerHTML=unklarSteuerH(y);
-  // Karte „Krypto {Jahr}“ nur mit Krypto-Daten; ist Krypto aus (Häkchen oder „Krypto-Steuer ausschalten“, derselbe Schalter), bleiben Titel,
-  // Häkchen und der Satz dazu, die Tabelle fällt weg
-  // Die Wahl gibt es nur hier, deshalb steht die Karte mit dem Menü auch, wenn es nur Wallet-Dateien gibt
-  // (ihre offenen Bewegungen hängen in „Noch offen“ am Weg)
-  // Ob die Karte steht, sagt die Wurzel cxKarteZeigt (auch für den Link in „Was du hier machst“ und „Noch offen“);
-  // sie steht auch bei Tag-Zeilen mit anderen Coins unabhängig vom Weg und hat dann immer das Menü
+  // Karte „Krypto {Jahr}“: ist Krypto aus, bleiben Titel, Menü und die Sätze darunter, die Tabelle fällt weg.
+  // Ob die Karte steht, sagt die Wurzel cxKarteZeigt (auch für den Link in „Was du hier machst“ und „Noch offen“)
   const kz=cxKarteZeigt(y,hasCxData);
   $('tx-cx').style.display=kz?'':'none';$('tax-cx-title').textContent=`Krypto ${y}`;
   $('tax-cx-tick').innerHTML=kz?taxCxWegH('at',y):'';
@@ -18248,7 +18254,11 @@ const TAG_OC_STEUER='Ein- und Auszahlungen bei Tag mit anderen Coins (z. B. BTC)
 const tagOcNoteH=y=>tagOcJahr(y).length?`<p class="sigl y">${TAG_OC_STEUER}</p>`:'';
 // Gibt es Daten mit USDC oder USDT? Krypto-Daten in der Rechnung des Landes (has), Wallet-Dateien
 // oder durchgeführte Tag-Zeilen mit USDC oder USDT, auch wenn sie nicht in der Rechnung sind (z. B. „weiß ich noch nicht“)
-const cxUsdDaten=has=>has||cxWDaten()||Object.values(S.tag).some(t=>tagKx(t)&&t.status==='ok');
+// Einstellung y (Steuerjahr als Text): nur Daten dieses Jahres mit USDC oder USDT (Einträge, Bewegungen aus Wallet-Dateien, fertige Tag-Zeilen); ohne y wie
+// bisher alle Jahre, mit has (Krypto-Daten in der Rechnung des Landes) und allen Wallet-Dateien
+const cxUsdDaten=(has,y)=>{if(y==null)return has||cxWDaten()||Object.values(S.tag).some(t=>tagKx(t)&&t.status==='ok');
+  const u=c=>c==='USDC'||c==='USDT',j=d=>String(d||'').slice(0,4)===String(y);
+  return S.cx.some(c=>j(c.date)&&(u(c.coin)||u(c.coin2)))||Object.values(S.wtx||{}).some(m=>j(m.date)&&u(m.coin))||Object.values(S.tag).some(t=>tagKx(t)&&t.status==='ok'&&j(tagD(t)))};
 // Baustein für die Sätze unter dem Menü der Karte „Krypto {Jahr}“, für Österreich und Deutschland (L 'AT' oder 'DE').
 // Weg 1: mit Krypto-Daten taxCxNote (darin der Satz zu anderen Coins), sonst nur der Satz zu anderen Coins.
 // Weg 2 und 3: zuerst der Satz zu „aus“ (TAX_CX_AUS), nur mit Daten mit USDC oder USDT (cxUsdDaten),
@@ -18266,10 +18276,8 @@ function taxCxNote(C,y){const L=S.ui.country==='DE'?'DE':'AT',fx=s=>s.e.t==='v'|
     tagOcNoteH(y)+(kt?`<p class="sigl">${kt}</p>`:'')}
 // Punkte von „Was das Tool nicht rechnet“ (Karte im Reiter; ohne tab die Liste für Zusammenfassung und Excel, ohne „Steuer geschätzt“)
 // Bei Weg 3 fehlen diese zwei Punkte in Zusammenfassung und Steuer-Excel (Krypto einfach weg); in der Karte
-// „Was das Tool nicht rechnet“ bleiben sie (taxNotList)
+// „Was das Tool nicht rechnet“ bleiben sie (taxNotList). Bei Weg 2 stehen beide, weil die Krypto-Liste nur USDC und USDT enthält.
 const TAX_NOT_CX=['n-coins','n-netfee'];
-// Bei Weg 2 bleibt davon der Punkt zu anderen Kryptowährungen, weil die Krypto-Liste nur USDC und USDT enthält
-const TAX_NOT_W2=['n-coins'];
 function taxNotItems(L,tab,y){const o=[{id:'n-coins',t:'andere Kryptowährungen als USDC und USDT (z. B. BTC, ETH)'},{id:'n-netfee',t:'Netzwerkgebühren, die in anderen Coins bezahlt wurden (z. B. ETH, BNB)'},
     {id:'n-kap',t:'andere Kapitalerträge (z. B. Zinsen, Dividenden) und der Verlustausgleich mit ihnen'}];
   // Wortlaut fest: nur im Reiter und nur, wenn es Einträge „Bezahlung erhalten“ gibt
@@ -18339,9 +18347,7 @@ function renderTaxDE(rows,y){
 function renderTaxDECx(y){
   const X=DECX=deCx(y),{C,Y}=X,inc=S.ui.cxIncl!==false;
   // Krypto in der Tabelle der Jahresabrechnung (taxTabH); hier das Feld, die Sätze darunter und das (i) der Karte (auch „Eintragen: Anlage SO …“)
-  // Karte „Krypto {Jahr}“ (Titel, Häkchen; die Tabelle zeichnet renderTaxDE), nur mit Krypto-Daten, wie in Österreich
-  // wie in Österreich auch nur mit Wallet-Dateien (die Wahl gibt es nur hier)
-  // wie in Österreich über die Wurzel cxKarteZeigt, mit Menü auch bei Tag-Zeilen mit anderen Coins
+  // Karte „Krypto {Jahr}“ (Titel, Menü; die Tabelle zeichnet renderTaxDE), wie in Österreich über die Wurzel cxKarteZeigt
   const kz=cxKarteZeigt(y,X.has);
   $('de-cx').style.display=kz?'':'none';$('de-cx-title').textContent=`Krypto ${y}`;
   $('de-cx-tick').innerHTML=kz?taxCxWegH('de',y):'';
@@ -18637,7 +18643,7 @@ for(const id of ['cx-rhq','cx-rhe','cx-otherq','cx-other'])$(id).addEventListene
 for(const id of ['cx-qty','cx-qty2','cx-otherq','cx-other','cx-date','cx-time'])$(id).addEventListener('input',cxSwText);
 for(const id of ['cx-coin','cx-coin2','cx-date','cx-wallet'])$(id).addEventListener('change',cxSwText);
 // Namen mit Menge, Gebühr beim Übertrag, Einkaufswert bei „Bezahlung erhalten“, „Zum Weitergeben“ und der Name beim Geschenk folgen jeder Eingabe
-function cxKaJetzt(){const k=$('cx-kind').value;if(!k||CX_SW[k])return;const f=CX_FIELDS[k]||{};cxKaText(k,cxLand()==='DE',k==='bezahlung'&&cxCardW(),!!f.tag&&$('cx-coin').value===TAG_OC)}
+function cxKaJetzt(){const k=$('cx-kind').value;if(!k||CX_SW[k])return;cxKaText(k,cxLand()==='DE',k==='bezahlung'&&cxCardW(),cxTagArt(k))}
 for(const id of ['cx-qty','cx-qin','cx-pn','cx-date','cx-time'])$(id).addEventListener('input',cxKaJetzt);
 // Zahlung mit Karte: Gebühr, Prozent und Beleg rechnen den Wert neu; getippte Menge oder Gebühr macht ihn zur Rechnung (nicht mehr geschätzt)
 for(const id of ['cx-fee','cx-feep','cx-eur'])$(id).addEventListener('input',cxKaJetzt);
@@ -18974,7 +18980,7 @@ $('btn-boot-wipe').onclick=()=>$('btn-wipe').onclick();
 // Ein Klick daneben schließt die Rückfrage wie „Abbrechen“, auch aus dem Hinweis beim Start.
 $('btn-wipe').onclick=async()=>{if(!(await askBox({title:'Alles löschen',text:'Wirklich alle Daten aus diesem Browser löschen?',ok:'Alles löschen',danger:true,more:ASK_BK})))return;BOOT_BAD=false;S=blank();steuerAusNeu(S);S.ui.tab='reports';save(true);try{sessionStorage.setItem(KEY+'-wiped','1')}catch(e){}location.reload()};
 // Version und Datum: bei der Weitergabe auf 1.0 und den Tag der Weitergabe setzen
-const VERSION='0.225',VDATE='02.12.2026',DL_URL='https://trading-bilanz.github.io';
+const VERSION='0.226',VDATE='02.12.2026',DL_URL='https://trading-bilanz.github.io';
 /* ================= TEXTE ZUM TAUSCHEN =================
    KOMMT: Punkte der Karte „Was vielleicht noch kommt“ im Reiter „Resonanz“, je Punkt ein Text in Anführungszeichen, getrennt mit Komma,
    z. B. const KOMMT=['Erster Punkt','Zweiter Punkt']. Solange die Liste leer ist, ist die ganze Karte unsichtbar.
