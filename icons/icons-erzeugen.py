@@ -6,10 +6,10 @@
 #
 # Neues Motiv: icons/quelle/icon-trading-bilanz-original.png ersetzen und den Befehl starten. Das Original darf
 # jedes Format haben, muss aber ein PNG mit durchsichtigem Hintergrund sein. Das Skript schneidet selbst auf das
-# Motiv zu (alle Pixel ab SCHWELLE_DECKKRAFT). Alle Dateien in icons/ werden neu geschrieben (ab 0.203 auch
+# Motiv zu (alle Pixel ab SCHWELLE_DECKKRAFT). Alle Dateien in icons/ werden neu geschrieben (auch
 # icon-trading-bilanz.ico mit 16, 32, 48 und 256 px für Verknüpfungen unter Windows), und das Skript setzt
 # die eingebetteten Bilder im Tool neu ein (trading-bilanz.html bzw. index.html: Favicon 32, apple-touch-icon 180,
-# Logo im Kopf, Logo in der Begrüßung, ab 0.139 der Schmetterling der Meilensteine in zwei Größen aus
+# Logo im Kopf, Logo in der Begrüßung, der Schmetterling der Meilensteine in zwei Größen aus
 # icons/quelle/schmetterling-freigestellt.png, dort als data:-Adresse, weil die Content-Security-Policy des Tools Bilder
 # nur als data: erlaubt). Dabei passt es width und height der Logos an das Seitenverhältnis des Motivs an und
 # setzt LOGO_VERSATZ ins CSS von Tool und Anleitung. Die Anleitung verweist auf die Dateien in icons/.
@@ -49,9 +49,9 @@ SCHWELLE_DECKKRAFT = 16
 # Das Motiv steht mittig und passt mit dem Rand in das Quadrat (bei einem breiten Motiv bestimmt die Breite die Größe).
 RAND = {32: 4, 180: 10, 192: 6, 512: 6}
 
-# Ab 0.203 (Florians Auftrag 0.203): icon-trading-bilanz.ico für Verknüpfungen unter Windows (Windows nimmt dafür nur .ico), mehrere Größen in
+# icon-trading-bilanz.ico für Verknüpfungen unter Windows (Windows nimmt dafür nur .ico), mehrere Größen in
 # einer Datei, aus demselben zugeschnittenen Motiv wie die PNG-Icons, Ecken durchsichtig. Größe: Rand in Prozent je Seite (16 bis 48 px wie das
-# Favicon, 256 px wie das 512er; der Rand ist Claudes Wahl). Die Anleitung bietet die Datei zum Herunterladen an („Als Symbol auf deinem Gerät“).
+# Favicon, 256 px wie das 512er). Die Anleitung bietet die Datei zum Herunterladen an („Als Symbol auf deinem Gerät“).
 ICO = 'icon-trading-bilanz.ico'
 ICO_RAND = {16: 4, 32: 4, 48: 4, 256: 6}
 
@@ -74,17 +74,17 @@ EINGEBETTET = [
     ('<link rel="apple-touch-icon" sizes="180x180" href="', 'icon-trading-bilanz-180.png'),
     ('<img class="hlogo" src="', 'logo-trading-bilanz-kopf.png'),
     ('<img class="ilogo" src="', 'logo-trading-bilanz-begruessung.png'),
-    ('const BFLY_K="', 'schmetterling-klein.png'),   # ab 0.139: Schmetterling der Meilensteine, im Skript des Tools
+    ('const BFLY_K="', 'schmetterling-klein.png'),   # Schmetterling der Meilensteine, im Skript des Tools
     ('const BFLY_G="', 'schmetterling-gross.png'),
 ]
 
-# Schmetterling der Meilensteine (ab 0.139): eigenes Original, zwei Größen nach Breite, die Höhe folgt dem Motiv.
+# Schmetterling der Meilensteine: eigenes Original, zwei Größen nach Breite, die Höhe folgt dem Motiv.
 #   groß  Feier-Fenster, Jahresrückblick und geteiltes Bild · klein  Kachel, Zeile, Reiter und Titel (angezeigt ab 18 px Höhe)
 # Beide mit Palette: SCHMETTERLING_FARBEN = (Farben für deckende Pixel, Farben für halb durchsichtige Randpixel).
 # Die deckenden Farben wählt der Medianschnitt aus dem Motiv; mit der einfachen Palette der anderen Icons (FASTOCTREE)
-# zeigte das Gold im großen Bild Streifen (Prüfung 0.139, vergrößert angesehen), so nicht.
+# zeigte das Gold im großen Bild Streifen (vergrößert angesehen), so nicht.
 SCHMETTERLING = os.path.join(ORDNER, 'quelle', 'schmetterling-freigestellt.png')
-# Ab 0.158 (Florians Entscheidung): groß 640 statt 512 px breit (640 x 437), damit der Schmetterling im Jahresrückblick bei 180 px Höhe am PC
+# groß 640 statt 512 px breit (640 x 437), damit der Schmetterling im Jahresrückblick bei 180 px Höhe am PC
 # und 140 px am Handy mit dreifacher Pixeldichte scharf bleibt. Ein Bild für alles (Jahresrückblick, Feier-Fenster, Bilder zum Teilen).
 SCHMETTERLINGE = [('schmetterling-gross.png', 640), ('schmetterling-klein.png', 64)]
 SCHMETTERLING_FARBEN = (128, 31)
@@ -92,11 +92,11 @@ SCHMETTERLING_FARBEN = (128, 31)
 # Größen ohne Transparenz: Alles Durchsichtige wird mit dieser Farbe gefüllt.
 # iOS rundet das apple-touch-icon selbst ab und füllt Durchsichtiges schwarz.
 # 'auto' = mittlere Farbe am Rand der Kachel im Motiv (nur für ein Motiv auf einer Kachel), sonst eine Farbe.
-# Ab dem Buch ohne Kachel (0.94): '#f6f5f2' = --bg des Tools ('auto' gäbe das Petrol des Einbands).
+# Ab dem Buch ohne Kachel: '#f6f5f2' = --bg des Tools ('auto' gäbe das Petrol des Einbands).
 OHNE_TRANSPARENZ = {180: '#f6f5f2'}
 
 # Dateien ohne Farbreduktion (Palette). Hier eintragen, wenn eine Datei mit Palette Streifen in den Verläufen zeigt.
-# Prüfung 0.96 (Buch im echten Format, vergrößert angesehen): mit Palette nur das Favicon 32 ohne sichtbare Streifen;
+# Im echten Format vergrößert angesehen: mit Palette nur das Favicon 32 ohne sichtbare Streifen;
 # die Logos zeigen mit Palette Stufen in den blauen Säulen und im Gold.
 VOLLFARBE = {'icon-trading-bilanz-180.png', 'icon-trading-bilanz-192.png', 'icon-trading-bilanz-512.png',
              'logo-trading-bilanz-kopf.png', 'logo-trading-bilanz-begruessung.png',
