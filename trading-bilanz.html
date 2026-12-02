@@ -15278,10 +15278,10 @@ function taxCtx(y){const L=S.ui.country==='DE'?'DE':'AT',DE=L==='DE',rows=(windo
     varG:Object.values(varG).filter(g=>g.nets.size).map(g=>{const nets=[...g.nets].map(n=>n==='bnb'?'die BNB Chain':W_NET[n].n),ds=[...new Set(g.zu.map(x=>x.d))].sort(),q=g.zu.reduce((s,x)=>s+x.q,0);
       return {iss:g.iss,coin:g.coin,N:nets.length>1?nets.slice(0,-1).join(', ')+' und '+nets[nets.length-1]:nets[0],nm:[...g.names],von:ds[0]||'',bis:ds[ds.length-1]||'',menge:q>=1?fI.format(Math.round(q)):fmtDec(q,2),wechsel:g.wechsel}}),payN:payBN(C,y),card:(L=>({n:L.length,usd:L.reduce((a,x)=>a+x.usd,0),eur:L.reduce((a,x)=>a+cxEur(x),0)}))(cx?S.cx.filter(x=>x.date&&yr(x.date)===y&&payWeg1(S,x)&&!cxEst(x)&&!cxMissing(x).length&&x.usd>0):[]),refund:{n:rf.length,late:rf.some(c=>{const p=cxById(c.of);return p&&p.date&&yr(p.date)!==y})},
     kest:!DE&&cy.nK?cy.kest:null,lost:DE?fl.filter(f=>f.k==='verloren').map(f=>({d:f.d,q:-f.q,coin:f.coin,ak:f.ak})):[],
-    // Tag-Zeilen mit anderem Coin im Steuerjahr (nur mit Krypto in der Abrechnung), für die offene Frage q-oc
-    oc:S.ui.cxIncl!==false?tagOcJahr(y):[],
+    // Tag-Zeilen mit anderem Coin im Steuerjahr, bei jedem Weg, für die offene Frage q-oc
+    oc:tagOcJahr(y),
     usd:{on:Object.values(S.tag).some(t=>t.status==='ok'&&yr(tagD(t))===y),bank:Object.values(S.tag).some(t=>t.fiat&&t.kind==='ein'&&yr(tagD(t))<=y),blatt:tgSteuer(y).length>0},
-    ny:nyData(rows,y),cxSaldo:cy.gain+cy.loss,not:taxNotItems(L,0,y).filter(x=>S.ui.cxIncl!==false||!TAX_NOT_CX.includes(x.id)),f:{E:v=>fE.format(v).replace(' €',' €'),D:fD,N:v=>fN.format(v),U:v=>usd(v).replace(' USD',' USD')}};
+    ny:nyData(rows,y),cxSaldo:cy.gain+cy.loss,not:taxNotItems(L,0,y).filter(x=>{const w=cxWeg();return w===1||!TAX_NOT_CX.includes(x.id)||w===2&&TAX_NOT_W2.includes(x.id)}),f:{E:v=>fE.format(v).replace(' €',' €'),D:fD,N:v=>fN.format(v),U:v=>usd(v).replace(' USD',' USD')}};
   // Buchungen „noch unklar“ des Steuerjahres von Konten mit „Zählt“ für die offene Frage q-unklar, aus derselben Wurzel wie der Hinweis der
   // Karte „CFD {Jahr}“ (unklarDeals, unklarEur), mit den Zahlenformaten der Bausteine
   c.unklar=unklarListe(unklarDeals({jahr:y,zaehlt:true}).map(x=>({a:x.a,t:unklarAm(x,c.f.E,c.f.U)})),0);
@@ -15339,7 +15339,7 @@ function cxKarteGrund(){if(!Object.keys(S.accounts).length)return 'reports';if(s
 // angebunden über ein unsichtbares Auswahlfeld mit data-cxweg (Wert 1, 2 oder 3).
 const taxCxWegH=(k,y)=>{const w=cxWeg();return wahlH('cxw-'+k,{label:'Krypto in der Steuer',sel:'data-cxweg',cls:'noprint',val:w,opts:CX_WEGE.map(([n,t],i)=>[i+1,n,t])})+(w===2&&!klZeilen(y).length?`<p class="small txweg-leer noprint">In ${y} gibt es keine Vorgänge für die Krypto-Liste.</p>`:'')};
 // Satz der Karte bei „aus“ (S-24, S-25). Unten in der Karte, nur bei Weg 2
-// und 3, ohne „Die Krypto-Steuer ist in diesem Tool aus.“ (die Wahl darüber sagt es)
+// und 3 mit Daten mit USDC oder USDT (cxWarnH), ohne „Die Krypto-Steuer ist in diesem Tool aus.“ (die Wahl darüber sagt es)
 const TAX_CX_AUS={AT:'Eine Einzahlung bei Tag mit USDC oder USDT ist steuerlich ein Verkauf dieser Coins. Krypto-Gewinne sind trotzdem steuerpflichtig.',
   DE:'Eine Einzahlung bei Tag mit USDC oder USDT ist steuerlich ein Verkauf dieser Coins. Gewinne aus Coins, die du höchstens ein Jahr gehalten hast, können trotzdem steuerpflichtig sein.'};
 // Begriff oder (i) mit Zusatz, der von den Daten abhängt; der feste Text bleibt in h0
@@ -18122,9 +18122,6 @@ function renderTax(rows){
   $('tax-unklar').innerHTML=unklarSteuerH(y);
   // Karte „Krypto {Jahr}“ nur mit Krypto-Daten; ist Krypto aus (Häkchen oder „Krypto-Steuer ausschalten“, derselbe Schalter), bleiben Titel,
   // Häkchen und der Satz dazu, die Tabelle fällt weg
-  // auch ohne andere Krypto-Vorgänge, wenn es im Steuerjahr Tag-Zeilen mit anderem Coin gibt (Krypto an); dann nur
-  // Titel und der Satz dazu, ohne Häkchen und Tabelle
-  const ocY=cxIncl&&!hasCxData&&tagOcJahr(y).length>0;
   // Die Wahl gibt es nur hier, deshalb steht die Karte mit dem Menü auch, wenn es nur Wallet-Dateien gibt
   // (ihre offenen Bewegungen hängen in „Noch offen“ am Weg)
   // Ob die Karte steht, sagt die Wurzel cxKarteZeigt (auch für den Link in „Was du hier machst“ und „Noch offen“);
@@ -18134,7 +18131,8 @@ function renderTax(rows){
   $('tax-cx-tick').innerHTML=kz?taxCxWegH('at',y):'';
   const cxTab=hasCx?taxTabH(XT,'cx'):'';$('t-taxcx').innerHTML=cxTab;$('tax-cx-tab').style.display=cxTab?'':'none';
   // Jahressumme „Bezahlungen in Coins erhalten“ (grau, nur über 0) nach dem Satz zum Herausnehmen
-  $('taxcx-warn').innerHTML=ocY?tagOcNoteH(y):(kz&&!cxIncl?'<p class="sigl y">'+TAX_CX_AUS.AT+'</p>':hasCxData?taxCxNote(C,y):'')+(hasCxData?bzLine(C,y):'');
+  // die Sätze unter dem Menü aus dem Baustein cxWarnH, derselbe wie in Deutschland
+  $('taxcx-warn').innerHTML=cxWarnH(y,C,hasCxData,'AT');
   $('tx-not-l').innerHTML=taxNotList('AT',y);
   // Schätzung
   if(document.activeElement!==$('other'))$('other').value=S.ui.other;
@@ -18248,6 +18246,16 @@ function tagOcJahr(y){return Object.values(S.tag).filter(t=>tagAnders(t)&&t.stat
 // nach dem Satz „Diese Werte können sich noch ändern …“ und vor den grauen Sätzen
 const TAG_OC_STEUER='Ein- und Auszahlungen bei Tag mit anderen Coins (z. B. BTC) rechnet das Tool nicht. Sie sind steuerlich wahrscheinlich ein Verkauf bzw. Kauf dieses Coins. Nutze dafür ein Tool für Krypto-Steuern oder frag deine Steuerberatung.';
 const tagOcNoteH=y=>tagOcJahr(y).length?`<p class="sigl y">${TAG_OC_STEUER}</p>`:'';
+// Gibt es Daten mit USDC oder USDT? Krypto-Daten in der Rechnung des Landes (has), Wallet-Dateien
+// oder durchgeführte Tag-Zeilen mit USDC oder USDT, auch wenn sie nicht in der Rechnung sind (z. B. „weiß ich noch nicht“)
+const cxUsdDaten=has=>has||cxWDaten()||Object.values(S.tag).some(t=>tagKx(t)&&t.status==='ok');
+// Baustein für die Sätze unter dem Menü der Karte „Krypto {Jahr}“, für Österreich und Deutschland (L 'AT' oder 'DE').
+// Weg 1: mit Krypto-Daten taxCxNote (darin der Satz zu anderen Coins), sonst nur der Satz zu anderen Coins.
+// Weg 2 und 3: zuerst der Satz zu „aus“ (TAX_CX_AUS), nur mit Daten mit USDC oder USDT (cxUsdDaten),
+// danach der Satz zu anderen Coins, sobald es im Jahr Tag-Zeilen mit anderen Coins gibt.
+// Zuletzt grau die Jahressumme „Bezahlungen in Coins erhalten“ (nur mit Krypto-Daten).
+function cxWarnH(y,C,has,L){const w=S.ui.cxIncl!==false?(has?taxCxNote(C,y):tagOcNoteH(y)):(cxUsdDaten(has)?'<p class="sigl y">'+TAX_CX_AUS[L]+'</p>':'')+tagOcNoteH(y);
+  return w+(has?bzLine(C,y):'')}
 function taxCxNote(C,y){const L=S.ui.country==='DE'?'DE':'AT',fx=s=>s.e.t==='v'||s.e.t==='tv',op=cxOpenF(C),sho=C.short.filter(s=>s.e.d.slice(0,4)===y&&fx(s)&&op(s)).length,mv=wOpenN(),
     inc=S.cx.filter(c=>c.date&&c.date.slice(0,4)===y&&cxMissing(c).length&&!['u','w','t0','x'].includes((KX_ART[c.kind]||{})[L])).length,kt=keptText(C,y,fx),p=[];
   if(mv)p.push(mv===1?'1 offene Bewegung':fI.format(mv)+' offene Bewegungen');
@@ -18257,9 +18265,11 @@ function taxCxNote(C,y){const L=S.ui.country==='DE'?'DE':'AT',fx=s=>s.e.t==='v'|
   return (p.length?`<p class="sigl ${sho||inc?'r':'y'} noprint">Diese Werte können sich noch ändern: In „Noch offen“ ${p.length===1&&/^1 /.test(l)?'steht':'stehen'} ${l}. <button type="button" class="btn sm" data-wfgo>Zu „Noch offen“</button></p>`:'')+
     tagOcNoteH(y)+(kt?`<p class="sigl">${kt}</p>`:'')}
 // Punkte von „Was das Tool nicht rechnet“ (Karte im Reiter; ohne tab die Liste für Zusammenfassung und Excel, ohne „Steuer geschätzt“)
-// Bei „aus“ fehlen diese zwei Punkte in Zusammenfassung und Steuer-Excel (Krypto einfach weg); in der Karte
+// Bei Weg 3 fehlen diese zwei Punkte in Zusammenfassung und Steuer-Excel (Krypto einfach weg); in der Karte
 // „Was das Tool nicht rechnet“ bleiben sie (taxNotList)
 const TAX_NOT_CX=['n-coins','n-netfee'];
+// Bei Weg 2 bleibt davon der Punkt zu anderen Kryptowährungen, weil die Krypto-Liste nur USDC und USDT enthält
+const TAX_NOT_W2=['n-coins'];
 function taxNotItems(L,tab,y){const o=[{id:'n-coins',t:'andere Kryptowährungen als USDC und USDT (z. B. BTC, ETH)'},{id:'n-netfee',t:'Netzwerkgebühren, die in anderen Coins bezahlt wurden (z. B. ETH, BNB)'},
     {id:'n-kap',t:'andere Kapitalerträge (z. B. Zinsen, Dividenden) und der Verlustausgleich mit ihnen'}];
   // Wortlaut fest: nur im Reiter und nur, wenn es Einträge „Bezahlung erhalten“ gibt
@@ -18330,8 +18340,6 @@ function renderTaxDECx(y){
   const X=DECX=deCx(y),{C,Y}=X,inc=S.ui.cxIncl!==false;
   // Krypto in der Tabelle der Jahresabrechnung (taxTabH); hier das Feld, die Sätze darunter und das (i) der Karte (auch „Eintragen: Anlage SO …“)
   // Karte „Krypto {Jahr}“ (Titel, Häkchen; die Tabelle zeichnet renderTaxDE), nur mit Krypto-Daten, wie in Österreich
-  // wie in Österreich auch nur mit Tag-Zeilen mit anderem Coin (Titel und Satz)
-  const ocY=inc&&!X.has&&tagOcJahr(y).length>0;
   // wie in Österreich auch nur mit Wallet-Dateien (die Wahl gibt es nur hier)
   // wie in Österreich über die Wurzel cxKarteZeigt, mit Menü auch bei Tag-Zeilen mit anderen Coins
   const kz=cxKarteZeigt(y,X.has);
@@ -18339,7 +18347,8 @@ function renderTaxDECx(y){
   $('de-cx-tick').innerHTML=kz?taxCxWegH('de',y):'';
   $('de-cx-body').style.display=X.has&&inc?'':'none';
   // Jahressumme „Bezahlungen in Coins erhalten“ (grau, nur über 0)
-  $('de-cx-warn').innerHTML=!X.has?(ocY?tagOcNoteH(y):kz&&!inc?'<p class="sigl y">'+TAX_CX_AUS.DE+'</p>':''):(inc?taxCxNote(C,y):'<p class="sigl y">'+TAX_CX_AUS.DE+'</p>')+bzLine(C,y);
+  // die Sätze unter dem Menü aus dem Baustein cxWarnH, derselbe wie in Österreich
+  $('de-cx-warn').innerHTML=cxWarnH(y,C,X.has,'DE');
   const form=FORM_SO[y]?`Eintragen: Anlage SO, Abschnitt „Kryptowerte“ (Formular ${y}): ${FORM_SO[y].ja} „Ja“, ${FORM_SO[y].bez} Bezeichnung (z. B. „USDC/USDT, siehe Aufstellung“), ${FORM_SO[y].zeit} Zeitpunkte laut Aufstellung, ${FORM_SO[y].vp} bis ${FORM_SO[y].wk} die Summen oben, ${FORM_SO[y].g} Gewinn/Verlust, Übertrag in ${FORM_SO[y].zur}. Als gesonderte Aufstellung dient das Excel-Blatt „Verkäufe nach FIFO“. Ob alle Verkäufe in einer Zeile stehen dürfen oder in ${FORM_SO[y].weitere}, klärst du mit deiner Steuerberatung.`:
     `Trag Verkäufe von USDC und USDT im Abschnitt Kryptowerte der Anlage SO ein. Fass sie zusammen und leg eine Aufstellung bei. Prüf die Zeilennummern im aktuellen Formular. Als gesonderte Aufstellung dient das Excel-Blatt „Verkäufe nach FIFO“.`;
   // das (i) der Karte „Krypto“ ist k-decx mit dem Satz zu Zahlungen mit Coins und „Eintragen: …“
