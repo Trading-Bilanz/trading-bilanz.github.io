@@ -3206,7 +3206,7 @@ tr.wk.open .wl{display:block;height:0;overflow:hidden;visibility:hidden}
     <!-- Coin gilt für alle Zeilen dieses Einfügens, merkt sich den letzten Wert (S.defCoin).
          Frage in einem sanften Rahmen (Rand --line, Fläche --bg wie das Feld zum Ziehen), direkt vor „Übernehmen“.
          Der Satz „Hast du USDC und USDT gemischt? …“ fällt weg. -->
-    <div class="tagcf"><p class="tagcq"><b id="tagcoin-q">Mit welchem <span class="gl" data-gl="tagcoin" tabindex="0" role="button" aria-expanded="false" aria-controls="glpop">Coin</span> hast du ein- und ausgezahlt?</b> <select id="tagcoin" aria-labelledby="tagcoin-q"><option>USDC</option><option>USDT</option><option value="ANDERER">Anderer Coin</option></select></p><p class="small">Gilt für alle Zeilen mit Krypto. Du kannst ihn danach bei jeder Zeile ändern.</p></div>
+    <div class="tagcf"><p class="tagcq"><b id="tagcoin-q">Mit welchem <span class="gl" data-gl="tagcoin" tabindex="0" role="button" aria-expanded="false" aria-controls="glpop">Coin</span> hast du mit Krypto ein- und ausgezahlt?</b> <select id="tagcoin" aria-labelledby="tagcoin-q"><option>USDC</option><option>USDT</option><option value="ANDERER">Anderer Coin</option></select></p><p class="small">Das Tool erkennt Zahlungen per Bank selbst. Der Coin gilt nur für die Zeilen mit Krypto, du kannst ihn danach bei jeder Zeile ändern.</p></div>
     <div class="row tagrow" data-act><button class="btn primary" id="btn-tagpaste">Übernehmen</button></div>
     <div id="tagmsg"></div>
     <!-- Vorschau vor dem Speichern (renderTagPrev) -->
@@ -3555,7 +3555,11 @@ for(const k of ['tag','cx','wallets','defCoin','rsrc','rown','rcov','tagDrop','t
   if(!S.ui.w49){for(const t of Object.values(S.tag||{}))if((t.wq==='g'&&!t.fiat)||t.fiat)t.wallet='';S.ui.w49=1}
   // Zeitzone der Uhrzeit je Tag-Zeile (t.tz), Tag-Adressen im Adressbuch (aus den bestehenden Verknüpfungen gelernt, einmal),
   // Karten unter „Details“ beim ersten Öffnen zu
-  for(const t of Object.values(S.tag))if(t&&t.time&&t.tz!=='tag'&&t.tz!=='datei')t.tz=tagTz(t,S.wtx);
+  // 'at' (Uhrzeit von Hand, österreichische Zeit) bleibt
+  for(const t of Object.values(S.tag))if(t&&t.time&&t.tz!=='tag'&&t.tz!=='datei'&&t.tz!=='at')t.tz=tagTz(t,S.wtx);
+  // einmal: Eine Zeile von Hand hat nie eine Uhrzeit von Tag. Steht bei ihr 'tag', hat ein früherer Start ihr 'at' überschrieben; ihre Uhrzeit
+  // gilt wieder als österreichische Zeit (Datum, Kurs und Steuerjahr wie beim Eintragen).
+  if(!S.ui.tzHand){for(const t of Object.values(S.tag))if(t&&t.hand&&t.time&&t.tz==='tag')t.tz='at';S.ui.tzHand=1}
   if(!S.ui.wTagAddr){for(const m of Object.values(S.wtx))if(m.st==='tag'&&S.tag[m.ref])wTagLearn(m,S.tag[m.ref].kind);S.ui.wTagAddr=1}
   // gelernte Einzahlungsadressen von Tag einmal entfernen (die Auszahlungsadresse bleibt). Die Erkennung braucht sie nicht.
   if(!S.ui.wTagEin){for(const [a,x] of Object.entries(S.addr))if(x&&x.tag&&x.tag.ein){if(x.tag.aus)delete x.tag.ein;else delete S.addr[a]}S.ui.wTagEin=1}
@@ -4288,7 +4292,8 @@ function missingRates(o){o=o||{};let n=0,provRd='';const days=new Set(),prov=new
   // o.hy = auch die Tage der Handy-Zeilen (gewählte Konten, im Zeitraum), die die Auswertung braucht.
   // Nicht für Steuer (o.tax) und das Excel mit allen Daten (dort ohne o.hy): Sie zeigen keine Handy-Zeilen.
   if(o.hy&&!o.tax)for(const x of hyDeals()){if(o.accs&&!o.accs.has(x.a))continue;const d=dOf(x.t);if(inR(d))chk0(d,x.t)}
-  if(o.real)for(const t of Object.values(S.tag))if(t.status==='ok')chk0(tagD(t),tagT(t));
+  // eine Bank-Zeile mit „Euro laut Kontoauszug“ braucht dort keinen Kurs (tagEur)
+  if(o.real)for(const t of Object.values(S.tag))if(t.status==='ok'&&!(t.fiat&&t.eurBank>0))chk0(tagD(t),tagT(t));
   // eine Zeile mit anderem Coin braucht wie Bank nur den Kurs des Tages, keinen der Krypto-Rechnung (tagKx)
   if(!o.deals&&!o.accs){for(const t of Object.values(S.tag)){if(t.status!=='ok'||!t.own)continue;chk(tagD(t),tagT(t),tagKx(t))}
     for(const c of S.cx)if(c.cur==='USD'&&c.date)chk(c.date,'',1);
@@ -10706,7 +10711,10 @@ const TM_ART={bank:'per Bank',crypto:'mit Krypto'},tmArtG=v=>TM_ART[v][0].toUppe
 // Bank-Zeile bei Tag: der Satz dazu, der EZB-Wert ohne Angabe und die Meldung zu einer ungültigen Zahl, je eine Quelle für das Fenster der
 // Tag-Zeile, „Noch offen“ und das Formular „Neuer Eintrag“ (Einzahlung zu Tag und Auszahlung von Tag mit „Bank“)
 const TAG_BANK_SATZ=()=>`${tmArtG('bank')}: keine Krypto-Steuer, keine Wallet. Zählt für „Dein echtes Geld“.`;
-const tagBankS=e=>e?`ohne Angabe ${fE.format(e)} (EZB-Kurs, geschätzt)`:'ohne Angabe zum EZB-Kurs';
+// Satz unter „Euro laut Kontoauszug“ (Formular „Neuer Eintrag“ und Fenster der Tag-Zeile), Wortlaut fest. e = Betrag zum EZB-Kurs (tagEurKurs);
+// null, solange Datum oder Betrag fehlen (nur der erste Satz); NaN, wenn der Kurs fehlt.
+const TAG_BANK_ZWECK='Freiwillig, für „Dein echtes Geld“ in Euro und die Steuer-Excel.';
+const tagBankS=e=>e==null?TAG_BANK_ZWECK:`${TAG_BANK_ZWECK} ${e?`Ohne Angabe ${fE.format(e)} (EZB-Kurs, geschätzt).`:'Ohne Angabe zum EZB-Kurs.'}`;
 const EUR_BANK_BAD='Euro laut Kontoauszug: Das ist keine gültige Zahl. Schreibe z. B. 1050,00 oder lass das Feld leer.';
 // auch „Anderer Coin“ zählt als eigene Wahl; die Zeile bleibt beim Umstellen, wie sie ist
 const tagMethOwn=t=>!!(t.man&&(t.man.w||t.man.b))||t.wq==='g'||tagAnders(t);
@@ -11313,21 +11321,26 @@ function keptText(C,y,flt,neutral){
   const l=Object.entries(keptMap(C,y,flt)).map(([c,q])=>`${fN.format(q)} ${c}`);if(!l.length)return '';
   return `Für ${l.join(' und ')} fehlt der Einkauf. Das Tool rechnet diesen Teil ohne Gewinn oder Verlust. Deine Krypto-Zahlen können deshalb abweichen.${neutral?'':' Das Finanzamt könnte einen anderen Wert ansetzen.'} Trage den Einkauf ein, wenn du ihn findest.`;
 }
-// Euro-Betrag einer Bank-Zahlung: laut Kontoauszug, sonst zum EZB-Kurs (ecb = immer der Kurswert). null ohne Kurs.
-function tagBankEur(t,ecb){if(!ecb&&t.eurBank>0)return t.eurBank;const r=rateFor(tagAT(t).date||t.date,'USD');return r?t.usd/r:null}
-// Daneben in Euro (einE, ausE, fremdE): jede Zeile zum EZB-Kurs ihres Tages (rateInfo wie bei den Buchungen der Konten), ohne Kurs NaN
+/* Euro-Betrag einer Tag-Zeile: eine Wurzel für jede Tag-Zeile in Euro.
+   - tagEurKurs(t): zum EZB-Kurs ihres Tages (rateInfo mit Tag und Zeitpunkt in österreichischer Zeit, wie die Buchungen der Konten), auf den Cent
+     über eurCent wie in der Krypto-Rechnung. Ohne Kurs NaN. Auch der Wert „ohne Angabe …“ unter „Euro laut Kontoauszug“ (tagBankS).
+   - tagEur(t): eine Bank-Zeile mit „Euro laut Kontoauszug“ (eurBank) nimmt diesen Betrag, jede andere Zeile tagEurKurs. */
+const tagEurKurs=t=>{const ri=rateInfo(tagD(t),tagT(t));return ri?eurCent(t.usd,ri.v):NaN};
+const tagEur=t=>t.fiat&&t.eurBank>0?t.eurBank:tagEurKurs(t);
+// Daneben in Euro (einE, ausE, fremdE): jede Zeile aus tagEur, ohne Kurs NaN
 // (renderStats prüft die Kurse dieser Zeilen, missingRates mit o.real)
 /* Geld aus den Tag-Daten aus einer Rechnung mit dem Zeitraum als Einstellung, für
    „Dein echtes Geld“ (realMoney), den Jahresrückblick („Geld des Jahres“, jrCalc) und die Auszahlungen der Karte (msCalc).
-   Regeln: nur fertige Tag-Zeilen, Einzahlungen nur „Mein Geld“ (fremdes Geld zählt getrennt), Euro zum EZB-Kurs des Tages.
+   Regeln: nur fertige Tag-Zeilen, Einzahlungen nur „Mein Geld“ (fremdes Geld zählt getrennt), Euro aus tagEur (Bank-Zeilen laut Kontoauszug,
+   sonst zum EZB-Kurs des Tages).
    - geldZeilen(tags): die fertigen Tag-Zeilen in der Reihenfolge von tags: {t, d (Tag), tm (Zeitpunkt, sonst Tag), art ('ein' Mein Geld,
      'fremd', 'aus'), usd, eur (ohne Kurs NaN)}.
    - geldSumme(L, von, bis): Summen je Art in USD (ein, aus, fremd) und Euro (einE, ausE, fremdE), n = Zahl der Zeilen; von und bis = Tage
      (null: ohne Grenze). */
-function geldZeilen(tags){const out=[];for(const t of tags||[]){if(t.status!=='ok')continue;const d=tagD(t),ri=rateInfo(d,tagT(t));
-    // Euro je Tag-Zeile über eurCent wie in der Krypto-Rechnung (kxEvents), so passt die Summe genau zu den
+function geldZeilen(tags){const out=[];for(const t of tags||[]){if(t.status!=='ok')continue;const d=tagD(t);
+    // Euro je Tag-Zeile auf den Cent (tagEur), so passt die Summe genau zu den
     // gezeigten Zeilen (271,57 € + 90,91 € = 362,48 €)
-    out.push({t,d,tm:tagT(t)||d,art:t.kind==='ein'?(t.own?'ein':'fremd'):'aus',usd:t.usd,eur:ri?eurCent(t.usd,ri.v):NaN})}return out}
+    out.push({t,d,tm:tagT(t)||d,art:t.kind==='ein'?(t.own?'ein':'fremd'):'aus',usd:t.usd,eur:tagEur(t)})}return out}
 function geldSumme(L,von,bis){const z={ein:0,aus:0,fremd:0,einE:0,ausE:0,fremdE:0,n:0};
   for(const x of L){const d=String(x.d);if((von&&d<von)||(bis&&d>bis))continue;z.n++;z[x.art]+=x.usd;z[x.art+'E']+=x.eur}return z}
 function realMoney(){return geldSumme(geldZeilen(Object.values(S.tag)))}
@@ -12240,7 +12253,7 @@ function tgUI(){const t=S.tag[TG_ID],R=$('tg-wf'),v=R.querySelector('[data-tw="w
   // Menge [Menge | Coin] in einer Zeile; bei Bank ohne diese Zeile, bei „Anderer Coin“ nur der Coin (Zeile „Coin“)
   $('tg-qty-l').style.display=b?'none':'';$('tg-qty').hidden=oc;$('tg-qty-t').textContent=oc?'Coin':'Menge';$('tg-qty-t').htmlFor=oc?'tg-coin':'tg-qty';R.style.display=oc?'none':'';if(!t)return;
   // „✓ Verknüpft mit einer Bewegung …“ mit dem Begriff „Verknüpft“ und „In der Liste zeigen ›“ (die Absätze dazu stehen im Begriff)
-  const be=R.querySelector('[data-tw="eur"]'),es=$('tg-eurs');if(es)es.textContent=b?tagBankS(tagBankEur(t,true)):'';
+  const be=R.querySelector('[data-tw="eur"]'),es=$('tg-eurs');if(es)es.textContent=b?tagBankS(tagEurKurs(t)):'';
   $('tg-link').innerHTML=oc?'Anderer Coin: keine Krypto-Rechnung, keine Wallet. Zählt für „Dein echtes Geld“.':b?TAG_BANK_SATZ():
     m&&tagWAddr(t)?`<span class="tgok" aria-hidden="true">✓</span> <span>${glH(gl('verkn','Verknüpft'),'Menge und Coin kommen aus der Bewegung, außer du änderst sie hier. Die Wallet kommt aus dem Adressbuch.\n<b>Stimmt die Verknüpfung nicht?</b> Öffne die Bewegung und wähle „Verknüpfung lösen“. Dann sind alle Wahlen wieder da.')} mit einer Bewegung aus der Wallet-Datei vom ${dm(m.date)} ${m.time.slice(0,5)}</span> <button type="button" class="zlink tglkb" data-tgmv="${esc(t.wk)}">In der Liste zeigen&nbsp;›</button>`:''}
 // Menge mit Coin für den Titel des Geschenk-Blocks im Fenster der Tag-Zeile
@@ -12878,7 +12891,7 @@ function kxPartH(V,s){const L=V.FO.share.get(s.key);if(!L||!L.length)return '';c
     return kxWhy(y.root,r,q,s.e.w,y.via)});
   return `<p class="small tdwhy tdfp">${[...ln,`Offen hier: ${fN.format(own)} ${c}.`].join('<br>')}</p>`}
 function todoItems(C){
-  const I=[],PM=Object.keys(S.wtx).length?wPairMap():new Map();
+  const I=[],KL=klWeg(),PM=Object.keys(S.wtx).length?wPairMap():new Map();
   const SG=Object.keys(S.wtx).length||Object.keys(S.wign||{}).length||Object.keys(S.tag).length?wSugList(C):[],inSug=new Set(SG.flatMap(s=>s.ks));
   const fW=k=>!WZ_FOCUS||[S.wtx[k].wFrom,S.wtx[k].wTo].includes(WZ_FOCUS);
   const mvs=Object.keys(S.wtx).filter(k=>S.wtx[k].st==='open'&&!inSug.has(k)&&fW(k)).map(wMv).sort((a,b)=>a.ts-b.ts||(a.k<b.k?-1:1));
@@ -12903,7 +12916,7 @@ function todoItems(C){
     // Kartengebühr von [3] %.“; kz = Karte mit eigener Reihenfolge (tdCard: „Es war etwas anderes: selbst eintragen ▸“, die übrigen Knöpfe klein in einer Reihe)
     // bei ausgeschalteter Krypto-Steuer (taxOff) sagt der zweite Satz, wofür der Eintrag dann nötig ist
     I.push(sure?{id:'m:'+m.k,mv:m.k,lv:'r',kind:'pay',t:mt(m),eur:tdEur(m.qty,m.date),ref:'m:'+m.k,form:{pre:tdPre(m.k)},
-      why:taxOff()?'Kartenzahlung ohne Eintrag. Ohne Eintrag stimmt der Bestand dieser Wallet nicht.':'Kartenzahlung ohne Eintrag. Ohne Eintrag fehlt sie in der Steuer.',
+      why:klWeg()?'Kartenzahlung ohne Eintrag. Ohne Eintrag fehlt sie in der Krypto-Liste.':taxOff()?'Kartenzahlung ohne Eintrag. Ohne Eintrag stimmt der Bestand dieser Wallet nicht.':'Kartenzahlung ohne Eintrag. Ohne Eintrag fehlt sie in der Steuer.',
       sug2:kzNoH(m,false),kz:1,
       li:{d:m.date,w:w||'',what:'Kartenzahlung ohne Eintrag',q:mq(m)}}:
      {id:'m:'+m.k,mv:m.k,lv:'y',tax:1,kind:'pay',t:mt(m),eur:tdEur(m.qty,m.date),ref:'m:'+m.k,form:{pre:tdPre(m.k)},
@@ -12992,16 +13005,16 @@ function todoItems(C){
         li:Object.assign(li,{what:'vertippt?'})});continue}
     // sachlich, was fehlt und was das Tool ohne die Angabe macht; darunter die Erklärung in einer Zeile; Formular gleich offen
     I.push({id:'g:'+s.key,lv:'r',kind:'gap',t:wSec(e.d,etm(e)),eur:tdEur(own,e.d),ref:refOf(e),kids:fo,fp:fp(s),fc:fcOf(s.key,s),ar:{t:wSec(e.d,etm(e)||'12:00:00'),self:refOf(e),w:e.w},
-      hdS:tdHdL(e.d,etm(e)),big:`Für ${fN.format(s.miss)} ${e.coin} aus ${esc(e.w)} fehlt der Einkauf. Ohne ihn rechnet das Tool diesen Teil ohne Gewinn oder Verlust.`,why:gapTxt(s),
-      // der Begriff als kleine Überschrift über dem Formular „Was war das?“
-      lh:gl('cxmiss','So löst du das'),kw:folSatz('gap',fo.length,folW(s.key),s),
+      hdS:tdHdL(e.d,etm(e)),big:`Für ${fN.format(s.miss)} ${e.coin} aus ${esc(e.w)} fehlt der Einkauf. ${KL?'Ohne ihn steht er auch nicht in der Krypto-Liste.':'Ohne ihn rechnet das Tool diesen Teil ohne Gewinn oder Verlust.'}`,why:gapTxt(s),
+      // der Begriff als kleine Überschrift über dem Formular „Was war das?“; bei Weg 2 sagt „So lassen“, was in der Krypto-Liste fehlt
+      lh:KL?gl('cxmiss2','So löst du das'):gl('cxmiss','So löst du das'),kw:folSatz('gap',fo.length,folW(s.key),s),
       form:{pre:{kind:'',date:e.d,wallet:e.w,coin:e.coin,qty:+s.miss.toFixed(8),dir:'in'}},
       alt:`<button type="button" class="btn sm" data-tdhatte>Hatte ich schon</button><button type="button" class="btn sm" data-keep="${esc(s.key)}">So lassen</button>`,li:Object.assign(li,{what:'Einkauf nicht bekannt'})})}
   // offene Zugänge und Abgänge einer Börse (S.bxOpen). Mit dem Formular in der Karte (Menü je nach Richtung).
   for(const [id,o] of BXO){const ein=o.dir==='ein',q=`${fN.format(o.qty)} ${o.coin}`;
     I.push({id:'x:'+id,lv:'r',kind:ein?'bxein':'bxaus',t:wSec(o.date,o.time||''),eur:tdEur(o.qty,o.date),ref:'b:'+id,kids:EXK['x:'+id]||[],kw:exSatz('x:'+id),fc:fcOf('x:'+id,null),ar:{t:wSec(o.date,o.time||'12:00:00'),self:'b:'+id,w:o.w},
       hdS:tdHdL(o.date,o.time),big:ein?`Einzahlung bei ${esc(o.w)}, ${q}: Woher kamen die Coins?`:`Auszahlung von ${esc(o.w)}, ${q}: Wohin gingen die Coins?`,
-      why:ein?`Ohne diese Angabe zählt die Einzahlung in der Rechnung nicht. Trage ein, woher die Coins kamen, oder lies die Wallet-Datei ein, aus der du eingezahlt hast.`:`Die Coins sind aus ${esc(o.w)} weg, das Tool kennt das Ziel noch nicht. Ohne diese Angabe rechnet das Tool die Auszahlung ohne Gewinn oder Verlust.`,
+      why:ein?`${KL?'Kamen die Coins nicht aus einer deiner Wallets, gehört die Einzahlung in die Krypto-Liste.':'Ohne diese Angabe zählt die Einzahlung in der Rechnung nicht.'} Trage ein, woher die Coins kamen, oder lies die Wallet-Datei ein, aus der du eingezahlt hast.`:`Die Coins sind aus ${esc(o.w)} weg, das Tool kennt das Ziel noch nicht. ${KL?'Gingen sie nicht an eine deiner Wallets, gehört die Auszahlung in die Krypto-Liste.':'Ohne diese Angabe rechnet das Tool die Auszahlung ohne Gewinn oder Verlust.'}`,
       form:{pre:{kind:'',date:o.date,time:o.time||'',coin:o.coin,qty:o.qty,bxo:id,wallet:o.w,dir:ein?'in':'out'}},alt:(ein?'<button type="button" class="btn sm" data-bxwf>Wallet-Datei einlesen</button>':'')+((S.bxF||[]).some(f=>f.ids.includes(id))?`<button type="button" class="btn sm" data-dtfiles="${esc('b:'+id)}">Ganze Datei entfernen …</button>`:''),
       li:{d:o.date,w:o.w,what:ein?'Herkunft offen':'Ziel offen',q}})}
   // Tag-Zeilen mit „weiß ich noch nicht“ (rot, mit Nachfrage aus wTagQ) und still zugewiesene alte Zeilen (gelb, mit „So lassen“).
@@ -13016,7 +13029,7 @@ function todoItems(C){
    for(const t of Object.values(S.tag))if(tagSilent(t)&&!twIds.has(t.id))I.push(tq(t,'y',true))}
   for(const c of S.cx){const ms=cxMissing(c);if(!ms.length)continue;
     I.push({id:'i:'+c.id,lv:'r',kind:'inc',valOnly:cxMissNurWert(c),t:c.date?wSec(c.date,c.time||''):0,eur:tdEur(c.qty,c.date),ref:'c:'+c.id,
-      hdS:tdHdL(c.date,c.time),big:`Eintrag „${esc(kindL(c)||c.kind)}“${c.qty>0?`, ${fmtNum(c.qty)} ${c.coin}`:''}: Es fehlt ${ms.map(m=>`„${esc(m)}“`).join(', ')}.`,why:'Ohne diese Angabe zählt der Eintrag nicht in der Rechnung.',form:{id:c.id},
+      hdS:tdHdL(c.date,c.time),big:`Eintrag „${esc(kindL(c)||c.kind)}“${c.qty>0?`, ${fmtNum(c.qty)} ${c.coin}`:''}: Es fehlt ${ms.map(m=>`„${esc(m)}“`).join(', ')}.`,why:KL&&cxMissNurWert(c)?'Ohne diese Angabe fehlt der Wert in der Krypto-Liste.':'Ohne diese Angabe zählt der Eintrag nicht in der Rechnung.',form:{id:c.id},
       // „Eintrag löschen“ neben dem Formular
       alt:`<button type="button" class="btn sm" data-tdcxdel="${c.id}">Eintrag löschen</button>`,
       li:{d:c.date,w:c.wallet,what:'Angabe fehlt',q:c.qty>0?fmtNum(c.qty)+' '+c.coin:''}})}
@@ -13144,7 +13157,10 @@ function todoItems(C){
   // auch der Punkt „… mit einem anderen Coin“ (tagoc), er sagt nur etwas zur Krypto-Steuer
   // auch der Vorschlag „Kam deine Einzahlung bei Tag … aus {Wallet}?“ (W-88, Vorschlag ty 'tw'); er stellt
   // dieselbe Frage wie tagq und tagw, die hier schon wegfallen
-  let J=I;if(taxOff()){const TX=new Set(['gap','typo','order','bxein','bxaus','tagq','tagw','cfee','swapest','swapland','tagoc']);J=I.filter(x=>!TX.has(x.kind)&&!(x.kind==='inc'&&x.valOnly)&&!(x.kind==='sug'&&x.sug&&x.sug.ty==='tw')).map(x=>x.lv==='r'?Object.assign(x,{lv:'y',eur:0}):x)}
+  // Weg 2 (Krypto-Liste, KL): dazu die Punkte, die den Inhalt der Krypto-Liste ändern (fehlender Einkauf, „Vertippt?“, Herkunft oder Ziel bei einer
+  // Börse, Kartengebühr, Eintrag ohne Wert), ebenso gelb
+  let J=I;if(taxOff()){const TX=new Set(['gap','typo','order','bxein','bxaus','tagq','tagw','cfee','swapest','swapland','tagoc']),TX2=new Set(['gap','typo','bxein','bxaus','cfee']);
+    J=I.filter(x=>!(TX.has(x.kind)&&!(KL&&TX2.has(x.kind)))&&!(x.kind==='inc'&&x.valOnly&&!KL)&&!(x.kind==='sug'&&x.sug&&x.sug.ty==='tw')).map(x=>x.lv==='r'?Object.assign(x,{lv:'y',eur:0}):x)}
   // Datei „später zuordnen“: gelber Punkt mit „Datei zuordnen“. Bestand der vorläufigen Wallet und offene Bewegungen zwischen
   // ihr und einer echten Wallet sind Folgefehler, sie stehen darunter und zählen nicht
   for(const [w,x] of Object.entries(S.wlater||{})){if(!S.wallets.includes(w))continue;
@@ -13605,7 +13621,7 @@ const cxKarteH=a=>{const y=esc(String(S.ui.yTax||new Date().getFullYear())),g=cx
 function cxKarteGo(){const id=S.ui.country==='DE'?'de-cx':'tx-cx';goTo('tax',id);const c=$(id);if(c&&c.offsetParent!==null){c.classList.remove('hlc');void c.offsetWidth;c.classList.add('hlc')}}
 for(const id of ['tx-cx','de-cx'])$(id).addEventListener('animationend',e=>{if(e.target===e.currentTarget)e.currentTarget.classList.remove('hlc')});
 // Teil unter der feinen Linie in „Was du hier machst“, Wortlaut fest. Die Punkte stehen immer, egal welcher Weg gewählt ist; gewählt wird nur in
-// der Karte „Krypto {Jahr}“. Zuerst die Wahl, weil „Noch offen“ die Punkte zur Krypto-Steuer erst bei Weg 1 zeigt. Mit Land der Link zur Karte
+// der Karte „Krypto {Jahr}“. Zuerst die Wahl, weil „Noch offen“ die Punkte zur Krypto-Steuer erst bei Weg 1 zeigt (bei Weg 2 die, die die Krypto-Liste ändern). Mit Land der Link zur Karte
 // (cxKarteH), bei „Ohne Steuer“ der Punkt zum Einschalten mit dem Sprung in den Reiter „Steuer“.
 function wiCxFill(){const y=esc(String(S.ui.yTax||new Date().getFullYear()));
   const wahl=S.ui.country==='none'?`<li><b>Schalte im Reiter „Steuer“ die Steuer ein.</b> Dann wählst du in der Karte „Krypto ${y}“, ob das Tool die Krypto-Steuer rechnet oder eine Liste für deine Steuerberatung erstellt.<br><button type="button" class="zlink" data-witax>Zum Reiter „Steuer“</button></li>`:
@@ -13939,7 +13955,7 @@ function cxKaText(k,DE,card,oc){if(!k||CX_SW[k])return;const set=(id,h)=>{const 
     // K3: „dann gilt: …“ unter „Weiß ich nicht“
     set('cx-kedg',N.dgE);set('cx-kddg',N.dgD)}
   // „Bank“: der EZB-Wert neben „Euro laut Kontoauszug“ und als Satz unter dem Formular derselbe wie im Fenster der Tag-Zeile
-  if(oc==='bk'){const d=$('cx-date').value;$('cx-ebanks').textContent=d&&q>0?tagBankS(tagBankEur({date:d,time:cxTimeIn(),tz:'at',usd:q},true)):''}
+  if(oc==='bk'){const d=$('cx-date').value;$('cx-ebanks').textContent=tagBankS(d&&q>0?tagEurKurs({date:d,time:cxTimeIn(),tz:'at',usd:q}):null)}
   $('cx-help').innerHTML=(oc==='bk'?TAG_BANK_SATZ():cxKaSatz(k,DE,card,C))+' '+gl('zahlen','Zahlen eingeben')}
 // Der eine Satz unter dem Formular je Art (Übertrag und Geschenk erhalten: Wortlaut fest, Bezahlung erhalten: BZ_HINT)
 function cxKaSatz(k,DE,card,C){
@@ -14759,14 +14775,15 @@ function xlCoinGeb(fees,o){const DE=!!o.DE,NR=o.nr||(()=>'');
 // Spalte „verknüpft mit (Hash)“ nur, wenn Bewegungen aus einer Wallet-Datei gespeichert sind.
 // in der Steuer-Excel nur durchgeführte Zeilen, ohne „Status“; vorne „Nr.“ (B1, B2, …, beide
 // Excel); „Weg“ (Bank, USDC, USDT, anderer Coin) statt „Coin“; „Menge“ und „Wallet“ in der Steuer-Excel nur mit Krypto-Steuer (o.cx), der Hash bleibt;
-// „Euro laut Kontoauszug“ (eurBank, bei Bank) nur, wenn eine Zeile ihn hat; Euro-Wert als ROUND(…;2) mit dem Wert aus eurCent (wie „Dein echtes Geld“).
+// „Euro laut Kontoauszug“ (eurBank, bei Bank) nur, wenn eine Zeile ihn hat; Euro-Wert als ROUND(…;2) mit dem Wert aus eurCent (wie tagEurKurs).
 function xlTagBroker(tags,o){const ST=!!o.steuer,HW=Object.keys(S.wtx).length>0,TZ=Object.values(S.tag).some(t=>t.time),CX=!ST||!!o.cx;
   const TS=xlSortT(ST?tags.filter(t=>t.status==='ok'):tags,o.y),EB=TS.some(([t])=>t.fiat&&t.eurBank>0);
   const tw=t=>t.wq==='q'?'Wallet offen':t.wq==='g'?(t.kind==='aus'?'Geschenk gemacht':'Geschenk erhalten'):t.wallet;
   const col=[...(ST?[]:[['Tag-ID',10,(t)=>t.id]]),['Datum',11,(t,a)=>X.D(a.date)],
     // die Zeit von Tag heißt „Zypern-Zeit“; in der Steuer-Excel für Deutschland
     // „Zeit (Deutschland)“, dieselbe Zeit
-    ...(TZ?[['Zypern-Zeit',11,t=>t.tz==='datei'?'':t.time||''],[ST&&o.DE?'Zeit (Deutschland)':'Zeit (Österreich)',11,(t,a)=>a.time]]:[['Zeit',8,t=>t.time]]),
+    // ohne Zypern-Zeit bei einer Uhrzeit aus der Wallet-Datei und bei einer Uhrzeit von Hand (österreichische Zeit)
+    ...(TZ?[['Zypern-Zeit',11,t=>t.tz==='datei'||t.tz==='at'?'':t.time||''],[ST&&o.DE?'Zeit (Deutschland)':'Zeit (Österreich)',11,(t,a)=>a.time]]:[['Zeit',8,t=>t.time]]),
     // Coin „anderer Coin“, ohne Menge und Wallet (das Tool rechnet die Zeile nur für „Dein echtes Geld“)
     ['Art',11,t=>t.kind==='ein'?'Einzahlung':'Auszahlung'],['Betrag USD',11,t=>X.N(t.usd)],['Weg',11,t=>t.fiat?'Bank':tagAnders(t)?'anderer Coin':t.coin],
     ...(CX?[['Menge',11,t=>t.fiat||tagAnders(t)?'':X.Q(t.qty)],['Wallet',14,t=>t.fiat||tagAnders(t)||t.status!=='ok'?'':ST?tw(t):tagWN(t)]]:[]),
@@ -15369,6 +15386,8 @@ const CX_WEGE=[['Krypto-Steuer mit diesem Tool rechnen','Gewinn und Verlust dein
   ['Nur eine Krypto-Liste für die Steuerberatung','Ein Blatt in der Steuer-Excel zum Weitergeben: alle Vorgänge deiner USDC und USDT außer Überträgen zwischen deinen Wallets, ohne Steuerrechnung. Das passt, wenn deine Steuerberatung die Krypto-Steuer rechnet.'],
   ['Krypto hier weglassen','Du rechnest deine Kryptos mit einem Tool für Krypto-Steuern. Lass sie hier weg, sonst zählen deine USDC und USDT doppelt.']];
 const cxWeg=()=>S.ui.cxIncl!==false?1:S.ui.cxListe===true?2:3;
+// Weg 2 mit Land: Die Krypto-Liste kommt in die Steuer-Excel („Noch offen“ zeigt dann die Punkte, die sie ändern)
+const klWeg=()=>S.ui.country!=='none'&&cxWeg()===2;
 // Gibt es Wallet-Dateien (Bewegungen)? Für den Satz zu „aus“ in der Karte „Krypto {Jahr}“ (cxUsdDaten)
 const cxWDaten=()=>Object.keys(S.wtx||{}).length>0;
 // eine Wurzel dafür, ob die Karte „Krypto {Jahr}“ im Reiter Steuer
@@ -16720,6 +16739,8 @@ ${ECB_CITE}`},
     de:'<b>In anderen Coin getauscht:</b> steuerlich ein Verkauf deiner USDC oder USDT zum Wert am Tausch-Tag.<br><b>Aus anderem Coin getauscht:</b> steuerlich ein Kauf. Der Einkaufswert deiner USDC oder USDT ist ihr Wert am Tausch-Tag.\n<a href="https://trading-bilanz.github.io/anleitung.html#tausch" target="_blank" rel="noopener">Anleitung mit Bildern&nbsp;↗ (braucht Internet)</a>'},
   // Titel „So löst du das“
   cxmiss:{t:'So löst du das',h:'<b>Einkauf eintragen:</b> Du weißt, wo und wann du die Coins gekauft hast.\n<b>Hatte ich schon:</b> Die Coins waren schon vorher da, rechnerisch ein Kauf.\n<b>So lassen:</b> Das Tool rechnet diesen Teil ohne Gewinn oder Verlust. Deine Krypto-Zahlen können dann abweichen.'},
+  // derselbe Begriff bei Weg 2 (Krypto-Liste), nur „So lassen“ anders
+  cxmiss2:{t:'So löst du das',h:'<b>Einkauf eintragen:</b> Du weißt, wo und wann du die Coins gekauft hast.\n<b>Hatte ich schon:</b> Die Coins waren schon vorher da, rechnerisch ein Kauf.\n<b>So lassen:</b> Der Einkauf fehlt dann in der Krypto-Liste.'},
   einkaufswert:{t:'Einkaufswert',h:'Was die Coins in diesem Topf zusammen gekostet haben, inklusive Kaufgebühren.',de:'Was die Coins gekostet haben, inklusive Kaufgebühren. Bei einem Geschenk: was die schenkende Person bezahlt hat.'},
   opreis:{t:'Ø-Preis',h:'Jede Wallet ist wie ein Topf: Das Tool merkt sich, wie viele Coins drin sind und was sie zusammen gekostet haben (Einkaufswert). Geteilt ergibt das den Ø-Preis. Gehen Coins raus, nehmen sie den Ø-Preis mit.'},
   restgeb:{t:'Rest bei einer Börse',h:'Bei dieser Wallet (meist eine Börse ohne Wallet-Datei) bleibt im Tool ein kleiner Rest, obwohl du alles weitergeschickt hast. Börsen ziehen beim Abheben oft eine feste Gebühr ab, z. B. 1,10 USDC je Abhebung. Die siehst du nicht in der Wallet-Datei, nur in der Abrechnung der Börse.\n<b>Auf die Überträge verteilen:</b> Je Kauf wird der Rest gleichmäßig auf die Überträge danach verteilt. Abgebucht ist dann etwas mehr, als ankam, der Unterschied ist die Gebühr.\n<b>Als Gebühr buchen:</b> ein Eintrag „Gebühr“ mit dem ganzen Rest.\nSteuerlich ist eine Gebühr in Coins ein Verkauf zum Tageswert, meist geht es um Cents. Liegt bei der Börse wirklich noch etwas, lass es so.'},
@@ -17181,13 +17202,15 @@ function renderStats(rows){
   $('real-card').classList.toggle('noprint',!RM.n);$('real-hint').style.display=RM.n?'':'none';
   $('real-empty').innerHTML=RM.n?'':'<p>Hier siehst du, was du bei Tag eingezahlt und ausgezahlt hast und was dein Geld seit Start gebracht hat. Dafür braucht das Tool deine <b>Ein- und Auszahlungen bei Tag</b>. Trage sie im Reiter „Wallet“ ein: unter „＋ Daten“ die Tag-Daten einfügen oder von Hand.</p><div class="row"><button type="button" class="btn" data-realgo>Tag-Daten eintragen</button></div>';
   if(!RM.n)$('t-real').innerHTML='';
-  // Ein- und Auszahlungen per Bank zusätzlich in Euro (laut Kontoauszug, sonst zum EZB-Kurs geschätzt), nur wenn es Bank-Zeilen gibt
-  const bankR=k=>{const L=Object.values(S.tag).filter(t=>t.fiat&&t.status==='ok'&&t.kind===k&&(k==='aus'||t.own));if(!L.length)return '';
-    const v=L.map(t=>tagBankEur(t)),sum=v.reduce((a,x)=>a+(x||0),0),nb=L.filter(t=>t.eurBank>0).length,miss=v.some(x=>x==null);
-    return `<tr class="small"><td>${k==='ein'?'Eingezahlt':'Ausgezahlt'} per Bank</td><td>${fE.format(sum)} <span class="small">(${nb===L.length?'laut Kontoauszug':nb?'teils geschätzt':'geschätzt'}${miss?', Kurs fehlt':''})</span></td></tr>`};
-  // Beträge in der Währung der Auswertung (CUR_EFF; in Euro jede Tag-Zeile und jede Buchung zum EZB-Kurs ihres Tages). Rendite seit Start weiter aus USD.
-  if(RM.n){const allTax=agg(rows),E=CUR_EFF==='eur',m=(u,e)=>mon(E?e:u,false);$('t-real').innerHTML=`<tr><td>${gl('ein','Eingezahlt')}</td><td>${m(RM.ein,RM.einE)}</td></tr>${bankR('ein')}
-    <tr><td>${gl('aus','Ausgezahlt')}</td><td>${m(RM.aus,RM.ausE)}</td></tr>${bankR('aus')}
+  // Zeile „davon per Bank“ unter „Eingezahlt“ bzw. „Ausgezahlt“, nur wenn es Bank-Zeilen gibt: dieselben Zeilen wie darüber (geldZeilen).
+  // In Euro mit der Angabe, woher der Betrag kommt (laut Kontoauszug, sonst zum EZB-Kurs geschätzt), in USD nur der Betrag.
+  const bankR=(k,E)=>{const L=geldZeilen(Object.values(S.tag)).filter(x=>x.t.fiat&&x.art===k);if(!L.length)return '';
+    if(!E)return `<tr class="small"><td>davon per Bank</td><td>${mon(L.reduce((a,x)=>a+x.usd,0),false)}</td></tr>`;
+    const sum=L.reduce((a,x)=>a+(isFinite(x.eur)?x.eur:0),0),nb=L.filter(x=>x.t.eurBank>0).length,miss=L.some(x=>!isFinite(x.eur));
+    return `<tr class="small"><td>davon per Bank</td><td>${fE.format(sum)} <span class="small">(${nb===L.length?'laut Kontoauszug':nb?'teils geschätzt':'geschätzt'}${miss?', Kurs fehlt':''})</span></td></tr>`};
+  // Beträge in der Währung der Auswertung (CUR_EFF; in Euro jede Tag-Zeile aus tagEur, jede Buchung zum EZB-Kurs ihres Tages). Rendite seit Start weiter aus USD.
+  if(RM.n){const allTax=agg(rows),E=CUR_EFF==='eur',m=(u,e)=>mon(E?e:u,false);$('t-real').innerHTML=`<tr><td>${gl('ein','Eingezahlt')}</td><td>${m(RM.ein,RM.einE)}</td></tr>${bankR('ein',E)}
+    <tr><td>${gl('aus','Ausgezahlt')}</td><td>${m(RM.aus,RM.ausE)}</td></tr>${bankR('aus',E)}
     <tr class="sum"><td>${gl('einsatz','Netto-Einsatz')}</td><td>${m(RM.ein-RM.aus,RM.einE-RM.ausE)}</td></tr>
     <tr><td>${gl('nettostart','Netto-Gewinn seit Start')}</td><td>${mon(allTax.tax,false)}</td></tr>
     <tr><td>${gl('echt','Rendite seit Start')}</td><td>${RM.ein?fP.format((allTax.resUsd+allTax.feeUsd)/RM.ein):'–'}</td></tr>
@@ -19055,7 +19078,7 @@ $('btn-boot-wipe').onclick=()=>$('btn-wipe').onclick();
 // Ein Klick daneben schließt die Rückfrage wie „Abbrechen“, auch aus dem Hinweis beim Start.
 $('btn-wipe').onclick=async()=>{if(!(await askBox({title:'Alles löschen',text:'Wirklich alle Daten aus diesem Browser löschen?',ok:'Alles löschen',danger:true,more:ASK_BK})))return;BOOT_BAD=false;S=blank();steuerAusNeu(S);S.ui.tab='reports';save(true);try{sessionStorage.setItem(KEY+'-wiped','1')}catch(e){}location.reload()};
 // Version und Datum: bei der Weitergabe auf 1.0 und den Tag der Weitergabe setzen
-const VERSION='0.227',VDATE='02.12.2026',DL_URL='https://trading-bilanz.github.io';
+const VERSION='0.229',VDATE='03.12.2026',DL_URL='https://trading-bilanz.github.io';
 /* ================= TEXTE ZUM TAUSCHEN =================
    KOMMT: Punkte der Karte „Was vielleicht noch kommt“ im Reiter „Resonanz“, je Punkt ein Text in Anführungszeichen, getrennt mit Komma,
    z. B. const KOMMT=['Erster Punkt','Zweiter Punkt']. Solange die Liste leer ist, ist die ganze Karte unsichtbar.
