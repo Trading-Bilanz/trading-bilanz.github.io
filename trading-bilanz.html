@@ -604,7 +604,19 @@ nav button.fonly,.fpan button.fonly{flex:none;min-height:32px;padding:0 0 0 10px
 /* Gruppe „Zählweise“ im Zeitraum-Menü: „Laufende Woche weglassen“ (nur bei laufender Woche im Zeitraum) und „Tage ohne Trade mitzählen“ */
 #fzw{border-top:1px solid var(--line);margin:10px 0 0;padding-top:8px}
 #fzw button.flink{margin-left:2px}
-#fcw-txt,#fzd-txt{font-size:var(--fs-s);color:var(--ink2);margin:2px 0 4px 24px}
+#fcw-txt,#fgw-txt,#fzd-txt{font-size:var(--fs-s);color:var(--ink2);margin:2px 0 4px 24px}
+/* Zeitraum-Menü (zrMenuH): Gruppen mit dünner Linie; Zeile „Jahr:“ mit einem Knopf je Jahr, eingerückt wie der Text der Optionen, bricht um.
+   Die Knöpfe sind Optionsfelder (unsichtbar, aber fokussierbar); gewählt: Fläche --accent-soft, Rand --accent, fett (::after hält die
+   Breite der fetten Schrift, damit beim Wählen nichts springt). Fokus als Ring wie bei den Knöpfen. */
+.zrg+.zrg{border-top:1px solid var(--line);margin-top:6px;padding-top:6px}
+.zrj{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:4px 0 5px 24px}
+.zrjl{margin-right:2px}
+.zrjb{position:relative;cursor:pointer;display:inline-flex}
+.zrjb input{position:absolute;left:0;top:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.zrjb span{display:inline-flex;flex-direction:column;align-items:center;min-height:30px;justify-content:center;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+.zrjb span::after{content:attr(data-t);height:0;overflow:hidden;visibility:hidden;font-weight:700}
+.zrjb input:checked+span{background:var(--accent-soft);border-color:var(--accent);font-weight:700}
+.zrjb input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
 /* Kleiner grauer Satz unter den Zeitraum-Optionen: angeschnittene Wochen und Monate. Er bricht in der Breite der Optionen um und macht das Menü nicht breiter. */
 .frand{font-size:13.5px;color:var(--muted);margin:6px 0 0;width:0;min-width:100%}
 /* Knopf „Inhalt“ rechtsbündig am Rand der Zeile (Sprungmenü zu den Karten). Am PC Text mit ▾, sonst das Symbol ohne ▾.
@@ -3465,7 +3477,7 @@ for(const k of ['tag','cx','wallets','defCoin','rsrc','rown','rcov','tagDrop','t
   const old=S.ui||{};S.ui=Object.assign(b.ui,old);
   // ältere Stände: eigener Zeitraum für die Kacheln (yStats, stFrom, stTo) → gemeinsamer Filter
   if(!old.flt||typeof old.flt!=='object'){const f={range:'all',from:'',to:'',off:[]};const y=String(old.yStats||'');if(y==='custom'){f.range='custom';f.from=old.stFrom||'';f.to=old.stTo||''}else if(/^\d{4}$/.test(y))f.range='y:'+y;S.ui.flt=f}
-  S.ui.flt=Object.assign({range:'all',from:'',to:'',off:[],pf:'ex',cur:'usd',nocw:false,zeroDays:true},S.ui.flt);S.ui.flt.zeroDays=S.ui.flt.zeroDays!==false;if(typeof S.ui.flt.range!=='string')S.ui.flt.range='all';if(!Array.isArray(S.ui.flt.off))S.ui.flt.off=[];if(S.ui.flt.pf!=='inkl')S.ui.flt.pf='ex';if(S.ui.flt.cur!=='eur')S.ui.flt.cur='usd';S.ui.flt.nocw=S.ui.flt.nocw===true;
+  S.ui.flt=Object.assign({range:'all',from:'',to:'',off:[],pf:'ex',cur:'usd',nocw:false,ganzW:false,zeroDays:true},S.ui.flt);S.ui.flt.zeroDays=S.ui.flt.zeroDays!==false;if(typeof S.ui.flt.range!=='string')S.ui.flt.range='all';if(!Array.isArray(S.ui.flt.off))S.ui.flt.off=[];if(S.ui.flt.pf!=='inkl')S.ui.flt.pf='ex';if(S.ui.flt.cur!=='eur')S.ui.flt.cur='usd';S.ui.flt.nocw=S.ui.flt.nocw===true;S.ui.flt.ganzW=S.ui.flt.ganzW===true;
   for(const k of ['yStats','stFrom','stTo','treeAcc'])delete S.ui[k];
   // ältere Stände: Grafik „Rendite“ als eigene Auswahl und eigene Auswahl „Betrag“ (amt) → Einheit % und PF-Schalter der Filterzeile
   const og=S.ui.graf||{};S.ui.graf=Object.assign(blank().ui.graf,og);const g=S.ui.graf;if(og.what==='roi'){g.what='period';g.unit='pct'}
@@ -4997,6 +5009,28 @@ function cntWin(first,from,to,dataEnd,lastT,tg){if(!first)return null;const de=l
 function datenStand(rows,accs,rd){let de=rows.length?rows[rows.length-1].d:'';for(const a of accs){const x=(rd||repDay)(a);if(x>de)de=x}return de}
 function zaehlFenster(rows,accs,von,bis,rd){const TR=rows.filter(isTrade),first=TR.length?TR[0].d:null,dataEnd=datenStand(rows,accs,rd),lastT=lastTradeDay(TR),tg=tgSet(TR);
   return {first,dataEnd,lastT,tg,win:cntWin(first,von,bis,dataEnd,lastT,tg)}}
+// Ganze Woche (eine Wurzel): Die Woche ab Montag k ist ganz, wenn jeder ihrer Handelstage im gezählten Fenster win liegt (htGanz) und sie nicht
+// die laufende Woche cw ist. periods (Feld full) und fltWirk („Nur ganze Wochen“) holen es von hier.
+const wkGanz=(k,win,cw)=>htGanz(k,addDays(k,6),win)&&k!==cw;
+/* Wirksamer Zeitraum der Auswertung (eine Wurzel für die Häkchen der Zählweise). rg = Zeitraum aus fltRange, RA = Buchungen der gezählten
+   Konten, sel = gezählte Konten, cw = laufende Woche (curWeek), f = Filter (Vorgabe S.ui.flt).
+   - „Laufende Woche weglassen“: Liegt die laufende Woche im Zeitraum, endet er am Sonntag davor.
+   - „Nur ganze Wochen“: ebenso, dazu beginnt er am Montag der ersten und endet am Sonntag der letzten ganzen Woche (wkGanz) des gezählten
+     Fensters, aber nur dort, wo im Fenster eine angeschnittene Woche liegt. Länger wird er nie. Ist keine Woche ganz, ist er leer.
+   - Bei „Heute“ und bei einem ungültigen Zeitraum wirken die Häkchen nicht.
+   Rückgabe {from, to, leer, cw, ganz}: cw = die laufende Woche fehlt, ganz = „Nur ganze Wochen“ nimmt etwas weg (für ZW_CUT). Die
+   Grenzen liegen immer auf Montag bzw. Sonntag: Eine Woche ist ganz drin oder ganz weggelassen. */
+function fltWirk(rg,RA,sel,cw,f){
+  f=f||S.ui.flt;const o={from:rg.from,to:rg.to,leer:false,cw:false,ganz:false};
+  if(rg.bad||f.range==='today')return o;
+  if(cw&&(f.nocw||f.ganzW)&&RA.some(r=>r.d>=cw&&(!o.from||r.d>=o.from)&&(!o.to||r.d<=o.to))){const e=addDays(cw,-1);if(!o.to||o.to>e)o.to=e;o.cw=true;o.ganz=!!f.ganzW}
+  if(!f.ganzW)return o;
+  const win=zaehlFenster(RA,sel,o.from,o.to).win;if(!win||win.s>win.e)return o;
+  const G=[];for(let k=monday(win.s);k<=win.e;k=addDays(k,7))if(wkGanz(k,win,cw))G.push(k);
+  if(!G.length){o.leer=o.ganz=true;return o}
+  if(G[0]>win.s){o.from=G[0];o.ganz=true}
+  const so=addDays(G[G.length-1],6);if(so<win.e){o.to=so;o.ganz=true}
+  return o}
 /* Kontobeginn (eine Wurzel). Ein Konto gibt es ab dem Tag seiner ersten Buchung im MT5-Report
    (alle Arten, meist die erste Einzahlung), egal welcher Zeitraum und welche Konten gewählt sind. kontoBeginn(rows) gibt je Konto diesen Tag
    ('YYYY-MM-DD'); rows = Buchungen (enrich), mindestens alle Buchungen der gefragten Konten.
@@ -5017,7 +5051,7 @@ function periods(R,win,res,scope,cw){
   else if(res==='week'){for(let w=monday(win.s);w<=win.e;w=addDays(w,7))ks.add(w)}
   else{for(let m=win.s.slice(0,7);m<=win.e.slice(0,7);m=addMonths(m+'-01',1).slice(0,7))ks.add(m)}
   return [...ks].sort().map(k=>{const rr=g.get(k)||[];let full=true;
-    if(res==='week')full=htGanz(k,addDays(k,6),win)&&k!==cw;else if(res==='month')full=htGanz(k+'-01',monthEnd(k),win)&&!(cw&&rr.some(r=>r.wk===cw));
+    if(res==='week')full=wkGanz(k,win,cw);else if(res==='month')full=htGanz(k+'-01',monthEnd(k),win)&&!(cw&&rr.some(r=>r.wk===cw));
     const ri=retSum(rr,scope,false),rx=retSum(rr,scope,true);
     // uI und uX = Betrag in USD vor bzw. nach PF, für die Auswahl in USD (glKz)
     return {key:k,rows:rr,n:rr.length?positions(rr,scope).length:0,full,aI:sumTrades(rr,false).v,aX:sumTrades(rr,true).v,uI:sumTrades(rr,false,true).v,uX:sumTrades(rr,true,true).v,rI:ri.v,rX:rx.v}});
@@ -5208,7 +5242,9 @@ function msBasis(rows,sel,o){
   const cur=o.cur==='eur'&&!TR.some(r=>!r.rate)?'eur':'usd',b={T0,TR,cur,RD};if(!TR.length)return b;
   const capC=new Map(),capS=t=>{if(capC.has(t))return capC.get(t);const s=invSumme(sel,t,'usd');capC.set(t,s);return s};
   const T=b.T=TR.map(r=>Object.assign({},r,{cS:capS(r.x.t)},cur==='usd'?{eur:r.amt,exE:r.exU}:null));
-  b.miss=T.some(r=>r.cS==null);b.cw=curWeek(T0,sel,RD);
+  b.miss=T.some(r=>r.cS==null);
+  // laufende Woche: aus o.cw, wenn gesetzt (null = keine; msKnown rechnet so mit der Woche vom letzten Abgleich), sonst nach dem Kalender am Tag o.today
+  b.cw=o.cw!==undefined?o.cw:curWeek(T0,o.today);
   // Elemente der Serien (Block „Serien“), daraus auch die Positionen in Zeitfolge
   b.se=serElem(T,'sel',b.cw);
   // Datenstand und Fenster aus dem Baustein zaehlFenster
@@ -5244,7 +5280,7 @@ function msCalc(rows,sel,o){
   // die Grundlage (Trades, Fenster, laufende Woche) für die Zeile oben in der Karte (msNote, msZaehlSig)
   res.bs=BS;
   // Abrechnungsstand über alle Konten: Montag der laufenden Woche, sonst der Tag nach dem Datenstand. Alles davor ist abgerechnet bekannt.
-  if(rows.length){const all=[...new Set(rows.map(r=>r.a))],cwA=curWeek(rows,all,RD);res.as=cwA||addDays(datenStand(rows,all,RD),1)}
+  if(rows.length){const all=[...new Set(rows.map(r=>r.a))],cwA=o.cw!==undefined?o.cw:curWeek(rows,today);res.as=cwA||addDays(datenStand(rows,all,RD),1)}
   // Mit PX gesetzt entsteht ein Blatt aus einem Wert (px, nicht in der Liste, nie neu, ohne Vorgänger; Jahres-Ansicht der Karte)
   let PX=false;res.px=[];
   const add=(k,id,d,x)=>{const e=Object.assign({k,id:k+'|'+id,d,dk:'d'},x);if(e.y==null)delete e.y;if(PX){e.id='px|'+e.id;e.px=true;e.vor=true;delete e.prev;delete e.ln;res.px.push(e)}else list.push(e);return e};
@@ -5630,12 +5666,16 @@ const msSig=e=>e.id+(e.ln?'#'+e.ln:'');
 function msMark(ms,a,G){const m=ms.m&&ms.m[a];return m||(G?{t:G.t,rd:G.rd}:null)}
 // Liste mit dem bekannten Stand: je Konto die Buchungen bis zu seiner Marke, als Kopien neu durchgerechnet (PF, Investition), mit dem
 // Report-Datum von damals. addAnalysis setzt dabei gemeinsame Werte (CAP, INV …); sie werden danach zurückgestellt. null: nichts Neueres.
+// Die laufende Woche des bekannten Stands ist die vom letzten Abgleich (ms.lw, Montag oder ''). Ist sie seitdem vorbei (die Woche von heute
+// ist eine andere), gilt das als neu bekannt: Die Meilensteine der beendeten Woche (beste Woche, Plus-Wochen …) sind dann neu, auch ohne neue
+// Buchungen. Stände ohne ms.lw rechnen mit der Woche von heute.
 function msKnown(ms,rows,M){const G=msTop(ms);if(!G)return null;
   let diff=false;const keep=rows.filter(r=>{const m=msMark(ms,r.a,G);const k=r.x.t<=m.t;if(!k)diff=true;return k});
   for(const a of new Set(rows.map(r=>r.a))){const m=msMark(ms,a,G);if(repDay(a)>(m.rd||''))diff=true}
+  const lw=typeof ms.lw==='string'?ms.lw||null:undefined;if(lw!==undefined&&lw!==(M.cw||null))diff=true;
   if(!diff)return null;
   const sv=anaMerk(),cp=keep.map(r=>Object.assign({},r));
-  try{addAnalysis(cp);return msCalc(cp,msAccs(),{cur:M.cur,today:msToday(),tags:Object.values(S.tag||{}),rd:a=>{const m=msMark(ms,a,G);return m.rd||(m.t?dOf(m.t):'')}})}
+  try{addAnalysis(cp);return msCalc(cp,msAccs(),{cur:M.cur,today:msToday(),cw:lw,tags:Object.values(S.tag||{}),rd:a=>{const m=msMark(ms,a,G);return m.rd||(m.t?dOf(m.t):'')}})}
   finally{anaSetz(sv)}}
 // Bisherige höchste Marke über alle Konten (ältere Stände: die gemeinsame Marke t)
 function msTop(ms){let G=null;for(const m of Object.values(ms.m||{}))if(m&&m.t&&(!G||m.t>G.t))G={t:m.t,rd:m.rd||''};
@@ -5669,6 +5709,8 @@ function msCheck(M,o,rows){rows=rows||window.__rows||[];
   if(M.t!=null){
     if(ms.t==null||M.t>ms.t){ms.t=M.t;ch=true}
     if(ms.as==null||M.as>ms.as){ms.as=M.as;ch=true}
+    // laufende Woche dieses Abgleichs (für msKnown), '' = keine
+    if(ms.lw!==(M.cw||'')){ms.lw=M.cw||'';ch=true}
     // Marke je Konto nachführen (die neueste Buchung und das Report-Datum, nie zurück)
     if(!ms.m||typeof ms.m!=='object')ms.m={};const lt={};for(const r of rows)if(!lt[r.a]||r.x.t>lt[r.a])lt[r.a]=r.x.t;
     for(const a of Object.keys(lt)){const m=ms.m[a]||{t:'',rd:''},t=lt[a]>m.t?lt[a]:m.t,rd=repDay(a)>(m.rd||'')?repDay(a):(m.rd||'');
@@ -15035,8 +15077,8 @@ function xlsxAll(rows,o){
   const RU=curRows(rows,'usd'),U=new Map(rows.map((r,i)=>[r,RU[i]])),u=rr=>rr.map(r=>U.get(r));
   // Datenstand und Fenster aus dem Baustein zaehlFenster (alle Konten)
   const win=zaehlFenster(rows,accs,null,null).win;
-  // laufende Woche aller Konten (PF noch nicht gebucht), sie ist keine ganze Woche (wie in der Auswertung)
-  const cw=curWeek(rows,accs);
+  // laufende Woche (curWeek, Woche von heute mit Buchungen), sie ist keine ganze Woche (wie in der Auswertung)
+  const cw=curWeek(rows);
   // aus dem Baustein invSumme
   const capAll=tm=>invSumme(accs,tm,'usd');
   // dieselbe Investition in Euro (CAPE, wie in der Auswertung in €), leer ohne Kurs
@@ -16020,14 +16062,25 @@ function accName(a){const x=S.accounts[a];return x&&x.name?x.name:a}
 function fltAccs(){const all=Object.keys(S.accounts).sort();const off=S.ui.flt.off;const sel=all.filter(a=>!off.includes(a));return sel.length?sel:all}
 // Zeitraum: from/to als 'YYYY-MM-DD' (null = offen), label für die Filterzeile, bad = Individuell ohne gültiges Zeitfenster.
 // f = Zustand mit range/from/to: S.ui.flt (Auswertung, Vorgabe) oder S.ui.wFlt (Reiter Wallet)
-function fltRange(ys,f){
-  f=f||S.ui.flt;
-  if(!(f.range==='all'||f.range==='month'||f.range==='last3m'||f.range==='custom'||(f.range.startsWith('y:')&&ys.includes(f.range.slice(2)))))f.range='all';
+// Wahlen des Zeitraums je Ort, in der Reihenfolge des Menüs; Gruppen mit Trennlinie. 'y' steht für die Zeile mit den Jahren.
+// Eine gespeicherte Wahl, die der Ort nicht kennt, wird zu „Gesamter Zeitraum“ (fltRange).
+const ZR_WAHL={aw:[['all','y'],['month','lastm','lastw','today'],['custom']],wallet:[['all','y'],['custom']]};
+const ZR_NAME={all:'Gesamter Zeitraum',month:'Dieser Monat',lastm:'Letzter Monat',lastw:'Letzte Woche',today:'Heute',custom:'Individuell'};
+// Zeitraum der Wahl f.range an einem Ort (ort 'aw' = Auswertung, 'wallet' = Reiter Wallet; ohne ort: der Ort von f).
+// Rückgabe: from, to ('YYYY-MM-DD' oder null), label (Text im Knopf am PC; bei „Heute“ das Datum), bei den Wahlen mit festem Namen
+// name und lang (Name und Datum für Vorlesetext und Druckzeile), bei „Individuell“ ohne gültige Daten bad.
+// „Letzte Woche“ und „Letzter Monat“ gehen nach dem Kalender (Uhr des Geräts): die Woche (Montag bis Sonntag) bzw. der Monat vor dem heutigen.
+function fltRange(ys,f,ort){
+  f=f||S.ui.flt;const L=ZR_WAHL[ort||(f===S.ui.wFlt?'wallet':'aw')].flat();
+  if(!(f.range.startsWith('y:')?L.includes('y')&&ys.includes(f.range.slice(2)):L.includes(f.range)))f.range='all';
   const t=todayLocal();
   if(f.range==='all')return {from:null,to:null,label:'Gesamter Zeitraum'};
   if(f.range.startsWith('y:')){const y=f.range.slice(2);return {from:y+'-01-01',to:y+'-12-31',label:y}}
   if(f.range==='month'){const ym=t.slice(0,7);return {from:ym+'-01',to:monthEnd(ym),label:fM(ym)}}
-  if(f.range==='last3m')return {from:addDays(addMonths(t,-3),1),to:t,label:'Letzte 3 Monate'};
+  const mit=(o,name,lang)=>Object.assign(o,{name,lang:name+', '+(lang||o.label)});
+  if(f.range==='lastm'){const ym=addMonths(t,-1).slice(0,7);return mit({from:ym+'-01',to:monthEnd(ym),label:fM(ym)},ZR_NAME.lastm)}
+  if(f.range==='lastw'){const a=addDays(monday(t),-7),b=addDays(a,6);return mit({from:a,to:b,label:`${fD(a)}${DS}${fD(b)}`},ZR_NAME.lastw)}
+  if(f.range==='today')return mit({from:t,to:t,label:fD(t)},ZR_NAME.today,`${WDL[(new Date(t+'T12:00:00Z').getUTCDay()+6)%7]} ${fD(t)}`);
   const bad=!f.from||!f.to||f.from>f.to;
   return {from:f.from||null,to:f.to||null,label:`${f.from?fD(f.from):'…'}${DS}${f.to?fD(f.to):'…'}`,bad};
 }
@@ -16038,21 +16091,30 @@ function fltBounds(){
   const sel=new Set(fltAccs());const td=rows.filter(r=>isTrade(r)&&sel.has(r.a)).map(r=>r.d);
   return td.length?[td[0],td[td.length-1]]:['',''];
 }
-// Kurzer Text im Zeitraum-Knopf (Filterzeile Stufe 3 bis 6, Leiste im Reiter Wallet ab Stufe 2): „Gesamt“, „2026“, „Okt. 2026“, „3 Monate“,
+// Kurzer Text im Zeitraum-Knopf (Filterzeile Stufe 3 bis 6, Leiste im Reiter Wallet ab Stufe 2): „Gesamt“, „2026“, „Okt. 2026“,
 // „15.07. - 30.09.“. f = der Filter, zu dem rg gehört (Auswertung S.ui.flt, Reiter Wallet S.ui.wFlt). In der Filterzeile der Auswertung
-// bei „Individuell“ ohne Leerzeichen („15.07.-30.09.“, fltDateShort), in der Leiste im Reiter Wallet mit Leerzeichen.
+// bei „Individuell“ und „Letzte Woche“ ohne Leerzeichen („15.07.-30.09.“, fltDateShort), in der Leiste im Reiter Wallet mit Leerzeichen.
+// „Letzter Monat“ wie „Dieser Monat“ („Nov. 2026“), „Heute“ immer als Wort.
 const MON_S=['Jän.','Feb.','März','Apr.','Mai','Juni','Juli','Aug.','Sep.','Okt.','Nov.','Dez.'];
 const fltDateShort=f=>`${f.from?dm(f.from):'…'}-${f.to?dm(f.to):'…'}`;
-// Vorlesetext eines Zeitraum-Knopfs mit der vollen Angabe: „Zeitraum: Gesamt“,
-// „Zeitraum: 15.07.2026 - 30.09.2026, ohne laufende Woche“
-const fltRangeAria=(rg,f,cw)=>'Zeitraum: '+(f.range==='all'?'Gesamt':rg.label.replace(/\u2060/g,''))+(cw?', ohne laufende Woche':'');
+// Vorlesetext eines Zeitraum-Knopfs mit der vollen Angabe: „Zeitraum: Gesamt“, „Zeitraum: Letzte Woche, 23.11.2026 - 29.11.2026“,
+// „Zeitraum: 15.07.2026 - 30.09.2026, ohne laufende Woche“. zs = Zusatz der Zählweise (fltZusatz) oder leer.
+const fltRangeAria=(rg,f,zs)=>'Zeitraum: '+(f.range==='all'?'Gesamt':(rg.lang||rg.label).replace(/\u2060/g,''))+(zs?', '+zs:'');
 function fltRangeShort(rg,f){f=f||S.ui.flt;if(f.range==='all')return 'Gesamt';if(f.range.startsWith('y:'))return f.range.slice(2);
-  if(f.range==='month'){const ym=todayLocal().slice(0,7);return `${MON_S[+ym.slice(5)-1]} ${ym.slice(0,4)}`}
-  if(f.range==='last3m')return '3 Monate';return `${f.from?dm(f.from):'…'}${DS}${f.to?dm(f.to):'…'}`}
-// Laufende Woche der gewählten Konten (Montag) oder null, CW_IN = sie liegt im gewählten Zeitraum. Beides setzt renderStats().
+  if(f.range==='month'||f.range==='lastm'){const ym=rg.from.slice(0,7);return `${MON_S[+ym.slice(5)-1]} ${ym.slice(0,4)}`}
+  if(f.range==='today')return ZR_NAME.today;
+  if(f.range==='lastw')return fltDateShort(rg);
+  return `${f.from?dm(f.from):'…'}${DS}${f.to?dm(f.to):'…'}`}
+// Laufende Woche (Montag) oder null, CW_IN = sie liegt im gewählten Zeitraum. Beides setzt renderStats().
 let CW=null,CW_IN=false;
-// Das Häkchen „Laufende Woche weglassen“ wirkt nur, wenn es etwas wegnimmt. Der gespeicherte Zustand bleibt sonst unberührt.
-const nocwOn=()=>S.ui.flt.nocw&&CW_IN;
+// Was die Häkchen der Zählweise gerade wegnehmen (setzt renderStats über fltWirk): cw = die laufende Woche fehlt in den Kennzahlen
+// („Laufende Woche weglassen“, mit „Nur ganze Wochen“ immer), ganz = „Nur ganze Wochen“ nimmt etwas weg (eine angeschnittene oder die laufende Woche).
+// Ein Häkchen gilt nur, wenn es etwas wegnimmt. Der gespeicherte Zustand bleibt sonst unberührt.
+let ZW_CUT={cw:false,ganz:false};
+const nocwOn=()=>ZW_CUT.cw;
+const ganzWOn=()=>ZW_CUT.ganz;
+// Zusatz zum Zeitraum für Druckzeile, Grafik und Vorlesetext: „nur ganze Wochen“, „ohne laufende Woche“ oder ''
+const fltZusatz=()=>ganzWOn()?'nur ganze Wochen':nocwOn()?'ohne laufende Woche':'';
 // Offenes Menü: 'range', 'acc', 'pf', 'cur' (Filterzeile), 'wk' (Aufklappen in „Pro Woche“), 'u1'/'u2'/'u3' (Rendite/Betrag),
 // im Reiter Wallet (WALLET_DD): 'vs'/'va'/'vw' (Filter von „Alle Vorgänge“), 'tf'/'cf'/'ff' (Kartenfilter), 'wr' (Zeitraum der Wallet-Seite), oder null
 let FP_OPEN=null;
@@ -16092,7 +16154,7 @@ const cfOff=(w,k,v)=>(S.ui.cf[CF_KEY[w]][k]||[]).includes(v);
 function cfBtn(w,shown,total){const on=cfOn(w);$('fb-'+w).textContent=(on?`${fI.format(shown)} von ${fI.format(total)}`:'Filter')+' ▾';$('fb-'+w).title=on?'Filter aktiv: '+fI.format(shown)+' von '+fI.format(total)+' gezeigt':'Filter'}
 // Zeitraum der Wallet-Seite: Jahre aus Tag-Daten und eigenen Einträgen
 function walletYears(){return [...new Set([...Object.values(S.tag).map(t=>tagD(t).slice(0,4)),...S.cx.filter(c=>c.date).map(c=>c.date.slice(0,4)),...Object.values(S.wtx).map(m=>m.date.slice(0,4))])].sort()}
-const wRange=()=>fltRange(walletYears(),S.ui.wFlt);
+const wRange=()=>fltRange(walletYears(),S.ui.wFlt,'wallet');
 const inRange=(d,rg)=>(!rg.from||d>=rg.from)&&(!rg.to||d<=rg.to);
 // Leiste unter den Reitern, nur im Reiter Wallet. Zeitraum · Wallets · ＋ Daten · Noch offen (Zahl, rot bei steuerlich wichtig).
 // Stufen (fitWbar, #wbar[data-st]): 1 Zeitraum lang, 2 Zeitraum kurz, 3 „Offen“ statt „Noch offen“, 4 nur Symbole. Die erste, die in eine Zeile passt.
@@ -16108,7 +16170,7 @@ function fitWbar(){const fin=$('wbar').querySelector('.fin'),cs=getComputedStyle
   $('wbar').classList.add('meas');let st=1;for(;st<=4;st++){set(st);const w=ids.reduce((s,id)=>s+$(id).getBoundingClientRect().width,0)+gap*(ids.length-1);if(w<=avail+0.5)break}
   $('wbar').classList.remove('meas');WB_ST=Math.min(st,4);if(st>4)set(4);$('wbar').dataset.st=WB_ST;
   // Vorlesetext des Zeitraums mit der vollen Angabe, in jeder Stufe gleich
-  $('fb-wr').setAttribute('aria-label',fltRangeAria(wRange(),S.ui.wFlt,false));
+  $('fb-wr').setAttribute('aria-label',fltRangeAria(wRange(),S.ui.wFlt,''));
   const T=LAST_TODO||{n:0,nW:0};$('wb-wl').setAttribute('aria-label','Adressen');{const n=dtWaitF();$('wb-dt').setAttribute('aria-label',`Daten hinzufügen${n?`, ${fI.format(n)} ${n===1?'Datei wartet':'Dateien warten'}`:''}${dtWait('tag')?', Tag-Daten warten':''}`)}
   $('wb-td').setAttribute('aria-label',`Noch offen: ${T.n?fI.format(T.n)+(T.nW?`, davon ${fI.format(T.nW)} ${T.nW===1?'fehlt':'fehlen'} für die Steuer`:''):'nichts offen'}`)}
 function renderWbar(show){
@@ -16121,7 +16183,8 @@ function renderWbar(show){
 // Stufe 3 ohne Pfeil (na)
 function fbBtn(st,k,t,na){const bare=st===4||st===6||!!na,lbl=st===1?{range:'Zeitraum:',acc:'Konten:'}[k]:'';
   return (lbl?`<span class="fl">${lbl}</span>`:'')+`<span class="ft">${esc(t)}</span>`+(bare?'':'<span class="fc">▾</span>')}
-const FB_SFX=st=>st<=2?'; ohne lfd. Woche':'*';
+// Zusatz im Zeitraum-Knopf, wenn ein Häkchen der Zählweise etwas wegnimmt: am PC „; nur ganze Wochen“ bzw. „; ohne lfd. Woche“, sonst „*“
+const FB_SFX=(st,gw)=>st<=2?(gw?'; nur ganze Wochen':'; ohne lfd. Woche'):'*';
 // Knopf „Inhalt“. Stufe 1 und 2 (PC): Text mit ▾, ab Stufe 3 das Symbol (Liste mit drei Punkten und drei Strichen), immer ohne ▾.
 const FB_TOC='<svg viewBox="0 0 16 16" width="17" height="17" aria-hidden="true"><circle cx="2.6" cy="3.5" r="1.4" fill="currentColor"/><circle cx="2.6" cy="8" r="1.4" fill="currentColor"/><circle cx="2.6" cy="12.5" r="1.4" fill="currentColor"/><path d="M6.5 3.5H14.5M6.5 8H14.5M6.5 12.5H14.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>';
 const fbToc=st=>st<=2?'<span class="ft">Inhalt</span><span class="fc">▾</span>':FB_TOC;
@@ -16129,24 +16192,26 @@ const fbToc=st=>st<=2?'<span class="ft">Inhalt</span><span class="fc">▾</span>
 // o = Form der Stufe: na = ohne ▾ (Stufe 3), kk = Konten kurz („alle“, „6/10“, Stufe 4), ind = „Individuell“ statt der Daten.
 // aria = Vorlesetexte mit der vollen Angabe, in jeder Stufe gleich.
 function fbHtml(st,nm,o){o=o||{};
-  const f=S.ui.flt,rg=fltRange(years(auswRows()));const N=Object.keys(S.accounts).length,sel=fltAccs(),n=sel.length,allS=n===N,cw=nocwOn();
-  // Ab Stufe 3 (Handy) steht bei „Individuell“ das Datum, kurz und ohne Leerzeichen („12.12.-24.12.“).
-  // „Individuell“ nur als Notlösung (o.ind), wenn das Datum auch in Stufe 5 (zwei Zeilen) nicht passt.
-  // In den Stufen 1 und 2 (PC) bleibt der volle Zeitraum. Das genaue Datum mit Jahr steht im offenen Zeitraum-Menü.
-  const rt=(st<=2?rg.label:f.range==='custom'?(o.ind?'Individuell':fltDateShort(f)):fltRangeShort(rg,f))+(cw?FB_SFX(st):'');
+  const f=S.ui.flt,rg=fltRange(years(auswRows()));const N=Object.keys(S.accounts).length,sel=fltAccs(),n=sel.length,allS=n===N,cw=nocwOn()||ganzWOn();
+  // Ab Stufe 3 (Handy) steht bei „Individuell“ und „Letzte Woche“ das Datum, kurz und ohne Leerzeichen („12.12.-24.12.“).
+  // Als Notlösung (o.ind), wenn das Datum auch in Stufe 5 (zwei Zeilen) nicht passt: „Individuell“ bzw. die Kalenderwoche („KW 48“).
+  // In den Stufen 1 und 2 (PC) bleibt der volle Zeitraum. Das genaue Datum mit Jahr steht im offenen Zeitraum-Menü. „Heute“ immer als Wort.
+  const rt=(f.range==='today'?ZR_NAME.today:st<=2?rg.label:f.range==='custom'?(o.ind?'Individuell':fltDateShort(f)):f.range==='lastw'&&o.ind?'KW '+isoWeek(rg.from):fltRangeShort(rg,f))+(cw?FB_SFX(st,ganzWOn()):'');
   const at=st===1?(allS?'alle':n===1&&nm?accName(sel[0]):`${n} von ${N}`):allS?(o.kk?'alle':'alle Konten'):st===2?`${n} von ${N} Konten`:o.kk?`${n}/${N}`:`${n} von ${N}`;
   const pf=f.pf==='ex'?'verteilt':'laut MT5';
   return {range:fbBtn(st,'range',rt,o.na),acc:fbBtn(st,'acc',at,o.na),pf:fbBtn(st,'pf',st===4||st===6?pf:'PF '+pf,o.na),cur:fbBtn(st,'cur',CUR_EFF==='usd'?'USD':'EUR',o.na),
-    aria:{range:fltRangeAria(rg,f,cw),acc:'Konten: '+(allS?'alle':n===1&&nm?accName(sel[0]):`${n} von ${N}`),pf:'Performance Fee: '+pf}};
+    aria:{range:fltRangeAria(rg,f,fltZusatz()),acc:'Konten: '+(allS?'alle':n===1&&nm?accName(sel[0]):`${n} von ${N}`),pf:'Performance Fee: '+pf}};
 }
 // Alle Texte, die ein Knopf in Stufe st (Form o wie bei fbHtml) haben kann, unabhängig von den übrigen Einstellungen. Zeitraum immer mit Zusatz
-// der laufenden Woche. Das Datum zählt nur, wenn „Individuell“ gewählt ist, dann aber nur das Datum, als Muster aus
-// breiten Ziffern: in Stufe 1 und 2 voll („28.08.2028 - 28.08.2028“), ab Stufe 3 kurz („28.08.-28.08.“), mit o.ind das Wort „Individuell“.
+// der Zählweise (beide Formen). Das Datum zählt nur, wenn „Individuell“ oder „Letzte Woche“ gewählt ist, dann aber nur das Datum, als Muster aus
+// breiten Ziffern: in Stufe 1 und 2 voll („28.08.2028 - 28.08.2028“), ab Stufe 3 kurz („28.08.-28.08.“), mit o.ind das Wort „Individuell“
+// bzw. „KW 48“ (Muster „KW 88“). Sonst die Namen und Monate aller übrigen Wahlen.
 // nm = in Stufe 1 die Kontonamen statt „1 von N“.
 function fbCands(st,nm,o){o=o||{};
-  const N=Object.keys(S.accounts).length,ys=years(auswRows()),ym=todayLocal().slice(0,7),sx=FB_SFX(st);
-  const rg=(S.ui.flt.range==='custom'?(st<=2?[`28.08.2028${DS}28.08.2028`]:[o.ind?'Individuell':'28.08.-28.08.'])
-    :st<=2?['Gesamter Zeitraum',...ys,fM(ym),'Letzte 3 Monate']:['Gesamt',...ys,`${MON_S[+ym.slice(5)-1]} ${ym.slice(0,4)}`,'3 Monate']).map(t=>t+sx);
+  const N=Object.keys(S.accounts).length,ys=years(auswRows()),t=todayLocal(),M=[t.slice(0,7),addMonths(t,-1).slice(0,7)],sx=st<=2?[FB_SFX(st,false),FB_SFX(st,true)]:[FB_SFX(st)],r=S.ui.flt.range;
+  const dat=st<=2?[`28.08.2028${DS}28.08.2028`]:[o.ind?(r==='custom'?'Individuell':'KW 88'):'28.08.-28.08.'];
+  const rg=(r==='custom'||r==='lastw'?dat
+    :st<=2?['Gesamter Zeitraum',...ys,...M.map(fM),ZR_NAME.today]:['Gesamt',...ys,...M.map(ym=>`${MON_S[+ym.slice(5)-1]} ${ym.slice(0,4)}`),ZR_NAME.today]).flatMap(t=>sx.map(x=>t+x));
   const acc=st===1?['alle',`${N} von ${N}`,...(nm?Object.keys(S.accounts).map(accName):[])]:st===2?['alle Konten',`${N} von ${N} Konten`]:o.kk?['alle',`${N}/${N}`]:['alle Konten',`${N} von ${N}`];
   const bare=st===4||st===6;
   return {range:rg,acc,pf:bare?['laut MT5','verteilt']:['PF laut MT5','PF verteilt'],cur:['EUR','USD']};
@@ -16159,16 +16224,16 @@ function fbCands(st,nm,o){o=o||{};
 //   c) 4 („verteilt“, ohne ▾), 4 eng, 4 eng mit schmaleren Lücken ·
 //   d) 4 mit Konten kurz („alle“ bzw. „6/10“, vorgelesen „Konten: 6 von 10“), eng, mit schmaleren Lücken (nur mit mehreren Konten) ·
 //   e) sonst Stufe 5 (Stufe 3 in höchstens zwei Zeilen), sonst Stufe 6 (Stufe 4 mit Umbruch, so viele Zeilen wie nötig) ·
-//   f) bei „Individuell“: passt das Datum auch in Stufe 5 nicht, steht dort „Individuell“ (Stufe 5, sonst 6).
-// Das Datum zählt nur, wenn „Individuell“ gewählt ist (fbCands): Beim Wählen von „Individuell“ darf die Zeile in eine kürzere Stufe
+//   f) bei „Individuell“ und „Letzte Woche“: passt das Datum auch in Stufe 5 nicht, steht dort „Individuell“ bzw. „KW 48“ (Stufe 5, sonst 6).
+// Das Datum zählt nur, wenn „Individuell“ oder „Letzte Woche“ gewählt ist (fbCands): Beim Wählen darf die Zeile in eine kürzere Stufe
 // wechseln und beim Zurückwechseln wieder zurück. Der Knopf „Inhalt“ ist ab Stufe 3 immer das Symbol ohne ▾.
-// Neu gerechnet nur, wenn sich FB_KEY ändert: Breite, Schriftgröße, Konten und Kontonamen, Jahre in den Daten, Monat, „Individuell“.
+// Neu gerechnet nur, wenn sich FB_KEY ändert: Breite, Schriftgröße, Konten und Kontonamen, Jahre in den Daten, Monat, „Individuell“ bzw. „Letzte Woche“.
 let FB_KEY='',FB_FIX={st:1,nm:false,eng:0};
 const FB_FORMEN=[[1,{nm:1}],[1],[2],[3],[3,{eng:1}],[3,{na:1}],[3,{na:1,eng:1}],[4],[4,{eng:1}],[4,{eng:2}],[4,{kk:1}],[4,{kk:1,eng:1}],[4,{kk:1,eng:2}]];
 function fitFbar(){
   const fb=$('fbar');if(!fb.classList.contains('on'))return;
   const fin=fb.querySelector('.fin'),accs=Object.keys(S.accounts).sort(),multi=accs.length>1;
-  const key=[fin.clientWidth,getComputedStyle($('fb-range')).fontSize,accs.map(a=>a+'='+accName(a)).join('|'),years(auswRows()).join(),todayLocal().slice(0,7),S.ui.flt.range==='custom'].join('#');
+  const key=[fin.clientWidth,getComputedStyle($('fb-range')).fontSize,accs.map(a=>a+'='+accName(a)).join('|'),years(auswRows()).join(),todayLocal().slice(0,7),['custom','lastw'].includes(S.ui.flt.range)?S.ui.flt.range:''].join('#');
   if(key!==FB_KEY){FB_KEY=key;FB_FIX=fbChoose(fb,fin,multi)}
   const {st,nm,eng}=FB_FIX,h=fbHtml(st,nm&&multi&&fltAccs().length===1,FB_FIX);
   for(const k of ['range','acc','pf','cur'])$('fb-'+k).innerHTML=h[k];
@@ -16191,8 +16256,9 @@ function fbChoose(fb,fin,multi){
   const form=(st,o)=>({st,nm:!!o.nm,eng:o.eng||0,na:!!o.na,kk:!!o.kk,ind:!!o.ind});
   for(const [st,o0] of FB_FORMEN){const o=o0||{};if((o.nm||o.kk)&&!multi)continue;
     const w=widths(st,o);if(one(row(w),w.g))return form(st,o)}
-  for(const o of S.ui.flt.range==='custom'?[{},{ind:1}]:[{}]){const w5=widths(5,o);if(lines(row(w5),w5.g)<=2)return form(5,o)}
-  return form(6,{ind:S.ui.flt.range==='custom'?1:0});
+  const dt=['custom','lastw'].includes(S.ui.flt.range);
+  for(const o of dt?[{},{ind:1}]:[{}]){const w5=widths(5,o);if(lines(row(w5),w5.g)<=2)return form(5,o)}
+  return form(6,{ind:dt?1:0});
 }
 function renderFbar(show){
   $('fbar').classList.toggle('on',show);
@@ -16200,17 +16266,18 @@ function renderFbar(show){
   if(!show){if(FP_OPEN&&!WALLET_DD.includes(FP_OPEN)&&FP_OPEN!=='tb')closeFpanel();return}
   const multi=Object.keys(S.accounts).length>1;$('fdd-acc').style.display=multi?'':'none';
   if(!multi&&FP_OPEN==='acc')closeFpanel();
-  $('fb-range').title='Zeitraum wählen'+(nocwOn()?' (ohne laufende Woche)':'');
+  {const zs=fltZusatz();$('fb-range').title='Zeitraum wählen'+(zs?` (${zs})`:'')}
   fitFbar();
   if(FP_OPEN)updFpanel();
 }
 // „Schließen“ (grau) statt „Fertig“; jede Wahl im Menü gilt schon beim Anklicken
 const FDONE='<div class="row" style="justify-content:flex-end"><button type="button" class="btn f-done">Schließen</button></div>';
 const ZD_WHY='Durchschnitte pro Tag, Woche und Monat zählen auch Handelstage, an denen kein Trade lief. Das zeigt, was das Konto im Schnitt wirklich bringt. Nimm das Häkchen weg, wenn du die Strategie eine Zeit lang pausiert hast, damit die Pause den Schnitt nicht drückt.';
-const CW_WHY='Tag bucht die Performance Fee erst am Samstag ab. Bis dahin fehlt sie bei „PF laut MT5“, bei „PF verteilt“ rechnet das Tool sie aus. Mit dem Häkchen zählt die laufende Woche in keiner Kennzahl. Du siehst sie trotzdem in „Pro Woche“ und in der Leiste „Diese Woche“.';
+const CW_WHY='Die laufende Woche ist die Woche von heute, Montag bis Sonntag. Sie ist noch nicht vorbei, und ihre Performance Fee ist oft noch nicht abgebucht. Mit dem Häkchen zählt sie in keiner Kennzahl. Du siehst sie trotzdem in „Pro Woche“ und in „Diese Woche“.';
+const GW_WHY='Mit dem Häkchen zählen Wochen, die nur zum Teil im Zeitraum liegen, nicht mit. Das gilt auch für die Woche deines ersten Trades und die laufende Woche. So vergleichen Kennzahlen und Grafiken nur ganze Wochen. Nur „Pro Woche“ zeigt weiter alle Tage, die angefangenen Wochen dort markiert.';
 // „Was heißt das?“ im PF-Menü: klappt im Menü auf und zu
 // „Was heißt das?“ im PF-Menü: klappt im Menü auf und zu
-const PF_WHY=[['Laufende Woche','Tag bucht die PF erst am Samstag ab. Bei „PF verteilt“ rechnet das Tool sie bis dahin aus.'],
+const PF_WHY=[['Noch nicht abgebucht','Tag bucht die PF meist am Samstag ab. Das Tool rechnet sie bei „PF verteilt“ bis dahin aus.'],
   ['Steuer','rechnet immer mit den Werten laut MT5.']].map(([k,t])=>`<p><b>${k}:</b> ${t}</p>`).join('');
 // Menü „Inhalt“ der Filterzeile. Karten der Auswertung, die zu sehen sind, in der Reihenfolge der Seite; Titel ohne Knöpfe und
 // immer in voller Länge (auch wenn die Leiste die Kurzform zeigt).
@@ -16256,6 +16323,14 @@ $('acc-card').addEventListener('animationend',e=>{if(e.target===e.currentTarget)
 // Häkchen: gerechnet von den gezählten Konten aus (so geht es auch nach einer leeren Auswahl richtig weiter)
 function accPickChange(e){const t=e.target,p=t.closest&&t.closest('#fp-acc,#fp-msk');if(!p)return false;const K=ACC_PICK[p.id.slice(3)],a=t.getAttribute('data-'+K.d.acc);if(!a)return false;
   const on=K.sel().filter(x=>x!==a);if(t.checked)on.push(a);K.set(on);render();return true}
+/* Zeitraum-Menü (ein Baustein für die Auswertung und den Reiter Wallet). Die Wahlen kommen aus der Liste des Orts (ZR_WAHL), je Gruppe ein
+   Block mit dünner Linie dazwischen. Die Jahre mit Daten (ys) stehen in einer Zeile „Jahr:“ als Knöpfe, die bei Platzmangel umbricht. Jeder
+   Knopf ist ein Optionsfeld derselben Gruppe nm (frange bzw. wrange), nur als Knopf gezeichnet: Pfeiltasten und Vorlesetext („Jahr 2026“)
+   wie bei den anderen Wahlen, das gewählte Jahr mit Fläche --accent-soft, Rand --accent und fett. cust = Felder hinter „Individuell“. */
+function zrMenuH(ort,nm,ys,cust){
+  const opt=v=>`<label class="fopt"><input type="radio" name="${nm}" value="${v}"><span>${esc(ZR_NAME[v])}</span></label>`;
+  const jahre=ys.length?`<div class="zrj" role="group" aria-label="Jahr"><span class="zrjl" aria-hidden="true">Jahr:</span>${ys.map(y=>`<label class="zrjb"><input type="radio" name="${nm}" value="y:${y}" aria-label="Jahr ${y}"><span data-t="${y}">${y}</span></label>`).join('')}</div>`:'';
+  return ZR_WAHL[ort].map(g=>`<div class="zrg">${g.map(v=>v==='y'?jahre:opt(v)+(v==='custom'?cust:'')).join('')}</div>`).join('')}
 function buildFpanel(which){
   // Wahl im eigenen Menü (wahlH)
   if($('fp-'+which)&&$('fp-'+which).classList.contains('dwpan')){wahlBuild(which);return}
@@ -16277,13 +16352,10 @@ function buildFpanel(which){
     $('fp-msz').innerHTML=`<div class="fgrp">${opts.map(([v,l])=>`<label class="fopt"><input type="radio" name="msz" value="${v}"><span>${esc(l)}</span></label>`).join('')}</div>${FDONE}`;
     updFpanel();return}
   if(which==='range'){
-    const ys=years(auswRows());
-    const opts=[['all','Gesamter Zeitraum'],...ys.map(y=>['y:'+y,y]),['month','Dieser Monat'],['last3m','Letzte 3 Monate'],['custom','Individuell']];
     // „Wozu?“ ist ein Knopf im Label: Ein Klick darauf schaltet das Häkchen nicht um, er klappt nur die Erklärung auf
-    $('fp-range').innerHTML=`<div class="fgrp">${opts.map(([v,l])=>`<label class="fopt"><input type="radio" name="frange" value="${v}"><span>${esc(l)}</span></label>`).join('')}
-      <div class="row" id="fcust"><label>Anfang<br><input type="date" id="f-from"></label><label>Ende<br><input type="date" id="f-to"></label></div><div id="fmsg"></div>
-      <p class="frand">Beginnt oder endet der Zeitraum mitten in einer Woche oder einem Monat, zählen dort nur die Tage im Zeitraum.</p>
+    $('fp-range').innerHTML=`<div class="fgrp">${zrMenuH('aw','frange',years(auswRows()),`<div class="row" id="fcust"><label>Anfang<br><input type="date" id="f-from"></label><label>Ende<br><input type="date" id="f-to"></label></div><div id="fmsg"></div>`)}
       <div id="fzw"><div class="fh">Zählweise</div>
+      <div id="fgw"><label class="fopt"><input type="checkbox" id="f-ganzw"><span><span id="f-ganzw-t">Nur ganze Wochen</span> <button type="button" class="flink" id="f-gwhy" aria-expanded="false" aria-controls="fgw-txt">Wozu?</button></span></label><p id="fgw-txt" hidden>${GW_WHY}</p></div>
       <div id="fcw" hidden><label class="fopt"><input type="checkbox" id="f-nocw"><span><span id="f-nocw-t">Laufende Woche weglassen</span> <button type="button" class="flink" id="f-why" aria-expanded="false" aria-controls="fcw-txt">Wozu?</button></span></label><p id="fcw-txt" hidden>${CW_WHY}</p></div>
       <div id="fzd"><label class="fopt"><input type="checkbox" id="f-zd"><span>Tage ohne Trade mitzählen <button type="button" class="flink" id="f-zwhy" aria-expanded="false" aria-controls="fzd-txt">Wozu?</button></span></label><p id="fzd-txt" hidden>${ZD_WHY}</p></div></div></div>${FDONE}`;
   }else if(which==='tb'){
@@ -16304,10 +16376,8 @@ function buildFpanel(which){
     // Schalter Rendite/Betrag (Überblick, „Hochs und Tiefs“, „Pro Konto“): ein Zustand, drei Knöpfe
     $('fp-'+which).innerHTML=`<div class="fgrp">${[['pct','Rendite in %'],['amt','Betrag']].map(([v,l])=>`<label class="fopt"><input type="radio" name="funit-${which}" value="${v}"><span>${l}</span></label>`).join('')}</div>`;
   }else if(which==='wr'){
-    // Zeitraum der Wallet-Seite: eigener Zustand S.ui.wFlt
-    const opts=[['all','Gesamter Zeitraum'],...walletYears().map(y=>['y:'+y,y]),['month','Dieser Monat'],['last3m','Letzte 3 Monate'],['custom','Individuell']];
-    $('fp-wr').innerHTML=`<div class="fgrp">${opts.map(([v,l])=>`<label class="fopt"><input type="radio" name="wrange" value="${v}"><span>${esc(l)}</span></label>`).join('')}
-      <div class="row fcust" id="wrcust"><label>Anfang<br><input type="date" id="wr-from"></label><label>Ende<br><input type="date" id="wr-to"></label></div><div id="wrmsg"></div>
+    // Zeitraum der Wallet-Seite: eigener Zustand S.ui.wFlt, derselbe Baustein wie in der Auswertung (zrMenuH) mit der Liste des Reiters Wallet
+    $('fp-wr').innerHTML=`<div class="fgrp">${zrMenuH('wallet','wrange',walletYears(),`<div class="row fcust" id="wrcust"><label>Anfang<br><input type="date" id="wr-from"></label><label>Ende<br><input type="date" id="wr-to"></label></div><div id="wrmsg"></div>`)}
       <p class="frand">Gerechnet wird immer mit allen Einträgen. Der Zeitraum ändert nur, was die Karten zeigen. Der Bestand gilt am Ende des Zeitraums, beim gesamten Zeitraum bis heute.</p></div>${FDONE}`;
   }else if(which==='vs'){
     // Status mit Mehrfachauswahl wie die Konto-Auswahl der Auswertung; oben „Nur neue (n)“ (3.9)
@@ -16355,9 +16425,14 @@ function updFpanel(){
     for(const [id,v] of [['f-from',f.from],['f-to',f.to]]){const i=$(id);if(document.activeElement!==i)i.value=v||''}
     const rg=fltRange(years(auswRows()));
     $('fmsg').innerHTML=f.range==='custom'&&rg.bad?`<div class="msg warn">${fltBadMsg()}</div>`:'';
-    $('fcw').hidden=!CW_IN;$('f-nocw').checked=!!f.nocw;$('f-zd').checked=f.zeroDays!==false;
-    // Steht im Zeitraum-Knopf der Stern, steht er auch hier
-    $('f-nocw-t').textContent='Laufende Woche weglassen'+(nocwOn()&&+$('fbar').dataset.stage>=3?' *':'');
+    // Bei „Heute“ ist die Gruppe „Zählweise“ ausgeblendet, die Häkchen behalten ihre Stellung.
+    // Mit „Nur ganze Wochen“ steht „Laufende Woche weglassen“ angehakt und ausgegraut da; die eigene Stellung (f.nocw) bleibt gespeichert.
+    $('fzw').hidden=f.range==='today';
+    const gw=!!f.ganzW;$('fcw').hidden=!CW_IN;$('f-ganzw').checked=gw;$('f-nocw').checked=gw||!!f.nocw;$('f-nocw').disabled=gw;$('f-zd').checked=f.zeroDays!==false;
+    // Steht im Zeitraum-Knopf der Stern, steht er auch hier, hinter dem Häkchen, das ihn setzt
+    const stern=+$('fbar').dataset.stage>=3;
+    $('f-ganzw-t').textContent='Nur ganze Wochen'+(ganzWOn()&&stern?' *':'');
+    $('f-nocw-t').textContent='Laufende Woche weglassen'+(nocwOn()&&!ganzWOn()&&stern?' *':'');
   }else if(FP_OPEN==='wr'){
     const f=S.ui.wFlt;
     $('fp-wr').querySelectorAll('input[name=wrange]').forEach(i=>i.checked=i.value===f.range);
@@ -16415,9 +16490,9 @@ function fpFit(){
   FP_UP=popPlace(b,p,{top:inNav||GFS?0:nav.getBoundingClientRect().bottom,up:FP_UP,right:TITLE_DD.includes(FP_OPEN)||FP_OPEN==='wk'||FP_OPEN==='toc'});
   fpX(p);
 }
-// erste Zeile eines Menüs (das erste sichtbare Element, Gruppen .fgrp werden durchschritten), dort steht das ×
+// erste Zeile eines Menüs (das erste sichtbare Element, Gruppen .fgrp und die Gruppen des Zeitraum-Menüs .zrg werden durchschritten), dort steht das ×
 function fpRow1(p){let e=[...p.children].find(x=>!x.classList.contains('fpx')&&x.getClientRects().length);
-  while(e&&e.matches('.fgrp'))e=[...e.children].find(x=>x.getClientRects().length);return e||null}
+  while(e&&e.matches('.fgrp,.zrg'))e=[...e.children].find(x=>x.getClientRects().length);return e||null}
 // × mittig zur ersten Zeile: zu ihrem sichtbaren Inhalt (Häkchen und Text, Knopf „Alle“ ohne seinen Abstand nach unten); bei einem Absatz oder
 // einem Knopf mit Text mittig zur ersten Textzeile. Lage im Menü (mit dem Scrollstand), damit es mitscrollt.
 function fpX(p){const x=p.querySelector(':scope>.fpx'),r=p.querySelector('.fx1');if(!x||!r||!r.getClientRects().length)return;
@@ -16501,7 +16576,7 @@ const GL={
   'k-month':{t:'Pro Monat',h:'Jeder Monat im gewählten Zeitraum, in dem gehandelt wurde.'},
   // Wortlaut fest: Satz zu den Uhrzeiten am Ende. „1 Stunde später“, fest (Wurzel MT5_VORAUS bei nyData)
   // Wortlaut fest: „Jede Woche, in der gehandelt wurde, …“ und „meist 1 Stunde später“
-  'k-week':{t:'Pro Woche',h:'Jede Woche, in der gehandelt wurde, mit ihren Tagen und Trades. Ein Klick auf eine Woche zeigt ihre Tage, ein Klick auf einen Tag seine Trades. Die Uhrzeiten stehen wie im MT5-Report: meist 1 Stunde später als in Österreich und Deutschland.'},
+  'k-week':{t:'Pro Woche',h:'Jede Woche, in der gehandelt wurde, mit ihren Tagen und Trades. Ein Klick auf eine Woche zeigt ihre Tage, ein Klick auf einen Tag seine Trades. Die Uhrzeiten stehen wie im MT5-Report: meist 1 Stunde später als in Österreich und Deutschland.\nDiese Karte zeigt immer alle Tage deines Zeitraums. Wochen, die „Nur ganze Wochen“ oder „Laufende Woche weglassen“ sonst weglassen, stehen hier markiert da. „Summe“ zählt ohne sie, wie die Kennzahlen. „Summe mit allen Wochen“ zählt sie mit.'},
   // Wortlaut fest: Satz zu „–“ am Ende (Monate vor dem Kontobeginn, Wurzel kontoBeginn)
   'k-matrix':{t:'Netto pro Konto und Monat',h:'Der Netto-Gewinn jedes Kontos in jedem Monat. Bei „PF laut MT5“ zählt die PF im Monat der Abbuchung, bei „PF verteilt“ im Monat des Gewinns. Deshalb ändern sich die Monate beim Umschalten. „–“: Das Konto gab es in diesem Monat noch nicht.'},
   bankfx:{t:'Ein- und Auszahlungen per Bank',de:'Tag tauscht deine Euro sofort in USD. Das ist kein Krypto-Vorgang. Tauschst du das USD-Guthaben innerhalb eines Jahres zurück in Euro, kann ein Kursgewinn steuerpflichtig sein. Kläre das mit deiner Steuerberatung.\n'+BANKFX_KA,h:'Tag tauscht deine Euro sofort in USD. Das ist kein Krypto-Vorgang. Tauschst du das USD-Guthaben innerhalb eines Jahres zurück in Euro, kann ein Kursgewinn steuerpflichtig sein. In Österreich gilt dafür eine Freigrenze von 440 € im Jahr. Kläre das mit deiner Steuerberatung.\nDen Euro-Betrag trägst du bei der Zeile mit ✎ ein („Euro laut Kontoauszug“). Ohne Angabe rechnet das Tool mit dem EZB-Kurs und markiert den Wert als geschätzt.'},
@@ -16754,7 +16829,7 @@ ${ECB_CITE}`},
   pfplus:{t:'Positive Performance Fee',h:'In einer Gewinnwoche senkt ein Verlust die Performance Fee, er kostet dich deshalb nur 70 %. In einer Verlustwoche gibt es keine PF, dann kostet er 100 %. Annahme: Tag nimmt Verluste nicht in die nächste Woche mit.'},
   rendite:{t:'Rendite',h:'Jeder Trade wird mit deiner Investition zu Beginn des Trades verglichen, die Renditen aller Trades werden zusammengezählt. Gemeint ist dein eingesetztes Geld, nicht der vervielfachte Kontostand im MT5. Bei Trading Benefit (×12, ×24) ist die Rendite deshalb viel höher als im MT5 oder bei Myfxbook.\nOhne Trading Benefit kennt das Tool deine Investition nicht. Die Rendite steht dann als „–“.\nDeshalb ist die Rendite nicht einfach Netto-Gewinn geteilt durch Investition, sobald sich deine Investition im Zeitraum ändert. Bei „PF laut MT5“ passen die beiden auch innerhalb einer Woche nicht zusammen: Die Rendite ist dann vor PF, der Netto-Gewinn nach der abgebuchten Fee.'},
   // kleine Zusätze „vor PF“ / „nach PF“ und „laut MT5“ / „verteilt“ in den Spaltenköpfen (SMH, SMF) und in „Hochs und Tiefs“
-  pfst:{t:'PF-Schalter',h:'<b>verteilt / nach PF:</b> Tag bucht die Performance Fee einmal pro Woche ab, am Samstag, als eine Summe. Das Tool teilt sie auf die Trades der Woche auf, im Verhältnis zu ihrem Ergebnis. So steht die Fee an den Tagen, an denen du den Gewinn gemacht hast. Ein Verlust-Trade bekommt dabei einen Teil zurück. In der laufenden Woche ist die Fee noch nicht abgebucht: Bis Samstag rechnet das Tool sie aus, mit dem Anteil der letzten Abrechnung. Was Tag dich an einem Tag abschöpfen lässt, kann um einen Cent von „PF verteilt“ abweichen. Tag rundet dabei nach einer eigenen Regel.\n<b>laut MT5 / vor PF:</b> wie im MT5-Report. Die Fee steht als eine Buchung am Samstag, in der laufenden Woche fehlt sie noch.\nUmschalten kannst du oben in der Leiste.'},
+  pfst:{t:'PF-Schalter',h:'<b>verteilt / nach PF:</b> Tag bucht die Performance Fee einmal pro Woche ab, am Samstag, als eine Summe. Das Tool teilt sie auf die Trades der Woche auf, im Verhältnis zu ihrem Ergebnis. So steht die PF an den Tagen, an denen du den Gewinn gemacht hast. Ein Verlust-Trade bekommt dabei einen Teil zurück. Solange Tag die PF noch nicht abgebucht hat, rechnet das Tool sie mit dem Anteil der letzten Abrechnung aus. Was Tag dich an einem Tag abschöpfen lässt, kann um einen Cent von „PF verteilt“ abweichen. Tag rundet dabei nach einer eigenen Regel.\n<b>laut MT5 / vor PF:</b> wie im MT5-Report. Die PF steht als eine Buchung am Tag der Abbuchung, meist am Samstag. Bis dahin fehlt sie.\nUmschalten kannst du oben in der Leiste.'},
   inv:{t:'Investition',h:'Das Geld, das du selbst eingesetzt hast. In Euro ist jede Ein- und Auszahlung zum EZB-Kurs ihres Tages umgerechnet. Es enthält auch Gewinne, die du wieder eingezahlt hast.'},
   anfang:{t:'am Anfang',h:'Die Investition beim ersten Trade der Periode. Bei einzelnen Trade-Zeilen: die Investition zum Zeitpunkt des Trades.'},
   ende:{t:'am Ende',h:'Die Investition am Ende des gewählten Zeitraums.'},
@@ -16765,10 +16840,10 @@ ${ECB_CITE}`},
   median:{t:'Median',h:'Der mittlere Wert, wenn man alle der Größe nach ordnet: Die Hälfte liegt darüber, die Hälfte darunter. Beispiel: fünf Wochen mit 1 %, 1 %, 1 %, 1 % und 6 %. Der Durchschnitt ist 2 %, der Median 1 %. Eine einzelne sehr gute Woche hebt den Durchschnitt, den Median kaum.'},
   betrag:{t:'Ø Betrag',h:'Beträge hängen davon ab, wie viel gerade investiert war. Hast du Gewinne wieder eingezahlt, Geld nachgelegt, Kapital abgezogen oder kam ein Konto später dazu, zeigen Ø und Median in Betrag den Schnitt der Vergangenheit, nicht, was du mit deiner heutigen Investition erwarten kannst. Dafür ist die Rendite in % da.'},
   tag:{t:'Handelstag',h:'Montag bis Freitag außer dem 25.12. und dem 01.01., gezählt ab deinem ersten Trade. Ein Tag mit Trade zählt immer, auch an einem Feiertag. Der letzte Tag deiner Daten zählt erst, wenn an ihm ein Trade liegt. Ob Tage ohne Trade mitzählen, stellst du im Zeitraum-Menü unter „Zählweise“ ein.'},
-  ganz:{t:'ganze Wochen',h:'Durchschnitte pro Woche und pro Monat sowie die beste und schlechteste Woche rechnen nur mit ganzen Wochen und Monaten. Angefangene am Rand des Zeitraums zählen nicht. Die laufende Woche zählt erst als ganz, wenn Tag die Performance Fee abgebucht hat.'},
+  ganz:{t:'ganze Wochen',h:'Durchschnitte pro Woche und pro Monat sowie die beste und schlechteste Woche rechnen nur mit ganzen Wochen und Monaten. Angefangene am Rand des Zeitraums zählen nicht. Die laufende Woche ist erst eine ganze Woche, wenn sie vorbei ist.'},
   rand:{t:'angeschnittene Periode',h:'Der gewählte Zeitraum beginnt oder endet mitten in dieser Periode. Gezählt werden nur die Tage im Zeitraum.'},
-  offen:{t:'offen',h:'Tag hat die Performance Fee für diese Woche noch nicht abgebucht, das passiert am Samstag. Bei „PF verteilt“ rechnet das Tool sie bis dahin aus.'},
-  nichtkz:{t:'nicht in den Kennzahlen',h:'Du hast im Zeitraum-Menü „Laufende Woche weglassen“ gewählt. Die Woche steht hier zur Ansicht, zählt aber in keiner Kennzahl, Grafik oder Summe mit, nur in „Summe mit laufender Woche“.'},
+  offen:{t:'offen',h:'Tag hat die Performance Fee für diese Woche noch nicht abgebucht, meist passiert das am Samstag. Das Tool rechnet sie bei „PF verteilt“ bis dahin aus.'},
+  nichtkz:{t:'nicht in den Kennzahlen',h:'Du hast im Zeitraum-Menü „Laufende Woche weglassen“ gewählt. Die Woche steht hier zur Ansicht, zählt aber in keiner Kennzahl, Grafik oder Summe mit, nur in „Summe mit allen Wochen“.'},
   gv:{t:'Gewinne und Verluste',h:'Ob ein Trade als Gewinn oder Verlust zählt, entscheidet sein Ergebnis vor PF. Ø und Größter folgen dem PF-Schalter: Bei „PF verteilt“ ist ein Verlust kleiner, weil er in einer Gewinnwoche die Performance Fee senkt. Ein Trade mit genau 0 zählt bei keinem.'},
   meiste:{t:'Meiste pro Woche',h:'Zählt alle Wochen mit Trades, auch angefangene am Rand des Zeitraums.'},
   // summe, htage, pfaktor: bei „Betrag“ hängt glOpen den Absatz aus betrag an (amt)
@@ -16795,7 +16870,7 @@ const NJ_WOCHE={jahr:'Die Woche über Neujahr zählt zu dem Jahr, in dem ihr Don
   ganz:'Liegen ihre Handelstage in beiden Jahren, zählt sie beim Durchschnitt pro Woche und bei der besten und schwächsten Woche nicht mit.'};
 // Begriff „Plus-Woche“ (Wortlaut fest) in drei Fassungen: plusw0 ohne Neujahr (Kachel der Karte bei „Gesamt“),
 // plusw mit dem ersten Satz (Rückblick „Plus-Wochen in Folge“, Kachel der Karte auf einem Jahr), wplus mit beiden Sätzen (Rückblick „Wochen im Plus“)
-const PLUSW_H='Eine Woche mit einem Ergebnis über null, nach PF in USD. Auch eine angefangene Woche zählt, etwa die erste, wenn du mitten in der Woche begonnen hast. Die laufende Woche zählt erst, wenn die PF abgebucht ist.';
+const PLUSW_H='Eine Woche mit einem Ergebnis über null, nach PF in USD. Auch eine angefangene Woche zählt, etwa die erste, wenn du mitten in der Woche begonnen hast. Die laufende Woche zählt erst, wenn sie vorbei ist.';
 GL.plusw0={t:'Plus-Woche',h:PLUSW_H};
 GL.plusw={t:'Plus-Woche',h:PLUSW_H+' '+NJ_WOCHE.jahr};
 GL.wplus={t:'Plus-Woche',h:PLUSW_H+' '+NJ_WOCHE.jahr+' '+NJ_WOCHE.ganz};
@@ -16983,14 +17058,12 @@ function fitTileVals(){
 
 // Datum des Reports eines Kontos als 'YYYY-MM-DD' oder ''
 function repDay(a){const rd=String((S.accounts[a]||{}).repDate||'').slice(0,10).replace(/\./g,'-');return /^\d{4}-\d\d-\d\d$/.test(rd)?rd:''}
-// Laufende Woche (Montag) oder null: die Woche (Mo bis So) des neuesten Trades der gewählten Konten, wenn darin Trades ohne gebuchte PF
-// liegen (opn) und der Samstag dieser Woche laut Report-Datum noch nicht vorbei ist. Ältere Wochen ohne PF-Buchung sind abgeschlossen.
-function curWeek(RA,sel,rdf){
-  let last=null;for(const r of RA)if(isTrade(r))last=r;if(!last)return null;
-  const w=last.wk;if(!RA.some(r=>isTrade(r)&&r.wk===w&&r.opn))return null;
-  let rep='';for(const a of sel){const d=(rdf||repDay)(a);if(d>rep)rep=d}
-  if(!rep)rep=RA[RA.length-1].d;
-  return rep<=addDays(w,5)?w:null;
+// Laufende Woche (Montag) oder null (eine Wurzel): die Woche von heute nach dem Kalender, Montag 0:00 bis Sonntag 24:00 (Uhr des Geräts),
+// wenn RA (Buchungen der gezählten Konten) darin Buchungen hat, sonst keine. Unabhängig von PF-Buchungen und vom Datum der Reports.
+// heute = Tag 'YYYY-MM-DD' (Vorgabe todayLocal; ein anderer zweiter Wert, z. B. eine Liste von Konten, zählt nicht).
+function curWeek(RA,heute){
+  const W=monday(typeof heute==='string'&&heute?heute:todayLocal()),E=addDays(W,6);
+  return RA.some(r=>r.d>=W&&r.d<=E)?W:null;
 }
 /* ---------------- Titelleisten der Auswertung ---------------- */
 // Stufe der Titelleiste je Karte (hbFit): t = Stufe der Knopftexte, e = enger, f = kleinere Knopfschrift, k = Symbol bzw. Kurzform
@@ -17071,7 +17144,7 @@ function stSortBtns(){for(const [id,k,c] of [['wk-sort','wkSort','st-week'],['mo
   b.textContent=hbSortT(hbOf(c).t,nw);b.setAttribute('aria-label','Sortierung: '+(nw?'neueste oben, umschalten':'älteste oben, umschalten'))}}
 function renderStats(rows){
   stSortBtns();
-  const ok=guard('stats-guard');$('stats-body').style.display=ok?'':'none';if(!ok){CW=null;CW_IN=false;OV_X=OV_B=null;renderFbar(false);return}
+  const ok=guard('stats-guard');$('stats-body').style.display=ok?'':'none';if(!ok){CW=null;CW_IN=false;ZW_CUT={cw:false,ganz:false};OV_X=OV_B=null;renderFbar(false);return}
   const all=Object.keys(S.accounts).sort();const sel=fltAccs();const selSet=new Set(sel);const allSel=sel.length===all.length;MISS_SEL=sel;
   // PF-Schalter: ex = PF verteilt (PF anteilig bei den Trades, in der laufenden Woche ausgerechnet), sonst PF laut MT5
   const ex=S.ui.flt.pf==='ex',mode=ex?'nach PF':'vor PF',key=ex?'exE':'eur';
@@ -17093,18 +17166,20 @@ function renderStats(rows){
   const rg=fltRange(years(rows));
   const inRg=r=>(!rg.from||r.d>=rg.from)&&(!rg.to||r.d<=rg.to);
   const RA=rows.filter(r=>selSet.has(r.a));
-  // Laufende Woche. Mit dem Häkchen „Laufende Woche weglassen“ endet jeder Zeitraum am Sonntag davor (wenn sie im Zeitraum liegt).
-  CW=curWeek(RA,sel);CW_IN=!!CW&&!rg.bad&&RA.some(r=>r.d>=CW&&inRg(r));
-  const toOrig=rg.to; // Ende des Zeitraums vor dem Kappen (für die laufende Woche in „Pro Woche“)
-  if(nocwOn()){const e=addDays(CW,-1);if(!rg.to||rg.to>e)rg.to=e}
+  // Laufende Woche (curWeek). Die Häkchen der Zählweise kürzen den Zeitraum auf ganze Wochen (fltWirk); rg trägt danach den wirksamen
+  // Zeitraum, rg0 den gewählten (für „Pro Woche“ und „Diese Woche“).
+  CW=curWeek(RA);CW_IN=!!CW&&!rg.bad&&RA.some(r=>r.d>=CW&&inRg(r));
+  const rg0={from:rg.from,to:rg.to},FW=fltWirk(rg,RA,sel,CW);ZW_CUT={cw:FW.cw,ganz:FW.ganz};rg.from=FW.from;rg.to=FW.to;
+  const inRg0=r=>(!rg0.from||r.d>=rg0.from)&&(!rg0.to||r.d<=rg0.to);
   renderFbar(true);
-  const R=rg.bad?[]:RA.filter(inRg);
+  const R=rg.bad||FW.leer?[]:RA.filter(inRg);
   // graue Zeile oben, solange die Auswertung Handy-Zeilen zählt (gewählte Konten, im Zeitraum)
   $('hy-note').innerHTML=hyNoteH(R.filter(r=>r.x.hy),sel,rg);
-  // Mit „Laufende Woche weglassen“: Zeilen der laufenden Woche nur für „Pro Woche“ (dort gekennzeichnet), in keiner Kennzahl
-  const CWR=nocwOn()&&!rg.bad?RA.filter(r=>r.wk===CW&&(!rg.from||r.d>=rg.from)&&(!toOrig||r.d<=toOrig)):[];
+  // Wochen, die die Häkchen der Zählweise weglassen: Ihre Zeilen (XR) stehen nur in „Pro Woche“ (dort gekennzeichnet), in keiner Kennzahl.
+  // MW = diese Wochen (Montag)
+  const XR=!rg.bad&&(FW.cw||FW.ganz)?RA.filter(r=>inRg0(r)&&(FW.leer||!inRg(r))):[],MW=new Set(XR.map(r=>r.wk));
   // Investition der gewählten Konten zum Zeitpunkt jedes Trades (Scope 'sel')
-  for(const r of [...R,...CWR]){if(!isTrade(r))continue;r.cS=invSumme(sel,r.x.t,'usd')}
+  for(const r of [...R,...XR]){if(!isTrade(r))continue;r.cS=invSumme(sel,r.x.t,'usd')}
   // was die Auswertung zählt (zaehlSig), für die Zeile oben in der Karte „Meilensteine“ (msNote); Fenster wie unten (cntWin)
   // Datenstand und Fenster der gewählten Konten aus dem Baustein zaehlFenster
   const ZF=zaehlFenster(RA,sel,rg.from,rg.to);
@@ -17116,7 +17191,11 @@ function renderStats(rows){
   const wkSub=w=>{const [s,e]=wkSpan(w);return s===w&&e===addDays(w,6)?'ab '+dS(w):`${dm(s)}${DS}${dS(e)}`};
   const mSpan=m=>{if(!cutM.has(m))return '';const f0=m+'-01',l0=monthEnd(m);const s=rg.from&&rg.from>f0?rg.from:f0,e=rg.to&&rg.to<l0?rg.to:l0;const a=s>f0,b=e<l0;return a&&b?`${dm(s)}${DS}${dm(e)}`:a?`ab ${dm(s)}`:b?`bis ${dm(e)}`:''};
   const mLabel=m=>{const x=mSpan(m);return x?gl('rand',`${fM(m)} (${x})`):fM(m)};
-  $('flt-print').textContent='Zeitraum: '+rg.label+(nocwOn()?' ohne laufende Woche':'')+(all.length>1?' · Konten: '+(allSel?'alle':sel.map(accName).join(', ')):'')+' · '+(ex?'PF verteilt':'PF laut MT5')+' · Beträge in '+(CUR_EFF==='usd'?'USD':'Euro');
+  // Zusatz der Zählweise wie im Vorlesetext des Knopfs (fltZusatz)
+  const zsD=ganzWOn()?', nur ganze Wochen':nocwOn()?' ohne laufende Woche':'';
+  // „Pro Woche“: Begriff „nicht in den Kennzahlen“ mit dem Häkchen, das die Woche weglässt
+  GL.nichtkz.h=`Du hast im Zeitraum-Menü „${ganzWOn()?'Nur ganze Wochen':'Laufende Woche weglassen'}“ gewählt. Die Woche steht hier zur Ansicht, zählt aber in keiner Kennzahl, Grafik oder Summe mit, nur in „Summe mit allen Wochen“.`;
+  $('flt-print').textContent='Zeitraum: '+(rg.lang||rg.label)+zsD+(all.length>1?' · Konten: '+(allSel?'alle':sel.map(accName).join(', ')):'')+' · '+(ex?'PF verteilt':'PF laut MT5')+' · Beträge in '+(CUR_EFF==='usd'?'USD':'Euro');
   // Dein echtes Geld: immer alle Konten und der ganze Zeitraum, nur gebuchte Werte
   const RM=realMoney();
   // Karte immer zeigen; ohne Tag-Daten sagt sie, was im Reiter Wallet fehlt (nicht gedruckt)
@@ -17214,11 +17293,9 @@ function renderStats(rows){
   // denselben Trade (in der gewählten Einheit und PF-Stellung), Stufen an „Netto-Gewinn“ (nur bei „PF verteilt“) und „Rendite“
   const bwS=pct?(AK.miss?null:GW.bestW.r):GW.bestW.a,btS=pct?(AK.miss?null:eo(GW.bestT.r)):eo(GW.bestT.a);
   const tbf=[ex?msBf('k:sn',['sn']):'',msBf('k:sr',['sr']),'','',bwS?msBf('k:aw',['aw','jw'],bwS.o.w):'','',btS?msBf('k:at',['at','jt'],btS.k):''];
-  // Leiste „Diese Woche“. Stand: laufend (CW) vor Samstag „n von 5 Handelstagen“ (n = Handelstage der Woche bis zum Datenstand,
-  // aus htListe: der Datenstand zählt nur mit Trade, in einer Woche mit dem 25.12. oder dem 01.01. ohne Trade „von 4“), ab Samstag
-  // „PF noch offen“, wenn die Woche vor PF in USD im Plus ist, sonst „Handel vorbei“; danach „abgerechnet“ (Wortlaut fest, unten).
-  // Werte wie die erste Kachel (PF verteilt:
-  // Netto-Gewinn, PF laut MT5: Ergebnis vor PF) und die Rendite nach PF-Schalter.
+  // Leiste „Diese Woche“. Stand: die Zahl der Handelstage dieser Woche bis zum gezählten Ende der Daten („3 Handelstage“, „1 Handelstag“;
+  // htListe über Montag bis Sonntag: Montag bis Freitag außer dem 25.12. und dem 01.01., dazu jeder Tag mit Trade, der Datenstand zählt
+  // nur mit Trade). Werte wie die erste Kachel (PF verteilt: Netto-Gewinn, PF laut MT5: Ergebnis vor PF) und die Rendite nach PF-Schalter.
   // „Diese Woche“ steht immer, wenn die heutige Woche (Montag bis Sonntag, Uhr des Geräts) im
   // gewählten Zeitraum liegt (heute im Zeitraum). Ohne Trade dieser Woche im Zeitraum: Wert „–“,
   // Titel ohne Link, Stand „noch kein Trade“, wenn der Datenstand der gewählten Konten schon in dieser Woche liegt, sonst „noch kein Report“
@@ -17226,23 +17303,17 @@ function renderStats(rows){
   // liegt.
   // „Investition jetzt“ = die Investition der gewählten Konten am Ende des Zeitraums, derselbe Wert wie „Pro Konto“, Zeile „Gesamt“, Spalte
   // „Investition am Ende“ (capG). „jetzt“, wenn das Ende des Zeitraums nicht vor dem Datenstand liegt, sonst „am 31.12.25“ (auch mit „Laufende Woche
-  // weglassen“: dann endet der Zeitraum am Sonntag davor).
+  // weglassen“ oder „Nur ganze Wochen“: dann endet der Zeitraum am Sonntag davor).
   // OV_X hält beides für ovxZeichnen (Leiste oder Kachel) und für das Bild des Überblicks.
   // inv.d ist auch das Ende des Zeitraums im Kopf des Bildes (ovBildSpec).
   const endT=rg.to?rg.to.replace(/-/g,'.')+' 23:59:59':'9999',capG=invSumme(sel,endT);
-  {const tdy=todayLocal(),W=monday(tdy),on=!rg.bad&&(!rg.from||tdy>=rg.from)&&(!toOrig||tdy<=toOrig);let dw=null;
-   if(on){const rw=nocwOn()&&CW===W?CWR:R.filter(r=>r.wk===W);
+  {const tdy=todayLocal(),W=monday(tdy),on=!rg.bad&&(!rg0.from||tdy>=rg0.from)&&(!rg0.to||tdy<=rg0.to);let dw=null;
+   // Eine Woche, die die Häkchen der Zählweise weglassen, kommt aus XR; „Laufende Woche weglassen“ bzw. „Nur ganze Wochen“ steht dann als
+   // Merkmal nk daneben (ovxH setzt den Text in der Kachel in eine eigene Zeile, in der Leiste mit „ · “ dahinter).
+   if(on){const nk=MW.has(W),rw=(nk?XR:R).filter(r=>r.wk===W);
      if(rw.some(isTrade)){const z=pfz(rw),rr=retSum(rw,'sel',ex),a=ex?z.nN:z.res;
-       // Handelstage der Woche W (Montag bis Freitag): alle und die bis zum gezählten Ende der Daten
-       const wT=new Set(RA.filter(r=>isTrade(r)&&r.wk===W).map(r=>r.d)),wE=addDays(W,4),wN=htListe(W,wE,null,wT).length,wB=htListe(W,wE,cntWin(W,null,null,dataEnd,lastT),wT).length;
-       // „PF noch offen“, wenn die Woche vor PF in USD im Plus ist (nicht in der Währung der
-       // Anzeige: in Euro kann eine Woche mit genau 0 USD knapp im Plus sein, weil ihre Tage verschiedene Kurse haben)
-       // „n von N Handelstagen“ ohne „bisher · “ (das „von N“ zeigt, dass die Woche noch läuft),
-       // im Plus nur „PF noch offen“; „Handel vorbei“ und „abgerechnet“ bleiben. „Laufende Woche
-       // weglassen“ steht als Merkmal nk daneben; ovxH setzt den Text in der Kachel in eine eigene Zeile,
-       // in der Leiste mit „ · “ dahinter.
-       const st=CW!==W?'abgerechnet':dataEnd<addDays(W,5)?`${wB} von ${wN} Handelstagen`:sumTrades(rw,false,true).v>0?'PF noch offen':'Handel vorbei';
-       dw={W,t:true,st,nk:nocwOn(),aH:monT(a),aT:fCur(a),rH:retHtml(rr,'–',true),rT:rr.miss||rr.n===0?'–':fR.format(rr.v)}}
+       const wT=new Set(RA.filter(r=>isTrade(r)&&r.wk===W).map(r=>r.d)),n=htListe(W,addDays(W,6),cntWin(W,null,null,dataEnd,lastT),wT).length;
+       dw={W,t:true,st:`${fI.format(n)} ${n===1?'Handelstag':'Handelstage'}`,nk,aH:monT(a),aT:fCur(a),rH:retHtml(rr,'–',true),rT:rr.miss||rr.n===0?'–':fR.format(rr.v)}}
      else dw={W,t:false,st:dataEnd&&dataEnd>=W?'noch kein Trade':'noch kein Report'}}
    const jetzt=!rg.to||!dataEnd||rg.to>=dataEnd;
    OV_X={dw,ex,pct,inv:{v:capG,jetzt,d:jetzt?dataEnd:rg.to,vH:capG!=null?invM(capG):invDash(sel),miss:capG==null?invMissTxt(sel):''}}}
@@ -17290,7 +17361,7 @@ function renderStats(rows){
   // Der Umbruch bleibt; den Innenabstand (10, 8 oder 6 px) wählt tpFit
   h+=`<tr class="gesamt"><td class="acc"><span class="accn">Gesamt (${allSel?'alle Konten':'Auswahl'})</span></td><td>${fI.format(G.n)}</td>${netTd(T)}<td>${rtSw(R,'sel','–')}</td><td>${capG!=null?invM(capG):invDash(sel)}</td><td>${mon(T.res)}</td>${feeTd(T)}${(()=>{const pt=pkTr(G,AK.trade,AK.miss,sel);return utd(pt.a,pt.r)})()}<td>${wkAvg(AK)}</td><td>${pkHit(G)}</td><td>${ddSw(R,'sel','–')}</td></tr>`;
   $('t-acc').innerHTML=`<tr><th>Konto${SM0}</th><th>Trades${SM0}</th><th>${gl('netto','Netto-Gewinn')}${SMF}</th><th>${gl('rendite','Rendite')}${SMH}</th><th>${gl('inv','Investition')}${smx(gl('ende','am Ende'))}</th><th>${gl('vorpf','Ergebnis vor PF')}${SM0}</th><th>${gl('pf','Performance Fee')}${SMF}</th><th>Bester Trade${SMH}</th><th>Schlechtester Trade${SMH}</th><th>Ø pro Trade${SMH}</th><th class="w2">${gl('avg','Ø Rendite pro Woche')}${SMH}</th><th>${gl('hit','Treffer&shy;quote')}${SM0}</th><th>${gl('dd','Max. Drawdown')}${SMH}</th></tr>`+h;
-  renderGraf(R,sel,{wdCnt,win,zero,AK,from:rg.from,rl:rg.label+(nocwOn()?' ohne laufende Woche':'')});
+  renderGraf(R,sel,{wdCnt,win,zero,AK,from:rg.from,rl:rg.label+zsD});
   // Rechner „Was wäre wenn“: Wochenrenditen nach PF der gezählten ganzen Wochen, heutige Investition der gewählten Konten
   // Dazu dieselbe Investition in Euro (invE, Ein- und Auszahlungen zum EZB-Kurs ihres Tages) für die Euro-Ansicht des Rechners
   {const inv=invSumme(sel,'9999','usd'),invE=inv==null?null:invSumme(sel,'9999','eur');
@@ -17308,7 +17379,7 @@ function renderStats(rows){
   mh=(S.ui.moSort==='new'?mrows.reverse():mrows).join('');
   mh+=`<tr class="sum"><td>Summe</td><td>${G.n}</td>${netTd(T)}<td>${rtSw(R,'sel','–')}</td><td></td><td>${mon(T.res)}</td>${feeTd(T)}<td>${ddSw(R,'sel','–')}</td><td></td></tr>`;
   $('t-month').innerHTML=`<tr><th>Monat${SM0}</th><th>Trades${SM0}</th>${TH_MW()}</tr>`+mh;
-  weekTree(R,{multi:sel.length>1,sel,wkSpan,cw:CW,cwr:CWR,cwSpan:CWR.length?[rg.from&&rg.from>CW?rg.from:CW,toOrig&&toOrig<addDays(CW,6)?toOrig:addDays(CW,6)]:null});
+  weekTree(R,{multi:sel.length>1,sel,wkSpan,xr:XR,mw:MW,xSpan:w=>{const e0=addDays(w,6);return [rg0.from&&rg0.from>w?rg0.from:w,rg0.to&&rg0.to<e0?rg0.to:e0]}});
   // Matrix
   let xh=`<tr><th>Konto${SM0}</th>${yms.map(m=>{const x=mSpan(m);return `<th>${m.slice(5)}/${m.slice(2,4)}${x?smx(gl('rand',x)):SM0}</th>`}).join('')}<th>Summe${SM0}</th></tr>`;
   const mx=z=>sw(mon(z.nV),mon(z.nN));
@@ -17567,12 +17638,15 @@ function weekVis(){
 // Pro Woche: Woche ▸ Tage ▸ Trades ▸ Konten (Konten nur bei mehreren gewählten Konten).
 // Tage bei PF laut MT5: PF am Tag der Buchung (eigene Zeile, meist Samstag). Bei PF verteilt: PF anteilig bei den Trades (pfE), grau.
 // Investition: am Anfang der Woche bzw. des Tages (invStart, Konten cx.sel), in Trade-Zeilen zum Zeitpunkt des Trades (p.cap), in Konto-Zeilen die dieses Kontos.
-// cx.cw = laufende Woche: Bei PF laut MT5 steht dort in der Spalte Performance Fee „offen“, weil Tag die PF noch nicht abgebucht hat.
-// cx.cwr = Zeilen der laufenden Woche bei „Laufende Woche weglassen“: Sie steht hier trotzdem, gekennzeichnet „nicht in den Kennzahlen“,
-// Kumuliert läuft durch. „Summe“ bleibt ohne sie (wie die Kennzahlen), darunter eine kleine Zeile „Summe mit laufender Woche“.
+// Spalte Performance Fee: In einer Woche mit Trades, deren PF Tag noch nicht abgebucht hat (opn, die PF ist geschätzt), steht bei PF laut MT5
+// „offen“, bei PF verteilt der geschätzte Wert als Begriff.
+// Die Karte zeigt immer alle Tage des gewählten Zeitraums. cx.xr = Zeilen der Wochen, die „Nur ganze Wochen“ oder „Laufende Woche weglassen“
+// sonst weglassen, cx.mw = diese Wochen (Montag), cx.xSpan(w) = ihre Tage im gewählten Zeitraum. Sie stehen hier trotzdem, gekennzeichnet
+// „nicht in den Kennzahlen“, Kumuliert läuft durch alle Zeilen. „Summe“ bleibt ohne sie (wie die Kennzahlen), darunter eine kleine Zeile
+// „Summe mit allen Wochen“, nur wenn es solche Wochen gibt.
 function weekTree(R0,cx){
   const by=(arr,f)=>{const m=new Map();for(const x of arr){const k=f(x);if(!m.has(k))m.set(k,[]);m.get(k).push(x)}return m};
-  const cwr=cx.cwr||[],R=cwr.length?R0.concat(cwr):R0;
+  const cwr=cx.xr||[],mw=cx.mw||new Set(),R=cwr.length?R0.concat(cwr):R0;
   const W=by(R,r=>r.wk);const wks=[...W.keys()].sort();const ex=S.ui.flt.pf==='ex',multi=cx.multi;
   const fee=t=>`<span class="fee-d">${t}</span>`;
   // PF bei PF verteilt in Tag-, Trade- und Konto-Zeilen: grau, ein Plus (Verlust senkt die PF) als Begriff
@@ -17592,8 +17666,8 @@ function weekTree(R0,cx){
     if(!listenZeile(rw,ex))continue;
     const z=pfz(rw);cV+=z.res;cN+=z.nN;const np=positions(rw).length;
     // Jahr (zweistellig) nur bei der ersten Woche eines neuen Kalenderjahres
-    const nk=cwr.length&&w===cx.cw;
-    const [s,e]=nk?cx.cwSpan:cx.wkSpan(w);const y=e.slice(0,4);const yy=py!==null&&y!==py?y.slice(2):'';py=y;
+    const nk=mw.has(w);
+    const [s,e]=nk?cx.xSpan(w):cx.wkSpan(w);const y=e.slice(0,4);const yy=py!==null&&y!==py?y.slice(2):'';py=y;
     const kw='KW '+isoWeek(w);
     const D=by(rw,r=>r.d);let dh='';const gF=[],gN=[];
     for(const d of [...D.keys()].sort()){
@@ -17615,18 +17689,18 @@ function weekTree(R0,cx){
     // Wochenzeile: aufgeklappt nur „KW 35“, das volle Label bleibt unsichtbar stehen und hält die Breite der ersten Spalte
     // Angeschnittene Woche (der Zeitraum beginnt oder endet in ihr): Beschriftung als Begriff
     const RW=s!==w||e!==addDays(w,6)?t=>gl('rand',t):t=>t;
-    // Performance Fee der laufenden Woche. Nimmt ein Konto den Anteil eines anderen (oder gibt es keinen), nennen es der Begriff „offen“
+    // Performance Fee einer Woche, deren PF noch nicht abgebucht ist. Nimmt ein Konto den Anteil eines anderen (oder gibt es keinen), nennen es der Begriff „offen“
     // (PF laut MT5) und der Wert bei „PF verteilt“ als Begriff (pfcw). Kein neuer Platz in der Tabelle.
     // Auch ohne Anteil irgendwo schätzt das Tool (fest 30 %), der Satz „… rechnet das Tool sie bis dahin aus“ steht darum immer.
     const cwPf=(rw,z,gF)=>{const A=[...new Set(rw.filter(r=>isTrade(r)&&r.opn).map(r=>r.a))],t=pfSrcTxt(A);if(!t)return sw(gl('offen','offen'),mon(z.fN),gF);
       GL.offencw={t:'offen',h:GL.offen.h+'\n'+t};
-      GL.pfcw={t:'Performance Fee der laufenden Woche',h:'Tag bucht die Performance Fee dieser Woche erst am Samstag ab. Bis dahin rechnet das Tool sie aus: Anteil der letzten Abrechnung × Ergebnis der Woche, wenn es positiv ist.\n'+t};
+      GL.pfcw={t:'Performance Fee, noch nicht abgebucht',h:'Tag hat die Performance Fee dieser Woche noch nicht abgebucht. Das Tool rechnet sie bis dahin aus: Anteil der letzten Abrechnung × Ergebnis der Woche, wenn es positiv ist.\n'+t};
       return sw(gl('offencw','offen'),gl('pfcw',mon(z.fN)),gF)};
-    blocks.push(`<tr class="wk" data-w="${w}"><td><span class="wo"><span class="tw">▸</span> ${RW(`<b>${kw}</b>`)}</span><span class="wl"><span class="tw">▸</span> ${RW(`<b>${kw}</b> · ${dm(s)}${DS}${dm(e)}${yy}`)}</span>${nk?`<span class="sm">${gl('nichtkz','nicht in den Kennzahlen')}</span>`:''}</td><td>${np}</td><td><b>${sw(mon(z.nV),mon(z.nN),gN)}</b></td><td>${rtSw(rw,'sel','–')}</td><td>${invM(invStart(rw,cx.sel,s),cx.sel)}</td><td>${mon(z.res)}</td><td>${w===cx.cw?cwPf(rw,z,gF):sw(mon(z.fV),mon(z.fN),gF)}</td><td>${ddSw(rw,'sel','–')}</td><td>${sw(mon(cV),mon(cN))}</td></tr>`+dh);
+    blocks.push(`<tr class="wk" data-w="${w}"><td><span class="wo"><span class="tw">▸</span> ${RW(`<b>${kw}</b>`)}</span><span class="wl"><span class="tw">▸</span> ${RW(`<b>${kw}</b> · ${dm(s)}${DS}${dm(e)}${yy}`)}</span>${nk?`<span class="sm">${gl('nichtkz','nicht in den Kennzahlen')}</span>`:''}</td><td>${np}</td><td><b>${sw(mon(z.nV),mon(z.nN),gN)}</b></td><td>${rtSw(rw,'sel','–')}</td><td>${invM(invStart(rw,cx.sel,s),cx.sel)}</td><td>${mon(z.res)}</td><td>${rw.some(r=>isTrade(r)&&r.opn)?cwPf(rw,z,gF):sw(mon(z.fV),mon(z.fN),gF)}</td><td>${ddSw(rw,'sel','–')}</td><td>${sw(mon(cV),mon(cN))}</td></tr>`+dh);
   }
   h=(S.ui.wkSort==='new'?blocks.reverse():blocks).join('');
   h+=`<tr class="sum"><td>Summe</td><td>${positions(R0).length}</td><td>${sw(mon(T.nV),mon(T.nN))}</td><td>${rtSw(R0,'sel','–')}</td><td></td><td>${mon(T.res)}</td><td>${sw(mon(T.fV),mon(T.fN))}</td><td>${ddSw(R0,'sel','–')}</td><td></td></tr>`;
-  if(cwr.length){const T2=pfz(R);h+=`<tr class="sum2"><td>Summe mit laufender Woche</td><td>${positions(R).length}</td><td>${sw(mon(T2.nV),mon(T2.nN))}</td><td>${rtSw(R,'sel','–')}</td><td></td><td>${mon(T2.res)}</td><td>${sw(mon(T2.fV),mon(T2.fN))}</td><td>${ddSw(R,'sel','–')}</td><td></td></tr>`}
+  if(cwr.length){const T2=pfz(R);h+=`<tr class="sum2"><td>Summe mit allen Wochen</td><td>${positions(R).length}</td><td>${sw(mon(T2.nV),mon(T2.nN))}</td><td>${rtSw(R,'sel','–')}</td><td></td><td>${mon(T2.res)}</td><td>${sw(mon(T2.fV),mon(T2.fN))}</td><td>${ddSw(R,'sel','–')}</td><td></td></tr>`}
   const tb=$('t-week');
   tb.innerHTML=`<tr><th>Woche${SM0}</th><th>Trades${SM0}</th>${TH_MW()}</tr>`+h;
   weekVis();
@@ -18785,13 +18859,14 @@ $('fbar').addEventListener('change',e=>{const t=e.target,f=S.ui.flt;if(accPickCh
   else if(t.name==='fpf')f.pf=t.value==='inkl'?'inkl':'ex';
   else if(t.name==='fcur')f.cur=t.value==='usd'?'usd':'eur';
   else if(t.id==='f-nocw')f.nocw=t.checked;
+  else if(t.id==='f-ganzw')f.ganzW=t.checked;
   else if(t.id==='f-zd')f.zeroDays=t.checked;
   else return;
   save();render()});
 $('fbar').addEventListener('click',e=>{const t=e.target,f=S.ui.flt;
   if(t.classList.contains('f-done')){closeFpanel();return}
   // „Wozu?“ und „Was heißt das?“ klappen nur die Erklärung auf und zu, das Häkchen bleibt, das Menü bleibt offen
-  const why=t.closest('#f-why,#f-zwhy,#f-pfwhy');if(why){e.preventDefault();const x=$(why.getAttribute('aria-controls'));x.hidden=!x.hidden;why.setAttribute('aria-expanded',String(!x.hidden));fpFit();return}
+  const why=t.closest('#f-why,#f-gwhy,#f-zwhy,#f-pfwhy');if(why){e.preventDefault();const x=$(why.getAttribute('aria-controls'));x.hidden=!x.hidden;why.setAttribute('aria-expanded',String(!x.hidden));fpFit();return}
   // „Alle“ und „nur dieses“ der Konten laufen über den gemeinsamen Baustein
   accPickClick(e)});
 // Klick außerhalb des offenen Menüs (und seines Knopfs) schließt es
@@ -19003,7 +19078,7 @@ $('btn-boot-wipe').onclick=()=>$('btn-wipe').onclick();
 // Ein Klick daneben schließt die Rückfrage wie „Abbrechen“, auch aus dem Hinweis beim Start.
 $('btn-wipe').onclick=async()=>{if(!(await askBox({title:'Alles löschen',text:'Wirklich alle Daten aus diesem Browser löschen?',ok:'Alles löschen',danger:true,more:ASK_BK})))return;BOOT_BAD=false;S=blank();steuerAusNeu(S);S.ui.tab='reports';save(true);try{sessionStorage.setItem(KEY+'-wiped','1')}catch(e){}location.reload()};
 // Version und Datum: bei der Weitergabe auf 1.0 und den Tag der Weitergabe setzen
-const VERSION='0.228',VDATE='03.12.2026',DL_URL='https://trading-bilanz.github.io';
+const VERSION='0.229',VDATE='03.12.2026',DL_URL='https://trading-bilanz.github.io';
 /* ================= TEXTE ZUM TAUSCHEN =================
    KOMMT: Punkte der Karte „Was vielleicht noch kommt“ im Reiter „Resonanz“, je Punkt ein Text in Anführungszeichen, getrennt mit Komma,
    z. B. const KOMMT=['Erster Punkt','Zweiter Punkt']. Solange die Liste leer ist, ist die ganze Karte unsichtbar.
