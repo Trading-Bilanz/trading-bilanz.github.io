@@ -17204,13 +17204,16 @@ function renderStats(rows){
   if(!RM.n)$('t-real').innerHTML='';
   // Zeile „davon per Bank“ unter „Eingezahlt“ bzw. „Ausgezahlt“, nur wenn es Bank-Zeilen gibt: dieselben Zeilen wie darüber (geldZeilen).
   // In Euro mit der Angabe, woher der Betrag kommt (laut Kontoauszug, sonst zum EZB-Kurs geschätzt), in USD nur der Betrag.
-  const bankR=(k,E)=>{const L=geldZeilen(Object.values(S.tag)).filter(x=>x.t.fiat&&x.art===k);if(!L.length)return '';
-    if(!E)return `<tr class="small"><td>davon per Bank</td><td>${mon(L.reduce((a,x)=>a+x.usd,0),false)}</td></tr>`;
-    const sum=L.reduce((a,x)=>a+(isFinite(x.eur)?x.eur:0),0),nb=L.filter(x=>x.t.eurBank>0).length,miss=L.some(x=>!isFinite(x.eur));
-    return `<tr class="small"><td>davon per Bank</td><td>${fE.format(sum)} <span class="small">(${nb===L.length?'laut Kontoauszug':nb?'teils geschätzt':'geschätzt'}${miss?', Kurs fehlt':''})</span></td></tr>`};
+  // Ist der Betrag auf den Cent gleich dem Betrag darüber (tot, in derselben Währung), sagt die Zeile nichts Neues: Sie entfällt, und die
+  // Angabe in Klammern steht klein neben dem Betrag darüber. Rückgabe {z: Zeile, kl: Klammer neben dem Betrag darüber}.
+  const bankR=(k,E,tot)=>{const L=geldZeilen(Object.values(S.tag)).filter(x=>x.t.fiat&&x.art===k);if(!L.length)return {z:'',kl:''};
+    const sum=E?L.reduce((a,x)=>a+(isFinite(x.eur)?x.eur:0),0):L.reduce((a,x)=>a+x.usd,0),nb=L.filter(x=>x.t.eurBank>0).length,miss=L.some(x=>!isFinite(x.eur));
+    const kl=E?` <span class="small">(${nb===L.length?'laut Kontoauszug':nb?'teils geschätzt':'geschätzt'}${miss?', Kurs fehlt':''})</span>`:'';
+    if(isFinite(tot)&&Math.round(sum*100)===Math.round(tot*100))return {z:'',kl};
+    return {z:`<tr class="small"><td>davon per Bank</td><td>${E?fE.format(sum):mon(sum,false)}${kl}</td></tr>`,kl:''}};
   // Beträge in der Währung der Auswertung (CUR_EFF; in Euro jede Tag-Zeile aus tagEur, jede Buchung zum EZB-Kurs ihres Tages). Rendite seit Start weiter aus USD.
-  if(RM.n){const allTax=agg(rows),E=CUR_EFF==='eur',m=(u,e)=>mon(E?e:u,false);$('t-real').innerHTML=`<tr><td>${gl('ein','Eingezahlt')}</td><td>${m(RM.ein,RM.einE)}</td></tr>${bankR('ein',E)}
-    <tr><td>${gl('aus','Ausgezahlt')}</td><td>${m(RM.aus,RM.ausE)}</td></tr>${bankR('aus',E)}
+  if(RM.n){const allTax=agg(rows),E=CUR_EFF==='eur',m=(u,e)=>mon(E?e:u,false);const bE=bankR('ein',E,E?RM.einE:RM.ein),bA=bankR('aus',E,E?RM.ausE:RM.aus);$('t-real').innerHTML=`<tr><td>${gl('ein','Eingezahlt')}</td><td>${m(RM.ein,RM.einE)}${bE.kl}</td></tr>${bE.z}
+    <tr><td>${gl('aus','Ausgezahlt')}</td><td>${m(RM.aus,RM.ausE)}${bA.kl}</td></tr>${bA.z}
     <tr class="sum"><td>${gl('einsatz','Netto-Einsatz')}</td><td>${m(RM.ein-RM.aus,RM.einE-RM.ausE)}</td></tr>
     <tr><td>${gl('nettostart','Netto-Gewinn seit Start')}</td><td>${mon(allTax.tax,false)}</td></tr>
     <tr><td>${gl('echt','Rendite seit Start')}</td><td>${RM.ein?fP.format((allTax.resUsd+allTax.feeUsd)/RM.ein):'–'}</td></tr>
