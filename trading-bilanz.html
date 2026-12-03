@@ -611,6 +611,11 @@ nav button.fonly,.fpan button.fonly{flex:none;min-height:32px;padding:0 0 0 10px
 .zrg+.zrg{border-top:1px solid var(--line);margin-top:6px;padding-top:6px}
 .zrj{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:4px 0 5px 24px}
 .zrjl{margin-right:2px}
+/* Punkt vor „Jahr:“ (zrjw): gefüllt, wenn ein Jahr gewählt ist. Er steht im Einzug der Zeile, wo bei den anderen Wahlen das Optionsfeld steht,
+   so beginnt „Jahr:“ in der Flucht ihrer Texte. Punkt, „Jahr:“ und die freie Fläche der Zeile wählen das zuletzt gewählte Jahr (zrjKlick). */
+.zrj.zrjm{cursor:pointer}
+.zrjw{display:inline-flex;align-items:center;gap:8px;margin-left:-24px;cursor:pointer}
+.zrjw input{margin:0;width:16px;height:16px;flex:none;cursor:pointer}
 .zrjb{position:relative;cursor:pointer;display:inline-flex}
 .zrjb input{position:absolute;left:0;top:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
 .zrjb span{display:inline-flex;flex-direction:column;align-items:center;min-height:30px;justify-content:center;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
@@ -3477,7 +3482,7 @@ for(const k of ['tag','cx','wallets','defCoin','rsrc','rown','rcov','tagDrop','t
   const old=S.ui||{};S.ui=Object.assign(b.ui,old);
   // ältere Stände: eigener Zeitraum für die Kacheln (yStats, stFrom, stTo) → gemeinsamer Filter
   if(!old.flt||typeof old.flt!=='object'){const f={range:'all',from:'',to:'',off:[]};const y=String(old.yStats||'');if(y==='custom'){f.range='custom';f.from=old.stFrom||'';f.to=old.stTo||''}else if(/^\d{4}$/.test(y))f.range='y:'+y;S.ui.flt=f}
-  S.ui.flt=Object.assign({range:'all',from:'',to:'',off:[],pf:'ex',cur:'usd',nocw:false,ganzW:false,zeroDays:true},S.ui.flt);S.ui.flt.zeroDays=S.ui.flt.zeroDays!==false;if(typeof S.ui.flt.range!=='string')S.ui.flt.range='all';if(!Array.isArray(S.ui.flt.off))S.ui.flt.off=[];if(S.ui.flt.pf!=='inkl')S.ui.flt.pf='ex';if(S.ui.flt.cur!=='eur')S.ui.flt.cur='usd';S.ui.flt.nocw=S.ui.flt.nocw===true;S.ui.flt.ganzW=S.ui.flt.ganzW===true;
+  S.ui.flt=Object.assign({range:'all',from:'',to:'',off:[],pf:'ex',cur:'usd',nocw:false,ganzW:false,zeroDays:true},S.ui.flt);S.ui.flt.zeroDays=S.ui.flt.zeroDays!==false;if(typeof S.ui.flt.range!=='string')S.ui.flt.range='all';if(!Array.isArray(S.ui.flt.off))S.ui.flt.off=[];if(S.ui.flt.pf!=='inkl')S.ui.flt.pf='ex';if(S.ui.flt.cur!=='eur')S.ui.flt.cur='usd';S.ui.flt.nocw=S.ui.flt.nocw===true;S.ui.flt.ganzW=S.ui.flt.ganzW===true;if(!/^\d{4}$/.test(S.ui.flt.lj))delete S.ui.flt.lj;
   for(const k of ['yStats','stFrom','stTo','treeAcc'])delete S.ui[k];
   // ältere Stände: Grafik „Rendite“ als eigene Auswahl und eigene Auswahl „Betrag“ (amt) → Einheit % und PF-Schalter der Filterzeile
   const og=S.ui.graf||{};S.ui.graf=Object.assign(blank().ui.graf,og);const g=S.ui.graf;if(og.what==='roi'){g.what='period';g.unit='pct'}
@@ -3494,7 +3499,7 @@ for(const k of ['tag','cx','wallets','defCoin','rsrc','rown','rcov','tagDrop','t
   // eigene Kurse getrennt (S.rown), „abgedeckt bis“ je Quelle (S.rcov), Häkchen automatisch laden / nur verwendete zeigen
   // ein Zeitraum für die ganze Wallet-Seite (wFlt, beim ersten Mal der Zeitraum der Tabelle tagFlt älterer Stände), Kartenfilter (cf), andere private
   // Veräußerungsgewinne für die Freigrenze Deutschland (deOther, Text wie eingegeben)
-  {const src=old.wFlt&&typeof old.wFlt==='object'?old.wFlt:old.tagFlt&&typeof old.tagFlt==='object'?old.tagFlt:{};delete S.ui.tagFlt;const t=S.ui.wFlt=Object.assign({range:'all',from:'',to:''},src);if(typeof t.range!=='string')t.range='all';for(const k of ['from','to'])if(typeof t[k]!=='string')t[k]=''}
+  {const src=old.wFlt&&typeof old.wFlt==='object'?old.wFlt:old.tagFlt&&typeof old.tagFlt==='object'?old.tagFlt:{};delete S.ui.tagFlt;const t=S.ui.wFlt=Object.assign({range:'all',from:'',to:''},src);if(typeof t.range!=='string')t.range='all';for(const k of ['from','to'])if(typeof t[k]!=='string')t[k]='';if(!/^\d{4}$/.test(t.lj))delete t.lj}
   {const o=S.ui.cf&&typeof S.ui.cf==='object'?S.ui.cf:{},arr=v=>Array.isArray(v)?v.filter(x=>typeof x==='string'):[];
    S.ui.cf={tag:{art:arr(o.tag&&o.tag.art),w:arr(o.tag&&o.tag.w)},cx:{grp:arr(o.cx&&o.cx.grp),w:arr(o.cx&&o.cx.w)},flow:{w:arr(o.flow&&o.flow.w),c:arr(o.flow&&o.flow.c)},wf:{st:arr(o.wf&&o.wf.st),w:arr(o.wf&&o.wf.w),net:arr(o.wf&&o.wf.net)},vg:{art:arr(o.vg&&o.vg.art),w:arr(o.vg&&o.vg.w),st:arr(o.vg&&o.vg.st)}}}
   // Liste „Alle Vorgänge“ (Status-Filter, nur steuerlich wichtig)
@@ -5629,7 +5634,8 @@ function msSort(list){const g0=new Map(),gk=e=>e.d+'|'+msArt(e);list.forEach((e,
    rechnet msCheck die Liste ein zweites Mal mit dem bekannten Stand (je Konto die Buchungen bis zu seiner Marke, PF und Abrechnung wie damals,
    msKnown) und vergleicht (msSig: Eintrag, bei Serien mit der zuletzt gefeierten Länge). So ist es gleich, ob Reports in einem Zug oder
    nacheinander kommen. Ein Konto, das das Tool noch nicht kannte, bekommt die bisherige höchste Marke. Das erste Einlesen setzt nur den Stand.
-   Ältere Reports, ein weiteres Konto mit älteren Trades, ein anderer Trading Benefit, ein entferntes Konto und „Sicherung laden“ bleiben
+   Neu wird etwas nur mit einem Report (msNeuRep). Die Meilensteine einer Woche, die vorbei ist, kommen mit dem ersten Report danach (ms.lw);
+   bloßes Öffnen ändert nichts. Ältere Reports, ein weiteres Konto mit älteren Trades, ein anderer Trading Benefit, ein entferntes Konto und „Sicherung laden“ bleiben
    still, eine geänderte Kontenauswahl rechnet ausdrücklich still (o.still). Auszahlungen: Das erste Einfügen von Tag-Daten ist still,
    außer Meilensteinen aus den letzten 14 Tagen; danach zählt eine Tag-Zeile, die das Tool noch nicht kannte, egal von welchem Tag. Jahrestag und Jahresrückblick warten nach der Uhr des Geräts (from bis until). */
 function msGet(){const m=S.ui.ms&&typeof S.ui.ms==='object'?S.ui.ms:(S.ui.ms={});for(const k of ['off','kz','neu','x'])if(!Array.isArray(m[k]))m[k]=[];for(const k of ['jf','ao','jl'])if(!m[k]||typeof m[k]!=='object')m[k]={};return m}
@@ -5664,16 +5670,20 @@ function msNow(rows,cur){return msCalc(rows||window.__rows||[],msAccs(),{cur:cur
 const msSig=e=>e.id+(e.ln?'#'+e.ln:'');
 // Marke eines Kontos; ein Konto, das das Tool noch nicht kannte, bekommt die bisherige höchste Marke (G)
 function msMark(ms,a,G){const m=ms.m&&ms.m[a];return m||(G?{t:G.t,rd:G.rd}:null)}
+// Ein neuer Report: Buchungen oder ein Report-Datum, die das Tool je Konto noch nicht kannte (über die Marken ms.m). Nur damit wird etwas neu.
+// Ein Nachtrag vom Handy zählt nicht: Die Meilensteine rechnen ohne Handy-Zeilen, und er setzt kein Report-Datum.
+function msNeuRep(ms,rows,G){G=G||msTop(ms);if(!G)return false;
+  if(rows.some(r=>r.x.t>msMark(ms,r.a,G).t))return true;
+  for(const a of new Set(rows.map(r=>r.a)))if(repDay(a)>(msMark(ms,a,G).rd||''))return true;
+  return false}
 // Liste mit dem bekannten Stand: je Konto die Buchungen bis zu seiner Marke, als Kopien neu durchgerechnet (PF, Investition), mit dem
-// Report-Datum von damals. addAnalysis setzt dabei gemeinsame Werte (CAP, INV …); sie werden danach zurückgestellt. null: nichts Neueres.
-// Die laufende Woche des bekannten Stands ist die vom letzten Abgleich (ms.lw, Montag oder ''). Ist sie seitdem vorbei (die Woche von heute
-// ist eine andere), gilt das als neu bekannt: Die Meilensteine der beendeten Woche (beste Woche, Plus-Wochen …) sind dann neu, auch ohne neue
-// Buchungen. Stände ohne ms.lw rechnen mit der Woche von heute.
-function msKnown(ms,rows,M){const G=msTop(ms);if(!G)return null;
-  let diff=false;const keep=rows.filter(r=>{const m=msMark(ms,r.a,G);const k=r.x.t<=m.t;if(!k)diff=true;return k});
-  for(const a of new Set(rows.map(r=>r.a))){const m=msMark(ms,a,G);if(repDay(a)>(m.rd||''))diff=true}
-  const lw=typeof ms.lw==='string'?ms.lw||null:undefined;if(lw!==undefined&&lw!==(M.cw||null))diff=true;
-  if(!diff)return null;
+// Report-Datum von damals. addAnalysis setzt dabei gemeinsame Werte (CAP, INV …); sie werden danach zurückgestellt. null: kein neuer Report.
+// Die laufende Woche des bekannten Stands ist die des letzten Reports (ms.lw, Montag oder ''; msCheck führt sie nur mit einem Report nach).
+// Ist sie inzwischen vorbei, sind die Meilensteine dieser Woche (beste Woche, Plus-Wochen …) mit dem nächsten Report neu, nicht schon beim
+// Öffnen. Das gilt für alle Wochen, die seit dem letzten Report vorbei sind. Stände ohne ms.lw rechnen mit der Woche von heute.
+function msKnown(ms,rows,M){const G=msTop(ms);if(!G||!msNeuRep(ms,rows,G))return null;
+  const keep=rows.filter(r=>r.x.t<=msMark(ms,r.a,G).t);
+  const lw=typeof ms.lw==='string'?ms.lw||null:undefined;
   const sv=anaMerk(),cp=keep.map(r=>Object.assign({},r));
   try{addAnalysis(cp);return msCalc(cp,msAccs(),{cur:M.cur,today:msToday(),cw:lw,tags:Object.values(S.tag||{}),rd:a=>{const m=msMark(ms,a,G);return m.rd||(m.t?dOf(m.t):'')}})}
   finally{anaSetz(sv)}}
@@ -5690,6 +5700,8 @@ function msCheck(M,o,rows){rows=rows||window.__rows||[];
   if(Array.isArray(ms.x)&&ms.x.length){const K={'k:aw':['aw','jw'],'k:at':['at','jt'],'k:sn':['sn'],'k:sr':['sr'],'h:ad':['ad','jd'],'h:rg':['rg','jrg'],'h:rd':['rd','jrd'],'h:mw':['mw','jmw']},ks=ms.x.flatMap(o=>K[o]||[]);
     ms.neu=ms.neu.filter(id=>!ks.includes(id.split('|')[0]));ms.x=[];ch=true}
   const first=!msTop(ms),still=!!(o&&o.still)||first,KB=still?null:msKnown(ms,rows,M),known=KB?new Set(KB.list.map(msSig)):null;
+  // kam ein Report? (vor dem Nachführen der Marken)
+  const rep=!still&&!!KB;
   // Tag-Meilensteine: Beim ersten Einfügen von Tag-Daten (das Tool kennt noch keine Tag-Zeile) ist Ausgangsstand,
   // was älter als zwei Wochen ist; ein Meilenstein mit Datum in den letzten 14 Tagen (Uhr des Geräts) wird gefeiert. Danach zählt jede Tag-Zeile,
   // die das Tool noch nicht kannte, egal von welchem Tag sie ist.
@@ -5709,8 +5721,9 @@ function msCheck(M,o,rows){rows=rows||window.__rows||[];
   if(M.t!=null){
     if(ms.t==null||M.t>ms.t){ms.t=M.t;ch=true}
     if(ms.as==null||M.as>ms.as){ms.as=M.as;ch=true}
-    // laufende Woche dieses Abgleichs (für msKnown), '' = keine
-    if(ms.lw!==(M.cw||'')){ms.lw=M.cw||'';ch=true}
+    // laufende Woche des letzten Reports (für msKnown), '' = keine. Nur mit einem Report nachgeführt (beim ersten Stand und bei
+    // Ständen ohne das Feld gleich), nie beim bloßen Öffnen und nie bei geänderter Kontenauswahl.
+    if((rep||first||typeof ms.lw!=='string')&&ms.lw!==(M.cw||'')){ms.lw=M.cw||'';ch=true}
     // Marke je Konto nachführen (die neueste Buchung und das Report-Datum, nie zurück)
     if(!ms.m||typeof ms.m!=='object')ms.m={};const lt={};for(const r of rows)if(!lt[r.a]||r.x.t>lt[r.a])lt[r.a]=r.x.t;
     for(const a of Object.keys(lt)){const m=ms.m[a]||{t:'',rd:''},t=lt[a]>m.t?lt[a]:m.t,rd=repDay(a)>(m.rd||'')?repDay(a):(m.rd||'');
@@ -8988,7 +9001,7 @@ function vgWallet(w){while(MODAL&&MODAL_BASE.includes(MODAL.id))closeModal();VG_
 function vgJump(ref){const t=ref[0],x=ref.slice(2),v=vgBuild(S).find(v=>t==='m'?v.mv.includes(x):t==='t'?v.tag.includes(x):t==='b'?v.id===ref:t==='v'?v.id===x:v.cx.includes(+x));if(!v)return;
   // aus „Noch offen“ (Fenster) oder „＋ Daten“: Fenster schließen, dann springen; die Suche zeigt dann alles
   while(MODAL&&MODAL_BASE.includes(MODAL.id))closeModal();VG_Q='';
-  if(!vgShow(v,wRange())){if(v.d&&!inRange(v.d,wRange()))S.ui.wFlt={range:'all',from:'',to:''};S.ui.cf.vg={w:[],art:[],st:[]};S.ui.vgSt='all';S.ui.vgNew=false;S.ui.vgTax=false;WZ_FOCUS=null;save()}
+  if(!vgShow(v,wRange())){if(v.d&&!inRange(v.d,wRange()))Object.assign(S.ui.wFlt,{range:'all',from:'',to:''});S.ui.cf.vg={w:[],art:[],st:[]};S.ui.vgSt='all';S.ui.vgNew=false;S.ui.vgTax=false;WZ_FOCUS=null;save()}
   VG_OPEN.add(v.id);if(vgSeen(v))save();closeFpanel();const c=$('vg-card');if(c.classList.contains('closed'))unfold(c);render();
   const row=c.querySelector(`[data-vg="${CSS.escape(v.id)}"]`);if(!row)return;
   const el=(t==='m'&&row.querySelector(`[data-wk="${CSS.escape(x)}"]`))||row.querySelector('.vgb')||row;
@@ -16273,7 +16286,7 @@ function renderFbar(show){
 // „Schließen“ (grau) statt „Fertig“; jede Wahl im Menü gilt schon beim Anklicken
 const FDONE='<div class="row" style="justify-content:flex-end"><button type="button" class="btn f-done">Schließen</button></div>';
 const ZD_WHY='Durchschnitte pro Tag, Woche und Monat zählen auch Handelstage, an denen kein Trade lief. Das zeigt, was das Konto im Schnitt wirklich bringt. Nimm das Häkchen weg, wenn du die Strategie eine Zeit lang pausiert hast, damit die Pause den Schnitt nicht drückt.';
-const CW_WHY='Die laufende Woche ist die Woche von heute, Montag bis Sonntag. Sie ist noch nicht vorbei, und ihre Performance Fee ist oft noch nicht abgebucht. Mit dem Häkchen zählt sie in keiner Kennzahl. Du siehst sie trotzdem in „Pro Woche“ und in „Diese Woche“.';
+const CW_WHY='Die laufende Woche ist die Woche von heute. Sie läuft bis Freitag, wenn deine gewählten Konten noch nie am Wochenende gehandelt haben, sonst bis Sonntag. Sie ist noch nicht vorbei, und ihre Performance Fee ist oft noch nicht abgebucht. Mit dem Häkchen zählt sie in keiner Kennzahl. Du siehst sie trotzdem in „Pro Woche“ und in „Diese Woche“.';
 const GW_WHY='Mit dem Häkchen zählen Wochen, die nur zum Teil im Zeitraum liegen, nicht mit. Das gilt auch für die Woche deines ersten Trades und die laufende Woche. So vergleichen Kennzahlen und Grafiken nur ganze Wochen. Nur „Pro Woche“ zeigt weiter alle Tage, die angefangenen Wochen dort markiert.';
 // „Was heißt das?“ im PF-Menü: klappt im Menü auf und zu
 // „Was heißt das?“ im PF-Menü: klappt im Menü auf und zu
@@ -16326,11 +16339,25 @@ function accPickChange(e){const t=e.target,p=t.closest&&t.closest('#fp-acc,#fp-m
 /* Zeitraum-Menü (ein Baustein für die Auswertung und den Reiter Wallet). Die Wahlen kommen aus der Liste des Orts (ZR_WAHL), je Gruppe ein
    Block mit dünner Linie dazwischen. Die Jahre mit Daten (ys) stehen in einer Zeile „Jahr:“ als Knöpfe, die bei Platzmangel umbricht. Jeder
    Knopf ist ein Optionsfeld derselben Gruppe nm (frange bzw. wrange), nur als Knopf gezeichnet: Pfeiltasten und Vorlesetext („Jahr 2026“)
-   wie bei den anderen Wahlen, das gewählte Jahr mit Fläche --accent-soft, Rand --accent und fett. cust = Felder hinter „Individuell“. */
+   wie bei den anderen Wahlen, das gewählte Jahr mit Fläche --accent-soft, Rand --accent und fett. cust = Felder hinter „Individuell“.
+   Vor „Jahr:“ ein Punkt, gefüllt bei einem gewählten Jahr; ein Klick auf Punkt, „Jahr:“ oder die freie Fläche der Zeile wählt das zuletzt
+   gewählte Jahr (lj im Zeitraum des Orts), sonst das neueste. Gibt es nur ein Jahr, steht es als gewöhnliche Wahl da. */
 function zrMenuH(ort,nm,ys,cust){
   const opt=v=>`<label class="fopt"><input type="radio" name="${nm}" value="${v}"><span>${esc(ZR_NAME[v])}</span></label>`;
-  const jahre=ys.length?`<div class="zrj" role="group" aria-label="Jahr"><span class="zrjl" aria-hidden="true">Jahr:</span>${ys.map(y=>`<label class="zrjb"><input type="radio" name="${nm}" value="y:${y}" aria-label="Jahr ${y}"><span data-t="${y}">${y}</span></label>`).join('')}</div>`:'';
+  // Ein Jahr: eine Wahl wie die anderen (Optionsfeld und „2026“). Mehrere: Zeile mit Punkt, „Jahr:“ und einem Knopf je Jahr. Punkt und „Jahr:“
+  // sind nur für Maus und Finger da (nicht in der Tab-Folge, für Vorleseprogramme verborgen); die Jahre bleiben Optionsfelder der Gruppe nm.
+  const jahre=ys.length===1?`<label class="fopt"><input type="radio" name="${nm}" value="y:${ys[0]}" aria-label="Jahr ${ys[0]}"><span>${ys[0]}</span></label>`
+    :ys.length?`<div class="zrj zrjm" role="group" aria-label="Jahr" data-zrj="${nm}"><label class="zrjw" aria-hidden="true"><input type="radio" name="${nm}j" tabindex="-1"><span class="zrjl">Jahr:</span></label>${ys.map(y=>`<label class="zrjb"><input type="radio" name="${nm}" value="y:${y}" aria-label="Jahr ${y}"><span data-t="${y}">${y}</span></label>`).join('')}</div>`:'';
   return ZR_WAHL[ort].map(g=>`<div class="zrg">${g.map(v=>v==='y'?jahre:opt(v)+(v==='custom'?cust:'')).join('')}</div>`).join('')}
+// Klick in der Zeile „Jahr:“ außerhalb der Jahres-Knöpfe: das zuletzt gewählte Jahr, sonst das neueste, wie ein Klick auf seinen Knopf
+// (gleiche Änderung über das change-Ereignis der Gruppe)
+function zrjKlick(e){const r=e.target.closest&&e.target.closest('.zrjm');if(!r||e.target.closest('.zrjb'))return;e.preventDefault();
+  const I=[...r.querySelectorAll('.zrjb input')],f=r.dataset.zrj==='wrange'?S.ui.wFlt:S.ui.flt;
+  const i=I.find(x=>x.value==='y:'+f.lj)||I.reduce((a,b)=>b.value>a.value?b:a);if(!i.checked){i.checked=true;i.dispatchEvent(new Event('change',{bubbles:true}))}
+  // Ein abgebrochener Klick auf den Punkt setzt ihn nach dem Ereignis auf den alten Stand zurück; danach den Stand des Menüs wieder zeigen
+  setTimeout(updFpanel)}
+// Zuletzt gewähltes Jahr im Zeitraum f merken (lj), wenn die Wahl t ein Jahr ist
+function zrjMerk(f,t){if(t.value.startsWith('y:'))f.lj=t.value.slice(2)}
 function buildFpanel(which){
   // Wahl im eigenen Menü (wahlH)
   if($('fp-'+which)&&$('fp-'+which).classList.contains('dwpan')){wahlBuild(which);return}
@@ -16421,6 +16448,7 @@ function updFpanel(){
   const f=S.ui.flt;
   if(FP_OPEN==='range'){
     $('fp-range').querySelectorAll('input[name=frange]').forEach(i=>i.checked=i.value===f.range);
+    $('fp-range').querySelectorAll('input[name=frangej]').forEach(i=>i.checked=f.range.startsWith('y:'));
     $('fcust').style.display=f.range==='custom'?'':'none';
     for(const [id,v] of [['f-from',f.from],['f-to',f.to]]){const i=$(id);if(document.activeElement!==i)i.value=v||''}
     const rg=fltRange(years(auswRows()));
@@ -16436,6 +16464,7 @@ function updFpanel(){
   }else if(FP_OPEN==='wr'){
     const f=S.ui.wFlt;
     $('fp-wr').querySelectorAll('input[name=wrange]').forEach(i=>i.checked=i.value===f.range);
+    $('fp-wr').querySelectorAll('input[name=wrangej]').forEach(i=>i.checked=f.range.startsWith('y:'));
     // Die Zeile mit Anfang und Ende bleibt im Aufbau, ohne „Individuell“ unsichtbar und ohne Höhe (wrzu). So ist das
     // Menü immer so breit wie bei „Individuell“ und der Satz darunter immer gleich lang.
     // Das Zeitraum-Menü der Auswertung (fcust) bleibt, wie es ist.
@@ -17060,11 +17089,17 @@ function fitTileVals(){
 function repDay(a){const rd=String((S.accounts[a]||{}).repDate||'').slice(0,10).replace(/\./g,'-');return /^\d{4}-\d\d-\d\d$/.test(rd)?rd:''}
 // Laufende Woche (Montag) oder null (eine Wurzel): die Woche von heute nach dem Kalender, Montag 0:00 bis Sonntag 24:00 (Uhr des Geräts),
 // wenn RA (Buchungen der gezählten Konten) darin Buchungen hat, sonst keine. Unabhängig von PF-Buchungen und vom Datum der Reports.
+// Haben die gezählten Konten noch nie am Samstag oder Sonntag gehandelt (handelsWE, über alle ihre Daten in RA), handeln sie Montag bis
+// Freitag: Dann ist die Woche ab Samstag 0:00 vorbei. Hat eines schon einmal am Wochenende gehandelt, läuft sie bis Sonntag 24:00.
 // heute = Tag 'YYYY-MM-DD' (Vorgabe todayLocal; ein anderer zweiter Wert, z. B. eine Liste von Konten, zählt nicht).
 function curWeek(RA,heute){
-  const W=monday(typeof heute==='string'&&heute?heute:todayLocal()),E=addDays(W,6);
-  return RA.some(r=>r.d>=W&&r.d<=E)?W:null;
+  const h=typeof heute==='string'&&heute?heute:todayLocal(),W=monday(h),E=addDays(W,6);
+  if(!RA.some(r=>r.d>=W&&r.d<=E))return null;
+  return isWE(h)&&!handelsWE(RA)?null:W;
 }
+// Gibt es in RA einen Trade (isTrade) an einem Samstag oder Sonntag (Datum in MT5-Zeit, r.d)? PF-Buchungen und Ein- und Auszahlungen
+// zählen nicht. Nur am Wochenende gefragt (curWeek).
+function handelsWE(RA){return RA.some(r=>isTrade(r)&&isWE(r.d))}
 /* ---------------- Titelleisten der Auswertung ---------------- */
 // Stufe der Titelleiste je Karte (hbFit): t = Stufe der Knopftexte, e = enger, f = kleinere Knopfschrift, k = Symbol bzw. Kurzform
 const HB={},hbOf=id=>HB[id]||{e:0,t:0,f:0,k:0};
@@ -18831,12 +18866,12 @@ for(const w of ['vs','va','vw'])$('fdd-'+w).addEventListener('change',e=>{const 
   if(!i.dataset||!i.dataset.cf)return;
   const o=S.ui.cf[CF_KEY[w]],a=o[i.dataset.cf]||(o[i.dataset.cf]=[]),j=a.indexOf(i.value);if(i.checked){if(j>=0)a.splice(j,1)}else if(j<0)a.push(i.value);save();render()});
 // Zeitraum der Wallet-Seite (Leiste unter den Reitern)
-$('fdd-wr').addEventListener('click',e=>{e.stopPropagation();
+$('fdd-wr').addEventListener('click',e=>{e.stopPropagation();zrjKlick(e);
   if(e.target.closest('#fb-wr')){if(FP_OPEN==='wr')closeFpanel();else openFpanel('wr');return}
   if(e.target.classList.contains('f-done'))closeFpanel()});
 $('fdd-wr').addEventListener('change',e=>{const t=e.target,f=S.ui.wFlt;
   // „Individuell“: vorbelegt mit dem bisherigen Zeitraum, sonst erster und letzter Vorgang
-  if(t.name==='wrange'){if(t.value==='custom'&&f.range!=='custom'){const rg=wRange(),ds=[...Object.values(S.tag).map(tagD),...S.cx.map(c=>c.date)].filter(Boolean).sort();f.from=rg.from&&!rg.bad?rg.from:(ds[0]||'');f.to=rg.to&&!rg.bad?rg.to:todayLocal()}f.range=t.value}
+  if(t.name==='wrange'){if(t.value==='custom'&&f.range!=='custom'){const rg=wRange(),ds=[...Object.values(S.tag).map(tagD),...S.cx.map(c=>c.date)].filter(Boolean).sort();f.from=rg.from&&!rg.bad?rg.from:(ds[0]||'');f.to=rg.to&&!rg.bad?rg.to:todayLocal()}f.range=t.value;zrjMerk(f,t)}
   else if(t.id==='wr-from')f.from=t.value;
   else if(t.id==='wr-to')f.to=t.value;
   else return;
@@ -18852,8 +18887,9 @@ $('t-week').addEventListener('click',e=>{const tr=e.target.closest('tr');if(!tr)
 for(const w of ['range','acc','pf','cur','toc'])$('fb-'+w).onclick=()=>{if(FP_OPEN===w)closeFpanel();else openFpanel(w)};
 // Menü „Inhalt“. Ein Tipp auf eine Karte schließt das Menü und springt, die zwei Aktionen unten klappen alle Karten zu oder auf.
 $('fp-toc').addEventListener('click',e=>{const b=e.target.closest('[data-toc]'),a=e.target.closest('[data-tocall]');if(b){closeFpanel();tocJump(b.dataset.toc)}else if(a){closeFpanel();tocAll(a.dataset.tocall==='1')}});
+$('fbar').addEventListener('click',zrjKlick);
 $('fbar').addEventListener('change',e=>{const t=e.target,f=S.ui.flt;if(accPickChange(e))return;
-  if(t.name==='frange'){if(t.value==='custom'&&f.range!=='custom'){const [a,b]=fltBounds();f.from=a;f.to=b}f.range=t.value}
+  if(t.name==='frange'){if(t.value==='custom'&&f.range!=='custom'){const [a,b]=fltBounds();f.from=a;f.to=b}f.range=t.value;zrjMerk(f,t)}
   else if(t.id==='f-from')f.from=t.value;
   else if(t.id==='f-to')f.to=t.value;
   else if(t.name==='fpf')f.pf=t.value==='inkl'?'inkl':'ex';
@@ -19078,7 +19114,7 @@ $('btn-boot-wipe').onclick=()=>$('btn-wipe').onclick();
 // Ein Klick daneben schließt die Rückfrage wie „Abbrechen“, auch aus dem Hinweis beim Start.
 $('btn-wipe').onclick=async()=>{if(!(await askBox({title:'Alles löschen',text:'Wirklich alle Daten aus diesem Browser löschen?',ok:'Alles löschen',danger:true,more:ASK_BK})))return;BOOT_BAD=false;S=blank();steuerAusNeu(S);S.ui.tab='reports';save(true);try{sessionStorage.setItem(KEY+'-wiped','1')}catch(e){}location.reload()};
 // Version und Datum: bei der Weitergabe auf 1.0 und den Tag der Weitergabe setzen
-const VERSION='0.229',VDATE='03.12.2026',DL_URL='https://trading-bilanz.github.io';
+const VERSION='0.231',VDATE='03.12.2026',DL_URL='https://trading-bilanz.github.io';
 /* ================= TEXTE ZUM TAUSCHEN =================
    KOMMT: Punkte der Karte „Was vielleicht noch kommt“ im Reiter „Resonanz“, je Punkt ein Text in Anführungszeichen, getrennt mit Komma,
    z. B. const KOMMT=['Erster Punkt','Zweiter Punkt']. Solange die Liste leer ist, ist die ganze Karte unsichtbar.
