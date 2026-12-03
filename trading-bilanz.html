@@ -11618,7 +11618,7 @@ function kbNotes(C,end,DE){const T=KB_TD;
   $('wtzmsg').innerHTML=hasFiat()?`<p class="small">${gl('bankfx','Ein- und Auszahlungen per Bank')}: Ein möglicher Kursgewinn auf das USD-Guthaben ist nicht berechnet.</p>`:'';
   // bei abgeschalteter Krypto-Steuer der Satz dazu. Fehlen Kurse nach dem letzten geladenen, steht statt des grünen Satzes
   // grau, warum der Einkaufswert offen ist. Der grüne Satz nur, wenn es Abgänge gibt (jede abgehende Menge in C.flow)
-  $('wtodo-line').innerHTML=taxOff()?'<p class="small">Krypto-Steuer ist aus. Das Tool prüft nur deine Bestände.</p>':T.rg&&T.rg.n?`<p class="small">Einkaufswert offen, weil Kurse ab ${fD(T.rg.from)} noch nicht geladen sind.</p>`:T.gap||!C.flow.some(r=>r.q<0)?'':'<p class="wtok small"><span aria-hidden="true">✓</span> Alle Abgänge sind durch Einkäufe gedeckt.</p>';
+  $('wtodo-line').innerHTML=taxOff()?`<p class="small">Krypto-Steuer ist aus. ${klWeg()?'Das Tool prüft deine Bestände und zeigt, was in der Krypto-Liste fehlt.':'Das Tool prüft nur deine Bestände.'}</p>`:T.rg&&T.rg.n?`<p class="small">Einkaufswert offen, weil Kurse ab ${fD(T.rg.from)} noch nicht geladen sind.</p>`:T.gap||!C.flow.some(r=>r.q<0)?'':'<p class="wtok small"><span aria-hidden="true">✓</span> Alle Abgänge sind durch Einkäufe gedeckt.</p>';
   // ausstehend bei DFX.swiss (nicht im Bestand, kein steuerlicher Vorgang). Mit dem aktuellen Namen des Diensts (wSvcName). Mit
   // Stichtag die Coins, die an dem Tag bei DFX.swiss lagen (ausstehend, erst später verkauft oder später zurückgekommen)
   if(end){const L=dxAtEnd(C).map(x=>`Am ${fD(end)} bei ${esc(x.nm)}: ${fmtNum(x.q)}&nbsp;${esc(x.c)} aus ${esc(x.w)} (${dxEndNote(x)}).`).concat(dxBuyAtEnd(end).map(x=>`Am ${fD(end)} bei ${esc(x.nm)} gekauft, noch nicht in der Wallet: ${fmtNum(x.q)}&nbsp;${esc(x.c)} für ${esc(x.w)} (Zugang am ${fD(x.d)}).`));
@@ -13956,13 +13956,18 @@ function cxKaText(k,DE,card,oc){if(!k||CX_SW[k])return;const set=(id,h)=>{const 
     set('cx-kedg',N.dgE);set('cx-kddg',N.dgD)}
   // „Bank“: der EZB-Wert neben „Euro laut Kontoauszug“ und als Satz unter dem Formular derselbe wie im Fenster der Tag-Zeile
   if(oc==='bk'){const d=$('cx-date').value;$('cx-ebanks').textContent=tagBankS(d&&q>0?tagEurKurs({date:d,time:cxTimeIn(),tz:'at',usd:q}):null)}
-  $('cx-help').innerHTML=(oc==='bk'?TAG_BANK_SATZ():cxKaSatz(k,DE,card,C))+' '+gl('zahlen','Zahlen eingeben')}
+  const ks=oc==='bk'?TAG_BANK_SATZ():cxKaSatz(k,DE,card,C);$('cx-help').innerHTML=(ks?ks+' ':'')+gl('zahlen','Zahlen eingeben')}
 // Der eine Satz unter dem Formular je Art (Übertrag und Geschenk erhalten: Wortlaut fest, Bezahlung erhalten: BZ_HINT)
+// Ohne Krypto-Rechnung (taxOff: Krypto-Liste, keine Krypto-Steuer, ohne Steuer) rechnet das Tool keinen Gewinn: Sätze und Begriffe
+// sagen dann, wo der Vorgang steht (klWeg: in der Krypto-Liste), oder nur, was der Wert ist.
 function cxKaSatz(k,DE,card,C){
-  if(k==='kauf')return `Was du bezahlt hast, ist der ${gl('fkek','Einkaufswert')} deiner ${C}${DE?`, das Datum ihr ${gl('fkkd','Kaufdatum')}`:''}.`;
-  if(k==='verkauf')return `Das Tool rechnet den Gewinn aus dem, was du bekommen hast, und dem Einkaufswert deiner ${C}.`;
+  const kl=klWeg(),off=taxOff();
+  if(k==='kauf'){const ek=gl('fkek','Einkaufswert');
+    return `Was du bezahlt hast, ist der ${!off?ek:glH(ek,kl?'Mit ihm rechnet deine Steuerberatung den Gewinn, wenn du die Coins später verkaufst oder damit bezahlst. Der Kauf steht in der Krypto-Liste.':'Der Einkaufswert ist, was du für die Coins bezahlt hast.')} deiner ${C}${DE?`, das Datum ihr ${gl('fkkd','Kaufdatum')}`:''}.`}
+  if(k==='verkauf')return kl?'In der Krypto-Liste steht der Verkauf mit dem, was du bekommen hast.':off?'':`Das Tool rechnet den Gewinn aus dem, was du bekommen hast, und dem Einkaufswert deiner ${C}.`;
   if(k==='bezahlung')return `Steuerlich ist diese Zahlung ein Verkauf deiner ${C} zum ${card?'Wert der Zahlung':'Kaufpreis laut Beleg'}.`;
-  if(k==='gebuehr')return `Die Gebühr zählt als ${gl('fkklvk','kleiner Verkauf')} zum Tageswert.`;
+  if(k==='gebuehr'){const g=gl('fkklvk','kleiner Verkauf');
+    return `Die Gebühr zählt als ${!off?g:glH(g,(DE?'Steuerlich ein Verkauf zum Tageswert (Menge ÷ EZB-Kurs).':'Steuerlich bezahlst du damit eine Leistung (EStR Rz 6178v): ein Verkauf zum Tageswert (Menge ÷ EZB-Kurs).')+' Meist geht es um Cents.'+(kl?' Sie steht in der Krypto-Liste.':''))} zum Tageswert.`}
   if(k==='verloren')return `${DE?'Die Posten gehen nach FIFO weg':'Die Coins gehen zum Ø-Preis weg'}, ${gl('fkogv','ohne Gewinn oder Verlust')}.`;
   if(k==='bzein')return BZ_HINT;
   // Wortlaut fest, der Begriff sagt, wann das genau so gilt
@@ -13997,7 +14002,7 @@ function cxSwBegr(k,B,H){return {
   swek:`Was diese ${H} dich damals gekostet haben, in Euro, inklusive Gebühr. Nicht ihr Wert am Tausch-Tag.\n<b>Mehrmals gekauft?</b> Alle bezahlten Beträge zusammen ÷ alle gekauften Mengen zusammen. Hast du zwischendurch schon verkauft oder getauscht, stimmt das nur ungefähr.\n<b>Wo finde ich das?</b> In der Kaufbestätigung oder im Verlauf deiner Börse, Zeile Kauf, bezahlter Betrag. Hast du die Coins aus einer anderen Wallet geschickt, schau nach, woher sie dort kamen.`,
   swekin:`Was die ${H}, die du hergegeben hast, gekostet haben: Menge × Ø-Preis deiner ${H} in dieser Wallet. Deine ${B} übernehmen ihn. Du brauchst ihn, wenn du sie später verkaufst. Er steht auch in der Karte „Andere Coins“.`,
   rechenhilfe:`Bezahlt ÷ gekaufte Menge = Preis für 1 ${H}, mal die Menge, die du hergegeben hast. Beispiel: 20 € ÷ 0,012 ETH × 0,003 ETH = 5 €. Das Ergebnis steht danach im Feld darüber.`,
-  swunk:`Dann rechnet das Tool vorerst mit einem Ersatzwert: dem Wert deiner ${B} am Tausch-Tag. Er kann zu hoch oder zu niedrig sein. In „Noch offen“ steht ein gelber Punkt, bis du den Einkaufswert einträgst oder den Ersatzwert bestätigst.`,
+  swunk:`Dann rechnet das Tool vorerst mit einem Ersatzwert: dem Wert deiner ${B} am Tausch-Tag. Er kann zu hoch oder zu niedrig sein.${taxOff()?'':' In „Noch offen“ steht ein gelber Punkt, bis du den Einkaufswert einträgst oder den Ersatzwert bestätigst.'}`,
   swwde:`In Deutschland ist das der Einkaufswert deiner ${B}, der Tausch-Tag ihr Kaufdatum. Lässt du das Feld leer, nimmt das Tool den Tageswert: Menge ÷ EZB-Kurs (1 ${B} = 1 USD).`,
   swnft:`Zum Beispiel ein NFT oder ein Gutschein. Dann ist der Tausch auch in Österreich ein Verkauf deiner ${H}. Verkaufspreis ist der Wert dessen, was du bekommen hast. Lässt du das Feld leer, nimmt das Tool den Tageswert deiner ${H}.`,
   swvk:k==='tausch'?`Verkaufspreis deiner ${H} und Einkaufswert deiner ${B} sind derselbe Wert: der Tageswert am Tausch-Tag. Für die ${B} beginnt die Haltefrist am Tag des Tauschs. Das Tool rechnet beides.`
