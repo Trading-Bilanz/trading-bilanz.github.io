@@ -1279,7 +1279,7 @@ button.adb[data-apw]{white-space:normal;text-align:inherit}
 .vgsz{display:block}.vgor{display:block;color:var(--muted)}
 /* Art (Zeichen und Wort) in der Farbe der Art, Statuswort farbig */
 .vgr.k-in .c-w,.vgg.k-in .c-w{color:var(--k-in)}.vgr.k-out .c-w,.vgg.k-out .c-w{color:var(--k-out)}.vgr.k-sw .c-w,.vgg.k-sw .c-w{color:var(--k-sw)}.vgr.k-tag .c-w,.vgg.k-tag .c-w{color:var(--k-tag)}.vgr.k-mu .c-w,.vgg.k-mu .c-w{color:var(--k-mu)}
-.vgs-ok{color:var(--pos)}.vgs-open,.vgs-inc{color:var(--sig-r)}.vgs-sug,.vgs-est{color:var(--sig-y-txt)}.vgs-ign,.vgs-no,.vgs-sus,.vgs-rate{color:var(--muted)}
+.vgs-ok{color:var(--pos)}.vgs-open,.vgs-inc{color:var(--sig-r)}.vgs-sug,.vgs-est{color:var(--sig-y-txt)}.vgs-ign,.vgs-no,.vgs-sus,.vgs-rate,.vgs-oz{color:var(--muted)}
 /* „ausstehend“ gelb wie „Vorschlag“ (Signalfarbe gelb = bitte prüfen) */
 .vgs-dfx{color:var(--sig-y-txt)}
 .vgbtns{display:inline-flex;gap:6px;flex:none;white-space:nowrap}
@@ -9414,9 +9414,11 @@ const DF_OPEN=new Set();
 // Statuswort eines Vorgangs als Text (wie in der Liste)
 // der Filter „Status“ nimmt dasselbe Wort wie die Spalte (vgStWort: vgStW, alle „fehlt: …“ als ein
 // Eintrag); feste Reihenfolge VG_STW_ORD, im Menü nur Wörter, die in Zeilen des Zeitraums vorkommen
-const VG_STW_ORD=['offen','verdächtig','Einkauf fehlt','Wert fehlt','fehlt: …','Kurs fehlt','Vorschlag','doppelt?','vertippt?','Reihenfolge','prüfen','geschätzt','ausstehend','fertig','ignoriert','nicht durchgeführt'];
+const VG_STW_ORD=['offen','verdächtig','Einkauf fehlt','Wert fehlt','fehlt: …','Kurs fehlt','Vorschlag','doppelt?','vertippt?','Reihenfolge','prüfen','geschätzt','ausstehend','fertig','ohne Ziel','ohne Herkunft','ignoriert','nicht durchgeführt'];
 const vgStWort=v=>{const w=vgStW(v);return /^fehlt: /.test(w)?'fehlt: …':w};
-function vgStW(v){const st=vgSt(v),T=VG_TD.get(v.id);if(T&&st!=='inc')return T.w;if(st==='open'){const m=S.wtx[v.mv[0]];return m&&m.sus?'verdächtig':'offen'}return st==='inc'?vgMiss(v):st==='dfx'?'ausstehend':VG_STT[st]||''}
+// Zeile einer Börse ohne Ziel bzw. Herkunft, wenn dazu kein Punkt in „Noch offen“ steht (Weg 3, „Ohne Steuer“): grau, ohne Aufforderung
+const vgOzW=v=>v.k==='bxaus'?'ohne Ziel':'ohne Herkunft';
+function vgStW(v){const st=vgSt(v),T=VG_TD.get(v.id);if(T&&st!=='inc')return T.w;if(st==='oz')return vgOzW(v);if(st==='open'){const m=S.wtx[v.mv[0]];return m&&m.sus?'verdächtig':'offen'}return st==='inc'?vgMiss(v):st==='dfx'?'ausstehend':VG_STT[st]||''}
 // Einträge einer Datei für die Übersicht: [{d, tm, was, q, st}], nach Zeit. f = {a, net} | {o, net} | {b}
 function fileRows(f,V){const R=[],vOf=k=>V.find(v=>v.mv.includes(k));
   if(f.b){const F=(S.bxF||[]).find(x=>x.id===f.b);if(!F)return R;const I=new Set(F.ids);
@@ -11761,7 +11763,7 @@ const giftHint=p=>(p?'Einkaufswert geschätzt mit dem Kurs am Geschenktag. ':'')
 let VG_RATE=new Set();
 // von Tag nicht durchgeführte Ein- und Auszahlungen („Declined“, status nicht 'ok') haben den Status „nicht
 // durchgeführt“ (no), grau, die Zeile halb blass wie ignorierte, keine „Wallet offen“, kein Ziel; das Tool rechnet sie nicht mit
-function vgSt(v){if(v.k==='ign')return 'ign';if(v.no)return 'no';if(v.k==='dfx')return 'dfx';if(v.k==='bxein'||v.k==='bxaus')return 'open';if(v.k==='open')return v.mv.some(k=>VG_SUGK.has(k))?'sug':'open';const cs=v.cx.map(cxById).filter(Boolean);
+function vgSt(v){if(v.k==='ign')return 'ign';if(v.no)return 'no';if(v.k==='dfx')return 'dfx';if(v.k==='bxein'||v.k==='bxaus')return offenHat(v.k)?'open':'oz';if(v.k==='open')return v.mv.some(k=>VG_SUGK.has(k))?'sug':'open';const cs=v.cx.map(cxById).filter(Boolean);
   if(cs.some(c=>cxMissing(c).length))return 'inc';if(cs.some(cxEst))return 'est';if(v.tag.some(id=>tagGiftEst(S.tag[id])))return 'est';
   // „In anderen Coin getauscht“, im weitergegebenen Einkaufswert stecken geschätzte Werte
   if(v.k==='tauschaus'&&VG_HX&&vgFl(v,VG_HX.F).some(f=>f.estV))return 'est';
@@ -11882,7 +11884,7 @@ function vgStH0(v,st){const SF=vgSrcFiles(v),o=`<span class="small vgor">${vgOri
   if(st==='dfx')return `<span class="vgsz vgs-dfx">${gl('dxpend','ausstehend')}</span>${o}`;
   if(T&&st!=='inc')return `<span class="vgsz vgs-${T.c}">${esc(T.w)}</span>${T.s?`<span class="small vgss">${esc(T.s)}</span>`:''}${kf}${o}`;
   if(st==='open'){const m=S.wtx[v.mv[0]],su=!!(m&&m.sus);return `<span class="vgsz vgs-${su?'sus':'open'}">${su?'verdächtig':'offen'}</span>${o}`}
-  return `<span class="vgsz vgs-${st}">${st==='inc'?esc(vgMiss(v)):VG_STT[st]}</span>${st==='rate'?'':kf}${o}`}
+  return `<span class="vgsz vgs-${st}">${st==='inc'?esc(vgMiss(v)):st==='oz'?vgOzW(v):VG_STT[st]}</span>${st==='rate'?'':kf}${o}`}
 // Farbe je Art (in grün-türkis, out koralle, sw violett, tag blau, mu grau), bei offenen Vorgängen die Signalfarbe
 const VG_KC={kauf:'in',bzein:'in',eingang:'in',hatte:'in',tauschein:'sw',rueckerst:'in',verkauf:'out',bezahlung:'out',weg:'out',gebuehr:'out',verloren:'out',tauschaus:'sw',tausch:'sw',tagein:'tag',tagaus:'tag',uebertrag:'mu',int:'mu',bruecke:'mu'};
 const vgKc=v=>VG_KC[v.k]||'mu';
@@ -13553,7 +13555,7 @@ function tdClick(e){
   // „Datei zuordnen“
   const wl=e.target.closest('[data-wlater]');if(wl){tdLeave(()=>wlReopen(wl.dataset.wlater));return}
   // „Wieder anzeigen“ bei „Mit ‚So lassen‘ erledigt“
-  const ko=e.target.closest('[data-keepon]');if(ko){keepOn(ko.dataset.keepon);toast('Der Punkt steht wieder in „Noch offen“.',2500);return}
+  const ko=e.target.closest('[data-keepon]');if(ko){const v=ko.dataset.keepon;keepOn(v);toast(offenHat(keepArt(v))?'Der Punkt steht wieder in „Noch offen“.':'Wieder angezeigt.',2500);return}
   // „ansehen“ bei einer gemerkten Ursache: „Alle Punkte“ und „Mit „So lassen“ erledigt“ aufklappen, den Eintrag zeigen und kurz hervorheben
   const kg=e.target.closest('[data-keepgo]');if(kg){TD_ALL=true;TD_KEEP=true;render();const b=[...$('wtodo').querySelectorAll('[data-keepon]')].find(x=>x.dataset.keepon==='k:'+kg.dataset.keepgo),p=b&&b.closest('.tdkp');
     if(p){p.scrollIntoView({block:'center'});p.classList.add('flash');setTimeout(()=>p.classList.remove('flash'),2000)}return}
@@ -13786,6 +13788,9 @@ function keepItems(){const L=[],BK=(S.balKeep||[]).length>0,C0=(S.cxKeep||[]).so
   for(const t of Object.values(S.tag))if(t.ocOk&&tagAnders(t)&&t.status==='ok')L.push({v:'o:'+t.id,g:1,t:`${t.kind==='ein'?'Einzahlung zu Tag':'Auszahlung von Tag'} mit einem anderen Coin vom ${fD(tagAT(t).date)}, ${usd(t.usd)}: verstanden`});
   return L}
 function keepH(){const L=keepItems();return `<details class="tdkeep"${TD_KEEP?' open':''}><summary>Mit „So lassen“ erledigt (${fI.format(L.length)})</summary>${L.length?L.map(x=>x.g?`<p class="tdkp small">${x.th||esc(x.t)} <button type="button" class="btn sm" data-keepon="${esc(x.v)}">zurücknehmen</button></p>`:`<p class="tdkp">${esc(x.t)} <button type="button" class="btn primary vgnb" data-keepon="${esc(x.v)}">Wieder anzeigen</button></p>`).join(''):'<p class="small">Keine.</p>'}</details>`}
+// Art des Punkts in „Noch offen“ zu einem behaltenen Punkt (Kennung vor dem Doppelpunkt, wie in keepItems), für offenHat
+const KEEP_ART={k:'gap',w:'bal',t:'tagq',b:'bvfee',e:'swapest',l:'swapland',o:'tagoc',d:'dup'};
+const keepArt=v=>{const k=v.slice(0,v.indexOf(':'));return k==='k'&&v.startsWith('k:rest|')?'rest':KEEP_ART[k]||''};
 function keepOn(v){const i=v.indexOf(':'),k=v.slice(0,i),x=v.slice(i+1);
   if(k==='k')S.cxKeep=S.cxKeep.filter(y=>y!==x);else if(k==='w'){const p=balKeepP(x);balKeepSet((S.balKeep||[]).filter(y=>{const q=balKeepP(y);return !(q.w===p.w&&q.c===p.c&&q.s===p.s&&q.diff===p.diff)}))}else if(k==='t'){const t=S.tag[x];if(t)delete t.wok}
   else if(k==='b'){const c=cxById(+x);if(c)delete c.bvFeeOk}
@@ -13870,7 +13875,10 @@ const openKurz=()=>(offenHat('bxaus')?'Noch offen: ':'')+'Die Coins sind aus der
 // ausstehend bei DFX.swiss (kein steuerlicher Vorgang)
 const DX_OPEN_TXT='Kein Verkauf: Die Coins sind bei DFX.swiss angekommen, noch nicht in deiner DFX-Datei. Bis dahin zählt das ohne Gewinn oder Verlust.';
 // Abgang an DFX.swiss mit bekanntem Ausgang (f.out: verkauft an einem späteren Tag, oder zurückgekommen), Name des Diensts aus dem Adressbuch (f.nm)
-const openTxt=f=>!(f&&f.dx)?(taxOff()?openKurz():OPEN_TXT):f.out?(f.out.t==='sold'?`Kein Verkauf: Die Coins gingen an ${esc(f.nm||'DFX.swiss')}. Der Verkauf zählt am ${fD(f.out.d)}.`:`Kein Verkauf: Die Coins gingen an ${esc(f.nm||'DFX.swiss')} und kamen am ${fD(f.out.d)} zurück.`):(taxOff()?DX_OPEN_TXT.replace(' Bis dahin zählt das ohne Gewinn oder Verlust.',''):DX_OPEN_TXT).replace('DFX.swiss',esc(f.nm||'DFX.swiss'));
+// Weg 3 und „Ohne Steuer“ ohne „Kein Verkauf: “ und statt „Der Verkauf zählt am …“, wann die Coins aus dem Bestand gingen
+const openTxt=f=>{if(!(f&&f.dx))return taxOff()?openKurz():OPEN_TXT;const nb=nurBestand(),kv=nb?'':'Kein Verkauf: ',nm=esc(f.nm||'DFX.swiss');
+  if(f.out)return f.out.t==='sold'?`${kv}Die Coins gingen an ${nm}. ${nb?`Die Coins gingen am ${fD(f.out.d)} aus dem Bestand.`:`Der Verkauf zählt am ${fD(f.out.d)}.`}`:`${kv}Die Coins gingen an ${nm} und kamen am ${fD(f.out.d)} zurück.`;
+  return (taxOff()?DX_OPEN_TXT.replace(' Bis dahin zählt das ohne Gewinn oder Verlust.',''):DX_OPEN_TXT).replace('Kein Verkauf: ',kv).replace('DFX.swiss',nm)};
 // Verkauf oder Gebühr aus den Coins, die bei DFX.swiss lagen (f.from)
 const dxFromTxt=f=>f&&f.from&&f.outD?`<p>${f.k==='verkauf'?'Verkauft wurden die Coins':'Das sind Coins'}, die am ${fD(f.outD)} an ${esc(f.nm||'DFX.swiss')} gingen.</p>`:'';
 // Text eines Abgangs, wenn die Steuer nicht rechnet (Weg 2, Weg 3, ohne Steuer): kein Einkaufswert der abgegebenen Coins, kein Gewinn, kein
@@ -13878,7 +13886,7 @@ const dxFromTxt=f=>f&&f.from&&f.outD?`<p>${f.k==='verkauf'?'Verkauft wurden die 
 function flowBestand(f){const P=[],pt=t=>`<p>${t}</p>`,kl=klWeg(),sale=f.gain!=null;
   if(sale&&kl)P.push(pt(`<b>Euro-Wert:</b> ${fE.format(f.eur)}. ${flowValText(f)}`));
   if(f.miss)P.push(pt(`Für ${fmtNum(akTeile(f).m)} ${f.coin} fehlt der Einkauf.${sale&&kl?' Ohne ihn steht er auch nicht in der Krypto-Liste.':''}`));
-  if(!sale){const t=f.move==='transfer'?'Kein Verkauf: Coins und Einkaufswert wandern in die andere Wallet.'+(f.qOut?QOUT_B:''):f.move==='swap'?'Der Einkaufswert geht auf den neuen Coin über.':f.move==='open'?openTxt(f):'';if(t)P.push(pt(t))}
+  if(!sale){const t=f.move==='transfer'?(nurBestand()?'':'Kein Verkauf: ')+'Coins und Einkaufswert wandern in die andere Wallet.'+(f.qOut?QOUT_B:''):f.move==='swap'?'Der Einkaufswert geht auf den neuen Coin über.':f.move==='open'?openTxt(f):'';if(t)P.push(pt(t))}
   const d=dxFromTxt(f);if(d)P.push(d);
   return P.length?`<div class="fxin">${P.join('')}</div>`:''}
 function flowDetail(f,DEw){if(taxOff())return flowBestand(f);
@@ -13913,11 +13921,15 @@ function flowDetail(f,DEw){if(taxOff())return flowBestand(f);
 // Menge von Coins: 2 bis 6 Nachkommastellen, so viele wie nötig (2,519387 statt 2,52)
 function fmtNum(v){if(v==null||isNaN(v))return '–';const r=+(+v).toFixed(6),d=Math.min(6,Math.max(2,(String(r).split('.')[1]||'').length));return fmtDec(r,d)}
 // Hinweis hinter einem Einkaufswert, wenn für einen Abgang (f) der Einkauf fehlt: fehlt er ganz, „ (Einkauf fehlt)“, fehlt er für einen Teil,
-// mit der Menge ohne Einkauf. Der Betrag davor bleibt der, mit dem das Tool rechnet. HTML (Coin maskiert).
+// mit der Menge ohne Einkauf. Der Betrag davor bleibt der, mit dem das Tool rechnet. akFehltT als Text (sp = Leerzeichen zwischen Menge und Coin,
+// für Excel), akFehlt als HTML (Coin maskiert).
 // Menge eines Abgangs mit Einkauf (k) und ohne (m)
 const akTeile=f=>{const k=(f.parts||[]).reduce((s,x)=>s+(x.miss?0:x.q),0);return {k,m:-f.q-k}};
-const akFehlt=f=>{if(!f||!f.miss)return '';const {k,m}=akTeile(f);
-  return k>1e-9&&m>1e-9?` (Einkauf fehlt für ${fmtNum(m)}\u00a0${esc(f.coin)})`:' (Einkauf fehlt)'};
+const akFehltT=(f,sp)=>{if(!f||!f.miss)return '';const {k,m}=akTeile(f);
+  return k>1e-9&&m>1e-9?` (Einkauf fehlt für ${fmtNum(m)}${sp}${f.coin})`:' (Einkauf fehlt)'};
+const akFehlt=f=>esc(akFehltT(f,'\u00a0'));
+// Verschenkt, ohne einen Teil mit bekanntem Einkauf: es gibt nichts zum Weitergeben
+const giveLeer=f=>!!(f&&f.give&&f.miss&&akTeile(f).k<=1e-9);
 // Einkaufswert, der bei „In anderen Coin getauscht“ auf den neuen Coin übergeht; f = Abgang, für den Hinweis, wenn der Einkauf fehlt
 const xferText=(v,o,f)=>`Einkaufswert ${fE.format(v)}${akFehlt(f)} geht auf deine ${esc(o||'neuen Coins')} über. Den brauchst du später für deren Steuer.`;
 function parseDe(v){v=String(v).trim().replace(/\s*(USDC|USDT|EUR|USD|€|%)\s*$/i,'');v=v.replace(/\s/g,'');if(!v)return NaN;if(/,\d{1,6}$/.test(v)||(/,/.test(v)&&!/\./.test(v)))v=v.replace(/\./g,'').replace(',','.');else if(/^-?[1-9]\d{0,2}(\.\d{3})+$/.test(v))v=v.replace(/\./g,'');else v=v.replace(/,/g,'');const n=parseFloat(v);return isNaN(n)?NaN:n}
@@ -14053,24 +14065,31 @@ function cxKaText(k,DE,card,oc){if(!k||CX_SW[k])return;const set=(id,h)=>{const 
   // „Bank“: der EZB-Wert neben „Euro laut Kontoauszug“ und als Satz unter dem Formular derselbe wie im Fenster der Tag-Zeile
   if(oc==='bk'){const d=$('cx-date').value;$('cx-ebanks').textContent=tagBankS(d&&q>0?tagEurKurs({date:d,time:cxTimeIn(),tz:'at',usd:q}):null)}
   const ks=oc==='bk'?TAG_BANK_SATZ():cxKaSatz(k,DE,card,C);$('cx-help').innerHTML=(ks?ks+' ':'')+gl('zahlen','Zahlen eingeben')}
+// Weg 3 und „Ohne Steuer“: wie ein Abgang den Bestand verlässt (Österreich und ohne Land zum Ø-Preis, Deutschland nach FIFO); alt = mit „die ältesten zuerst“
+const bestAus=(was,DE,alt=true)=>`Das Tool nimmt ${was} ${DE?'nach FIFO':'zum Ø-Preis'} aus dem Bestand${DE&&alt?', die ältesten zuerst':''}.`;
 // Der eine Satz unter dem Formular je Art (Übertrag und Geschenk erhalten: Wortlaut fest, Bezahlung erhalten: BZ_HINT)
 // Ohne Krypto-Rechnung (taxOff: Krypto-Liste, keine Krypto-Steuer, ohne Steuer) rechnet das Tool keinen Gewinn: Sätze und Begriffe
 // sagen dann, wo der Vorgang steht (klWeg: in der Krypto-Liste), oder nur, was der Wert ist.
 function cxKaSatz(k,DE,card,C){
-  const kl=klWeg(),off=taxOff();
+  const kl=klWeg(),off=taxOff(),nb=nurBestand();
   if(k==='kauf'){const ek=gl('fkek','Einkaufswert');
     return `Was du bezahlt hast, ist der ${!off?ek:glH(ek,kl?'Mit ihm rechnet deine Steuerberatung den Gewinn, wenn du die Coins später verkaufst oder damit bezahlst. Der Kauf steht in der Krypto-Liste.':'Der Einkaufswert ist, was du für die Coins bezahlt hast.')} deiner ${C}${DE?`, das Datum ihr ${gl('fkkd','Kaufdatum')}`:''}.`}
   if(k==='verkauf')return kl?'In der Krypto-Liste steht der Verkauf mit dem, was du bekommen hast.':off?'':`Das Tool rechnet den Gewinn aus dem, was du bekommen hast, und dem Einkaufswert deiner ${C}.`;
+  if(k==='bezahlung'&&nb)return bestAus(`die bezahlten ${C}`,DE);
   if(k==='bezahlung')return `Steuerlich ist diese Zahlung ein Verkauf deiner ${C} zum ${card?'Wert der Zahlung':'Kaufpreis laut Beleg'}.`;
+  if(k==='gebuehr'&&nb)return bestAus('die Gebühr',DE);
   if(k==='gebuehr'){const g=gl('fkklvk','kleiner Verkauf');
     return `Die Gebühr zählt als ${!off?g:glH(g,(DE||!landSicht()?'Steuerlich ein Verkauf zum Tageswert (Menge ÷ EZB-Kurs).':'Steuerlich bezahlst du damit eine Leistung (EStR Rz 6178v): ein Verkauf zum Tageswert (Menge ÷ EZB-Kurs).')+' Meist geht es um Cents.'+(kl?' Sie steht in der Krypto-Liste.':''))} zum Tageswert.`}
+  if(k==='verloren'&&nb)return bestAus('verlorene Coins',DE);
   if(k==='verloren')return `${DE?'Die Posten gehen nach FIFO weg':'Die Coins gehen zum Ø-Preis weg'}, ${gl('fkogv','ohne Gewinn oder Verlust')}.`;
-  if(k==='bzein')return BZ_HINT;
+  if(k==='bzein')return landSicht()?BZ_HINT:'Der Wert beim Erhalt ist der Einkaufswert der Coins.';
   // Wortlaut fest, der Begriff sagt, wann das genau so gilt
   if(k==='rueckerst')return `Das Tool ${gl('fkrg','zieht diese Menge von der Zahlung ab')}.`;
   if(k==='hatte')return DE?`Das Datum ist ihr ${gl('fkkd','Kaufdatum')}.`:'Das Datum ist der Tag, an dem du die Coins bekommen hast.';
   if(k==='tagein'||k==='tagaus')return `Das Tool rechnet die Zeile wie eine Zeile aus den ${gl('fktagd','Tag-Daten')}.`;
+  if(k==='uebertrag'&&nb)return (DE?'Die Posten wandern mit Kaufdatum und Einkaufswert in die andere Wallet, die ältesten zuerst (FIFO). ':'Coins und Einkaufswert wandern in die andere Wallet. ')+bestAus('eine Gebühr',DE,false);
   if(k==='uebertrag')return `Der Übertrag selbst ist ${gl('fkkvu','kein Verkauf')}. Die Gebühr zählt als kleiner Verkauf zum Tageswert.`;
+  if(k==='weg'&&nb)return `${bestAus(gl('fkgvs','verschenkte Coins'),DE)} Die beschenkte Person übernimmt ${DE?'Einkaufswert und Kaufdatum':'deinen Einkaufswert'}.`;
   if(k==='weg')return `Ein Geschenk ist ${gl('fkgkv','kein Verkauf')}. Die beschenkte Person übernimmt ${DE?'Einkaufswert und Kaufdatum':'deinen Einkaufswert'}.`;
   if(k==='eingang')return `Ein Geschenk ist ${gl('fkgkk','kein Kauf')}. Du übernimmst ${landSicht()?'Einkaufswert und Kaufdatum':'den Einkaufswert'} der Person, die es dir geschenkt hat.`;
   return ''}
@@ -14106,8 +14125,10 @@ function cxSwBegr(k,B,H){return {
     :`Verkaufspreis deiner ${H} und Einkaufswert deiner ${B} sind derselbe Wert: was die ${B} am Tausch-Tag wert waren. Der Tausch-Tag ist ihr Kaufdatum.\nDen Gewinn deiner ${H} rechnet das Tool nicht. ${SW_ANDERE}`}}
 // Satz unter dem Formular: höchstens einer, der Rest steckt in den Begriffen
 function cxSwSatz(k,DE,B,H,T){const kv=gl('swkv','kein Verkauf'),vk=glH(gl('swvk','ein Verkauf und ein Kauf'),T.swvk);
-  // „Ohne Steuer“: nur, was mit dem Einkaufswert passiert, ohne Land und ohne „kein Verkauf“
-  if(!landSicht())return k==='tausch'?`Der Einkaufswert der ${H} geht auf die ${B} über.`:`Deine ${B} übernehmen den Einkaufswert der ${H}.`;
+  // Weg 3 und „Ohne Steuer“: nur, was mit dem Einkaufswert passiert, ohne Land und ohne „kein Verkauf“; Deutschland mit dem Tageswert als neuem
+  // Einkaufswert bzw. FIFO
+  if(nurBestand()){if(DE)return k==='tausch'?`Deine ${B} bekommen als Einkaufswert den Tageswert am Tausch-Tag.`:k==='tauschein'?`Deine ${B} bekommen als Einkaufswert ihren Wert am Tausch-Tag.`:bestAus(`die ${H}`,true);
+    return k==='tausch'?`Der Einkaufswert der ${H} geht auf die ${B} über.`:`Deine ${B} übernehmen den Einkaufswert der ${H}.`}
   if(k==='tauschaus'&&!DE&&$('cx-nft').checked)return `Mit dem Häkchen ist dieser Tausch ein Verkauf deiner ${H}.`;
   if(k==='tausch')return DE?`In Deutschland ist das ${vk}: Du verkaufst die ${H} zum Tageswert und kaufst die ${B}.`:`In Österreich ist das ${kv}. Der Einkaufswert der ${H} geht auf die ${B} über.`;
   return DE?`In Deutschland ist dieser Tausch ${vk}: Du verkaufst die ${H} und kaufst die ${B}.`:`In Österreich ist dieser Tausch ${kv}. Deine ${B} übernehmen den Einkaufswert der ${H}.`}
@@ -14170,9 +14191,11 @@ function cxHelp(){
      if(ok&&!o)C.insertAdjacentHTML('beforeend',`<option value="${v}">${n}</option>`);else if(!ok&&o){if(C.value===v)C.value='USDC';o.remove()}}
    const oc=ok&&(C.value===TAG_OC||C.value===CX_BANK);sh('cx-wallet-l',!oc);if(oc)sh('cx-fee-l',false);$('cx-qty-l').firstChild.textContent=oc?'Betrag in USD':'Menge';$('cx-qty').placeholder=oc?'in USD':'Menge'}
   sh('cx-feein-h',!!f.feeIn);sh('cx-feep-w',!f.tag);$('cx-feep').setAttribute('aria-label',pay?'Gebühr in Prozent vom abgebuchten Betrag':'Gebühr in Prozent vom Wert');
-  // KESt und „keine Kryptowährung“ nur in Österreich. Ausgeblendet behalten die Felder den gespeicherten Wert, beim Speichern bleibt er.
+  // KESt und „keine Kryptowährung“ nur in Österreich, „keine Kryptowährung“ nicht auf Weg 3. Ausgeblendet behalten die Felder den gespeicherten
+  // Wert, beim Speichern bleibt er.
+  const nft=landSicht()==='AT'&&!nurBestand();
   sh('cx-kest-l',f.kest&&landSicht()==='AT');sh('cx-kestv-l',$('cx-kest').checked);
-  sh('cx-nft-l',f.recv&&landSicht()==='AT');sh('cx-recv-l',f.recv&&(DE||landSicht()==='AT'&&$('cx-nft').checked));
+  sh('cx-nft-l',f.recv&&nft);sh('cx-recv-l',f.recv&&(DE||nft&&$('cx-nft').checked));
   // bei einer Zahlung ist „Wert“ ein Begriff (Beleg oder abgebuchter Betrag minus Gebühr)
   // Der Wert heißt je Art (cxKaText); bei den Tausch-Arten setzt cxSwText die Überschrift
   {const t=k==='tauschein'?(DE?'Wert in Euro':'Einkaufswert in Euro'):f.cur?'Wert':'Wert in Euro';$('cx-eur-t').textContent=t}
@@ -14835,14 +14858,14 @@ const KR_SATZ=(alle,mitB)=>'Jeder Vorgang mit Einkaufswert, Gewinn oder Verlust 
 const KL_SATZ='Alle Vorgänge mit USDC und USDT außer Überträgen zwischen eigenen Wallets. Bei Tauschen mit anderen Coins steht die Menge des anderen Coins, Käufe und Verkäufe anderer Coins stehen nicht hier.';
 const KE_SATZ='Die Krypto-Einträge, von Hand und aus Dateien von Wallets und Börsen. Aus ihnen ist das Blatt „Krypto-Rechnung“ gerechnet.';
 function xlKrypto(fl,o){const DE=!!o.DE,NR=o.nr||(()=>''),lab0=o.lab;o=Object.assign({},o,{lab:f=>xlLab(f,lab0(f),!o.alle)});
-  const giveX=f=>!f.give?'':DE?' (Zum Weitergeben: '+f.give.map(x=>`${fmtNum(x.q)} ${f.coin} gekauft am ${fD(x.kd)}, Einkaufswert ${fE.format(x.ak)}`).join(', ')+')':` (Zum Weitergeben: ${fmtNum(f.give.q)} ${f.coin}, Ø-Preis ${fDec(f.give.avg,4)} €)`;
+  const giveX=f=>!f.give?'':giveLeer(f)?' (Zum Weitergeben: Einkauf fehlt)':DE?' (Zum Weitergeben: '+f.give.map(x=>`${fmtNum(x.q)} ${f.coin} gekauft am ${fD(x.kd)}, Einkaufswert ${fE.format(x.ak)}`).join(', ')+')':` (Zum Weitergeben: ${fmtNum(f.give.q)} ${f.coin}, Ø-Preis ${fDec(f.give.avg,4)} €)`;
   const kr=[[X.B('aus'),X.B('Datum'),X.B('Vorgang'),X.B('Wallet'),X.B('Coin'),X.B('Coins rein/raus'),X.B(o.alle?'Euro-Wert (Erlös)':'Euro-Wert'),X.B(DE?'Werbungskosten':'Gebühr'),X.B('Einkaufswert der Coins'),X.B('Gewinn/Verlust'),...(DE?[X.B('davon steuerpflichtig')]:[]),X.B('Coins danach'),X.B('Einkaufswert danach'),...(DE?[]:[X.B('Ø-Preis danach (EUR je Coin)')])]];
   // Eine ganz erstattete Zahlung zeigt den Einkaufswert, der den Topf verlässt (abT), und
   // „(erstattet am …)“, Euro-Wert und Gewinn/Verlust leer. Eine teilweise erstattete Zahlung steht in zwei Zeilen: der bezahlte Teil
   // (Gewinn/Verlust lässt sich nachrechnen) und der erstattete Teil mit seinem Einkaufswert; „danach“ geht über beide Zeilen auf. Tage aus kxRueck.
   const zeile=(f,lab,q,eur,fee,ak,gain,tg,qa,aka)=>[NR(f),X.D(f.d),lab,wDispW(f.w),f.coin,X.Q(q),eur,fee,ak,gain,...(DE?[tg]:[]),X.Q(qa),X.E(aka),...(DE?[]:[qa>1e-9&&aka?X.R(aka/qa):''])];
   const am=f=>(f.erst||[]).map(fD).join(', ');
-  for(const f of fl){const lab=o.lab(f)+(f.miss?' (Einkauf fehlt)':'')+(f.kest?' (KESt abgezogen'+(f.kestEur>0?' '+fE.format(f.kestEur):'')+')':'')+(f.xfer!=null?` (Einkaufswert ${fE.format(f.xfer)} geht auf ${f.other} über)`:'')+giveX(f);
+  for(const f of fl){const lab=o.lab(f)+akFehltT(f,' ')+(f.kest?' (KESt abgezogen'+(f.kestEur>0?' '+fE.format(f.kestEur):'')+')':'')+(f.xfer!=null?` (Einkaufswert ${fE.format(f.xfer)} geht auf ${f.other} über)`:'')+giveX(f);
     if(f.storno&&f.abT!=null){kr.push(zeile(f,o.lab(f)+(am(f)?` (erstattet am ${am(f)})`:''),f.q,'','',X.E(f.abT),'','',f.qa,f.aka));continue}
     if(f.qS!=null&&f.abT!=null){const Q=Math.abs(f.q),qE=Q-f.qS,akE=centRund(f.abT-f.akS);
       kr.push(zeile(f,lab+' (bezahlter Teil)',-f.qS,f.eur!=null&&isFinite(f.eur)?X.E(f.eur):'',f.fee>0?X.E(f.fee):'',f.ak!=null?X.E(f.ak):'',f.gain!=null?X.E(f.gain):'',f.taxGain!=null?X.E(f.taxGain):'',f.qa+qE,centRund(f.aka+akE)));
@@ -14923,16 +14946,18 @@ function xlEigene(list,o){const ST=!!o.steuer,DE=!!o.DE,LI=!!o.liste;let C0=o.C0
   const gv={};for(const f of C0.flow)if(f.give&&f.cx!=null)gv[f.cx]=f;
   const bzE={};for(const f of C0.flow)if(f.k==='bzein'&&f.cx!=null&&isFinite(f.eur))bzE[f.cx]=f.eur;
   const xf={},xes={};for(const f of C0.flow)if(f.xfer!=null&&f.cx!=null){xf[f.cx]=f.xfer;if(f.estV)xes[f.cx]=1}
+  // Menge ohne Einkauf, wo das Tool den Einkaufswert weitergibt (übertragener Einkaufswert, Zum Weitergeben); die Spalte nur, wenn es eine gibt
+  const mf={};for(const f of C0.flow)if((f.xfer!=null||f.give)&&f.miss&&f.cx!=null)mf[f.cx]=akTeile(f).m;const MF=list.some(c=>mf[c.i]!=null);
   // [Kopf, Breite, Wert(c, ev, ve, gt)]; die Steuer-Excel behält Datum, Was, Wallet, Coin und Menge immer, die anderen Spalten nur mit Inhalt
   const col=[['Datum',11,c=>X.D(c.date)],['Was',28,c=>ST||kindL(c)===KIND[c.kind]?xlArt(c,ST):kindL(c)],['Wallet',14,c=>c.wallet],['Nach',14,c=>c.to||''],['Coin',6,c=>c.coin],['Menge',12,c=>X.Q(c.qty)],
     ...(QI?[['Angekommen',12,c=>c.kind==='uebertrag'&&c.qtyIn>0?X.Q(c.qtyIn):'']]:[]),['in Coin',7,c=>c.coin2||''],['Menge erhalten',13,c=>c.qty2?X.Q(c.qty2):''],['anderer Coin (in/aus)',14,c=>c.other||''],
     ...(BQ?[['Bekommen',13,c=>c.kind==='tauschaus'&&c.otherQ>0?X.Q(c.otherQ):'']]:[]),...(OQ?[['Hergegeben',13,c=>c.kind==='tauschein'&&c.otherQ>0?X.Q(c.otherQ):'']]:[]),['Währung',8,(c,ev)=>ev?(c.cur==='USD'?'USD':'EUR'):bzE[c.i]!=null?'EUR':''],['Betrag USD',12,c=>c.cur==='USD'&&c.usd!=null?X.N(c.usd):''],
     ['Euro',12,(c,ev,ve)=>ev&&isFinite(ve)&&!cxMissing(c).length?X.E(ve):bzE[c.i]!=null?X.E(bzE[c.i]):(c.kind==='tauschaus'&&c.eur>0?X.E(c.eur):'')],['Euro geschätzt',9,c=>(ST?cxEst(c):c.est)||xes[c.i]?'ja':''],
-    ['Einkaufswert übertragen',16,c=>xf[c.i]!=null?X.E(xf[c.i]):''],['Kaufdatum der schenkenden Person',14,c=>c.gd?X.D(c.gd):''],['Kaufdatum geschätzt',10,c=>c.kind==='eingang'&&(c.estD||(DE&&!c.gd))?'ja':''],
+    ['Einkaufswert übertragen',16,c=>xf[c.i]!=null?X.E(xf[c.i]):''],...(MF?[['Einkauf fehlt',12,c=>mf[c.i]!=null?X.Q(mf[c.i]):'']]:[]),['Kaufdatum der schenkenden Person',14,c=>c.gd?X.D(c.gd):''],['Kaufdatum geschätzt',10,c=>c.kind==='eingang'&&(c.estD||(DE&&!c.gd))?'ja':''],
     ...CX_GEB_H.map((h,k)=>[h,10,c=>cxGeb(c)[k]]),['KESt abgezogen',9,c=>c.kest?'ja':''],['KESt EUR',10,c=>c.kestEur>0?X.E(c.kestEur):''],['keine Kryptowährung (NFT)',10,c=>c.nft?'ja':''],
     ['Zum Weitergeben (Verschenkt)',40,(c,ev,ve,gt)=>gt],...(ST?[]:[['Notiz',30,c=>c.note||'']]),...(HW?[['Herkunft',11,c=>cxOrigN(c)]]:[])].filter(k=>!OR||!['Einkaufswert übertragen','Zum Weitergeben (Verschenkt)'].includes(k[0]));
   const LS=xlSortE(list),rows=LS.map(c=>{const ev=CX_FIELDS[c.kind]&&CX_FIELDS[c.kind].eur,ve=ev?cxEur(c):null;
-    const g=gv[c.i],gt=!g?'':DE?g.give.map(x=>`${fmtNum(x.q)} ${c.coin} gekauft am ${fD(x.kd)}, Einkaufswert ${fE.format(x.ak)}`).join(', '):`${fmtNum(g.give.q)} ${c.coin}, Ø-Preis ${fmtDec(g.give.avg,4)} €, Einkaufswert ${fE.format(g.give.q*g.give.avg)}`;
+    const g=gv[c.i],gt=!g?'':giveLeer(g)?'Einkauf fehlt':DE?g.give.map(x=>`${fmtNum(x.q)} ${c.coin} gekauft am ${fD(x.kd)}, Einkaufswert ${fE.format(x.ak)}`).join(', '):`${fmtNum(g.give.q)} ${c.coin}, Ø-Preis ${fmtDec(g.give.avg,4)} €, Einkaufswert ${fE.format(g.give.q*g.give.avg)}`;
     return col.map(k=>k[2](c,ev,ve,gt))});
   // dazu „in Coin“ und „Menge erhalten“ (Tausch USDC ↔ USDT), „Bekommen“ und „Hergegeben“ (Tausch mit einem anderen Coin), je nur mit Inhalt;
   // bei Tauschen bleiben Betrag USD, Euro und „Euro geschätzt“ leer. Oben der Satz (Wortlaut fest).
@@ -15492,6 +15517,9 @@ const CX_WEGE=[['Krypto-Steuer mit diesem Tool rechnen','Gewinn und Verlust dein
 const cxWeg=()=>S.ui.cxIncl!==false?1:S.ui.cxListe===true?2:3;
 // Weg 2 mit Land: Die Krypto-Liste kommt in die Steuer-Excel („Noch offen“ zeigt dann die Punkte, die sie ändern)
 const klWeg=()=>!!landSicht()&&cxWeg()===2;
+// Weg 3 und „Ohne Steuer“: das Tool führt nur den Bestand (keine Krypto-Rechnung, keine Krypto-Liste); Sätze sagen dann nur, was mit Bestand
+// und Einkaufswert passiert
+const nurBestand=()=>taxOff()&&!klWeg();
 // Gibt es Wallet-Dateien (Bewegungen)? Für den Satz zu „aus“ in der Karte „Krypto {Jahr}“ (cxUsdDaten)
 const cxWDaten=()=>Object.keys(S.wtx||{}).length>0;
 // eine Wurzel dafür, ob die Karte „Krypto {Jahr}“ im Reiter Steuer
@@ -16802,10 +16830,10 @@ ${ECB_CITE}`},
   fkbez:{t:'Bezahlt',h:'Was du bezahlt hast, mit Gebühr, so wie es in deiner Kaufbestätigung steht. Bei Bitvavo z. B. „Bezahlt 1.980,00 €“ inkl. 1,98 € Gebühr: Trage 1980 ein.\nHast du in Dollar bezahlt, wähle USD. Das Tool rechnet zum EZB-Kurs des Tages in Euro um.'+CX_CARD+'\nKennst du den Betrag nicht, klicke auf „≈“. Das Tool trägt dann den Tageswert ein (Menge ÷ EZB-Kurs am Datum), als Schätzung.'},
   fkdgeb:{t:'davon Gebühr',h:'Die Gebühr steckt schon in „Bezahlt“. Das Tool rechnet sie nicht noch einmal. Mit dem Feld „%“ rechnet es die Gebühr aus dem bezahlten Betrag.'},
   fkek:{t:'Einkaufswert',h:'Mit ihm rechnet das Tool den Gewinn, wenn du die Coins später verkaufst oder damit bezahlst.'},
-  fkkd:{t:'Kaufdatum',h:'In Deutschland zählt das Datum für die Haltefrist: Ein Jahr nach dem Kauf ist ein Verkauf dieser Coins steuerfrei.'},
+  fkkd:{t:'Kaufdatum',h:'In Deutschland zählt das Datum für die Haltefrist: Ein Jahr nach dem Kauf ist ein Verkauf dieser Coins steuerfrei.',nbde:'Nach dem Kaufdatum ordnet das Tool die Posten: Die ältesten gehen zuerst weg (FIFO).'},
   fkvk:{t:'Verkauft',h:'Die Menge, die weggegangen ist, so wie sie im Verlauf deiner Börse oder Wallet steht. Auch eine Abhebung am Bankomaten ist ein Verkauf.'},
   fkbek:{t:'Bekommen',h:'Der Betrag, der bei dir angekommen ist. So steht er auf deinem Kontoauszug oder in der Verkaufsbestätigung der Börse.\nHast du Dollar bekommen, wähle USD. Das Tool rechnet zum EZB-Kurs des Tages in Euro um.'+CX_CARD+'\nKennst du den Betrag nicht, klicke auf „≈“. Das Tool trägt dann den Tageswert ein (Menge ÷ EZB-Kurs am Datum), als Schätzung.'},
-  fkvgeb:{t:'Gebühr',h:'Hat die Börse eine Gebühr abgezogen, trage sie hier ein. Sie wird vom Erlös abgezogen.',de:'Hat die Börse eine Gebühr abgezogen, trage sie hier ein. Sie wird vom Erlös abgezogen. Die Gebühr zählt als Werbungskosten.'},
+  fkvgeb:{t:'Gebühr',h:'Hat die Börse eine Gebühr abgezogen, trage sie hier ein. Sie wird vom Erlös abgezogen.',de:'Hat die Börse eine Gebühr abgezogen, trage sie hier ein. Sie wird vom Erlös abgezogen. Die Gebühr zählt als Werbungskosten.',nbde:'Hat die Börse eine Gebühr abgezogen, trage sie hier ein. Sie wird vom Erlös abgezogen.'},
   fkabg:{t:'Abgebucht',h:'Die Coins, die laut Wallet abgebucht wurden, mit Gebühr.'},
   fkkpb:{t:'Kaufpreis laut Beleg',h:'Der Preis, der auf dem Beleg steht, in der Währung des Geschäfts. Nicht der abgebuchte Betrag. Hast du in Dollar bezahlt, wähle USD. Das Tool rechnet zum EZB-Kurs des Tages in Euro um.\n<b>Ohne Beleg:</b> Wähle USD, trage bei „Gebühr“ die Gebühr ein und klicke auf „≈“. Dann gilt abgebuchter Betrag minus Gebühr. Der Wert gilt als geschätzt.'},
   fkpgeb:{t:'Gebühr',h:'Die Gebühr, die zusätzlich zum Kaufpreis abgebucht wurde. Ohne Beleg rechnet das Tool mit ihr den Wert (siehe „Kaufpreis laut Beleg“).'},
@@ -16822,12 +16850,14 @@ ${ECB_CITE}`},
   fkgeb:{t:'Gebühr',h:'Coins, die als Gebühr weggehen, z. B. die Netzwerkgebühr bei einem Übertrag. Die Menge siehst du im Verlauf deiner Wallet.'},
   fkklvk:{t:'kleiner Verkauf',h:'Steuerlich bezahlst du damit eine Leistung (EStR Rz 6178v): Das Tool rechnet sie als Verkauf zum Tageswert (Menge ÷ EZB-Kurs). Meist geht es um Cents.',de:'Das Tool rechnet sie als Verkauf zum Tageswert (Menge ÷ EZB-Kurs). Meist geht es um Cents. Deine Steuerberatung bekommt dazu eine Frage in der Zusammenfassung.'},
   fkverl:{t:'Verloren',h:'Coins, die durch Diebstahl, Betrug, einen Hack oder einen verlorenen Schlüssel weg sind.'},
-  fkogv:{t:'ohne Gewinn oder Verlust',h:'Diebstahl, Betrug, Hack oder ein verlorener Schlüssel sind in Österreich keine Veräußerung. Ein Verlust ist daher nicht absetzbar.',de:'Ob ein Verlust absetzbar ist, ist in Deutschland nicht eindeutig geregelt. Kläre das mit deiner Steuerberatung.',o:'Das Tool nimmt verlorene Coins zum Ø-Preis aus dem Bestand.'},
+  fkogv:{t:'ohne Gewinn oder Verlust',h:'Diebstahl, Betrug, Hack oder ein verlorener Schlüssel sind in Österreich keine Veräußerung. Ein Verlust ist daher nicht absetzbar.',de:'Ob ein Verlust absetzbar ist, ist in Deutschland nicht eindeutig geregelt. Kläre das mit deiner Steuerberatung.'},
   fkbzb:{t:'Bekommen',h:'Coins, die du direkt als Bezahlung für eine Leistung bekommen hast. Provisionen von Tag gehören nicht dazu.'},
   fkbzek:{t:'Einkaufswert',h:'Das Tool nimmt den Tageswert am Eingangstag: Menge ÷ EZB-Kurs (1 Coin = 1 USD). Die Coins gehen mit diesem Wert in den Ø-Preis der Wallet.',de:'Das Tool nimmt den Tageswert am Eingangstag: Menge ÷ EZB-Kurs (1 Coin = 1 USD). An diesem Tag beginnt die Haltefrist.'},
   fkzur:{t:'Zurückbekommen',h:'Coins, die du zurückbekommst, z. B. nach einer Rücksendung.'},
   fkrg:{t:'zieht diese Menge von der Zahlung ab',h:'Die Zahlung zählt dann nur mit dem Rest als Verkauf, die Coins kommen mit ihrem ursprünglichen Einkaufswert zurück. Das gilt im selben Jahr. Kommt die Erstattung erst im nächsten Jahr, bleibt die Zahlung ein Verkauf und die Coins zählen als Zugang zum Tageswert.\nIst die Rückerstattung größer als die Zahlung, zählt der Teil darüber als Zugang zum Tageswert.',
-    de:'Die Zahlung zählt dann nur mit dem Rest als Verkauf, die Coins kommen mit ihrem ursprünglichen Einkaufswert und Kaufdatum zurück. Das gilt im selben Jahr. Kommt die Erstattung erst im nächsten Jahr, bleibt die Zahlung ein Verkauf und die Coins zählen als Kauf zum Tageswert.\nIst die Rückerstattung größer als die Zahlung, zählt der Teil darüber als Kauf zum Tageswert.'},
+    de:'Die Zahlung zählt dann nur mit dem Rest als Verkauf, die Coins kommen mit ihrem ursprünglichen Einkaufswert und Kaufdatum zurück. Das gilt im selben Jahr. Kommt die Erstattung erst im nächsten Jahr, bleibt die Zahlung ein Verkauf und die Coins zählen als Kauf zum Tageswert.\nIst die Rückerstattung größer als die Zahlung, zählt der Teil darüber als Kauf zum Tageswert.',
+    nb:'Die Coins kommen mit ihrem ursprünglichen Einkaufswert zurück. Das gilt im selben Jahr. Kommt die Erstattung erst im nächsten Jahr, kommen sie mit dem Tageswert zurück.\nIst die Rückerstattung größer als die Zahlung, kommt der Teil darüber mit dem Tageswert dazu.',
+    nbde:'Die Coins kommen mit ihrem ursprünglichen Einkaufswert und Kaufdatum zurück. Das gilt im selben Jahr. Kommt die Erstattung erst im nächsten Jahr, zählen die Coins als Kauf zum Tageswert.\nIst die Rückerstattung größer als die Zahlung, kommt der Teil darüber mit dem Tageswert dazu.'},
   fkhat:{t:'Bestand vor dem Start',h:'Coins, die du schon hattest, bevor du mit dem Tool angefangen hast. Rechnerisch ist das ein Kauf. Der eigene Name zeigt dir und deiner Steuerberatung, was gemeint ist.'},
   fkhek:{t:'Einkaufswert',h:'Was du damals bezahlt hast, inklusive Kaufgebühren. Kennst du ihn nicht, klicke auf „≈“. Das Tool trägt dann den Tageswert ein (Menge ÷ EZB-Kurs am Datum), als Schätzung.'},
   fkblt:{t:'Betrag laut Tag',h:'Der Betrag, wie Tag ihn zeigt. Bei „Anderer Coin“ in USD.'},
@@ -16839,8 +16869,10 @@ ${ECB_CITE}`},
   fkugeb:{t:'Gebühr',h:'Der Unterschied zwischen „Abgeschickt“ und „Angekommen“. Das Tool rechnet ihn aus, du trägst ihn nicht ein.'},
   fkkvu:{t:'kein Verkauf',h:'Der Einkaufswert wandert mit.',de:'Die Posten wandern mit Kaufdatum und Einkaufswert mit, die ältesten zuerst (FIFO).'},
   fkher:{t:'Hergegeben',h:'Die Menge, die du verschenkt oder weitergegeben hast.'},
+  fkgvs:{t:'verschenkte Coins',h:'Hast du damit etwas bezahlt oder Schulden zurückgezahlt, wähle „Zahlung“.\nGrößere Schenkungen müssen gemeldet werden (unter Angehörigen ab 50.000 € in einem Jahr, sonst ab 15.000 € in fünf Jahren).',
+    o:'Hast du damit etwas bezahlt oder Schulden zurückgezahlt, wähle „Zahlung“.',de:'Hast du damit etwas bezahlt oder Schulden zurückgezahlt, wähle „Zahlung“.'},
   fkgkv:{t:'kein Verkauf',h:'Die Coins gehen zum Ø-Preis weg, ohne Gewinn oder Verlust. Hast du damit etwas bezahlt oder Schulden zurückgezahlt, wähle „Zahlung“: Das ist steuerlich ein Verkauf.\nGrößere Schenkungen müssen gemeldet werden (unter Angehörigen ab 50.000 € in einem Jahr, sonst ab 15.000 € in fünf Jahren).',
-    o:'Die Coins gehen zum Ø-Preis weg, ohne Gewinn oder Verlust. Hast du damit etwas bezahlt oder Schulden zurückgezahlt, wähle „Zahlung“: Das ist steuerlich ein Verkauf.',de:'Die Posten gehen nach FIFO weg, ohne Gewinn. Hast du damit etwas bezahlt oder Schulden zurückgezahlt, wähle „Zahlung“: Das ist steuerlich ein Verkauf.'},
+    de:'Die Posten gehen nach FIFO weg, ohne Gewinn. Hast du damit etwas bezahlt oder Schulden zurückgezahlt, wähle „Zahlung“: Das ist steuerlich ein Verkauf.'},
   fkwg:{t:'Zum Weitergeben',h:'Die beschenkte Person übernimmt deinen Einkaufswert. Gib ihr Menge, Ø-Preis und Einkaufswert weiter. Das Tool rechnet sie aus deinem Bestand an diesem Tag.',de:'Die beschenkte Person übernimmt Kaufdatum und Einkaufswert. Gib ihr die Posten weiter. Das Tool rechnet sie aus deinem Bestand an diesem Tag (FIFO).'},
   fkgbek:{t:'Bekommen',h:'Die Menge, die bei dir angekommen ist.'},
   fkgkk:{t:'kein Kauf',h:'Du übernimmst den Einkaufswert der schenkenden Person (§ 27a Abs. 4 Z 1 EStG). Er geht am Tag des Geschenks in deinen Ø-Preis ein. Frage sie danach.',de:'Du übernimmst Einkaufswert und Kaufdatum der schenkenden Person (§ 23 Abs. 1 Satz 3 EStG): Die Haltefrist läuft ab ihrem Kauf weiter. Frage sie danach.',
@@ -16873,9 +16905,9 @@ ${ECB_CITE}`},
   // Wortlaut fest: Kopf der Spalte „Zuordnung“ in der Tabelle der Bewegungen (VG_TH)
   zuordnung:{t:'Zuordnung',h:'Womit diese Bewegung verbunden ist: mit einer Ein- oder Auszahlung bei Tag („Tag“) oder mit einem Vorgang, dann steht hier sein Name, z. B. „Kauf“ oder „Aufladung“. „offen“ heißt: noch mit nichts verbunden. Steht hier „ignoriert“ oder „verdächtig“, zählt die Bewegung nicht. Bei „ausstehend“ sind die Coins schon aus der Wallet weg, ein Verkauf ist es noch nicht. Der Status des Vorgangs steht rechts in seiner Zeile.'},
   vgstatus:{t:'Status',h:'<b>fertig</b> = alles da, der Vorgang zählt. <b>Kurs fehlt</b> = für diesen Tag ist noch kein Kurs geladen, der Euro-Wert fehlt. <b>offen</b> = noch nicht entschieden, steht unter „Noch offen“. <b>Vorschlag</b> = das Tool hat eine Idee, darunter klein welche (z. B. „Übertrag zu Bitvavo?“, Übertrag = Coins zwischen zwei deiner Wallets). <b>doppelt?</b> = steht vielleicht zweimal da (an beiden Zeilen). <b>Einkauf fehlt</b> = für diesen Abgang kennt das Tool den Einkauf nicht. <b>vertippt?</b>, <b>Reihenfolge</b>, <b>prüfen</b> = bitte ansehen, Einzelheiten in „Noch offen“. <b>Wert fehlt</b> = der Eintrag zählt erst, wenn der Wert drin ist (sonst steht da, was fehlt). <b>geschätzt</b> = der Wert ist geschätzt. <b>ignoriert</b> = zählt nicht. <b>verdächtig</b> = winziger Betrag, vermutlich ein Betrugsversuch.'},
-  'k-rw2':{t:'Rechenwege',h:'Für jeden Vorgang: Euro-Wert und was danach im Topf liegt. Immer vom ältesten zum neuesten Vorgang.'},
-  'k-rwb':{t:'Bestand je Vorgang',h:'Für jeden Vorgang, was danach im Topf liegt: Menge, Einkaufswert und Ø-Preis. Immer vom ältesten zum neuesten Vorgang.'},
-  'k-rw':{t:'Rechenwege',h:'Für jeden Vorgang, wie das Tool gerechnet hat: Euro-Wert, Einkaufswert, Gewinn oder Verlust und was danach im Topf liegt. Immer vom ältesten zum neuesten Vorgang, so wie das Tool rechnet.'},
+  'k-rw2':{t:'Rechenwege',h:'Für jeden Vorgang der Euro-Wert und was danach in der Wallet liegt. Immer vom ältesten zum neuesten Vorgang.'},
+  'k-rwb':{t:'Bestand je Vorgang',h:'Für jeden Vorgang, was danach in der Wallet liegt: Menge, Einkaufswert und Ø-Preis. Immer vom ältesten zum neuesten Vorgang.'},
+  'k-rw':{t:'Rechenwege',h:'Für jeden Vorgang, wie das Tool gerechnet hat: Euro-Wert, Einkaufswert, Gewinn oder Verlust und was danach in der Wallet liegt. Immer vom ältesten zum neuesten Vorgang.'},
   eurowert:{t:'Euro-Wert',h:'Wert am Tag des Vorgangs: bei Tag der Wert zum EZB-Kurs, sonst dein eingetragener Wert. Bei einem Abgang ist es der Erlös inklusive Gebühr, die Gebühr steht darunter.',de:'Wert am Tag des Vorgangs: bei Tag der Wert zum EZB-Kurs, sonst dein eingetragener Wert. Bei einem Abgang ist es der Veräußerungspreis, die Werbungskosten (Gebühr) stehen darunter.'},
   gewinnverlust:{t:'Gewinn/Verlust',h:'Erlös minus Gebühr minus Einkaufswert der Coins. Ein Verlust ist mit dem Verkauf abgeschlossen, er ändert den Ø-Preis der übrigen Coins nicht.',
     de:'Veräußerungspreis minus Werbungskosten minus Einkaufswert der verbrauchten Posten. Steuerpflichtig ist nur der Teil aus Posten, die du höchstens ein Jahr gehalten hast. Verluste sind nur mit Gewinnen aus privaten Veräußerungsgeschäften verrechenbar.'},
@@ -17003,12 +17035,17 @@ GL.plusw0={t:'Plus-Woche',h:PLUSW_H};
 GL.plusw={t:'Plus-Woche',h:PLUSW_H+' '+NJ_WOCHE.jahr};
 GL.wplus={t:'Plus-Woche',h:PLUSW_H+' '+NJ_WOCHE.jahr+' '+NJ_WOCHE.ganz};
 GL.alleht={t:'mit allen Handelstagen',h:'Im Rückblick zählt jeder Handelstag des Jahres mit, auch die ohne Trade. In der Auswertung schaltest du das mit „Tage ohne Trade mitzählen“ ein und aus, hier gilt es immer.'};
+// Weg 3 und „Ohne Steuer“: „Was?“ ohne die Sätze, die eine Art steuerlich einordnen
+// Status auf Weg 3 und bei „Ohne Steuer“: dazu die Wörter der Börsen-Zeilen ohne Punkt in „Noch offen“ (vgOzW)
+GL.vgstatus.nb=GL.vgstatus.h.replace('<b>ignoriert</b> = zählt nicht.','<b>ohne Ziel</b> bzw. <b>ohne Herkunft</b> = die Börse nennt nicht, wohin die Coins gingen bzw. woher sie kamen. <b>ignoriert</b> = zählt nicht.');
+GL.cxwas.nb=GL.cxwas.h.replace(' Steuerlich ein Verkauf.','').replace(' Auch eine Abhebung am Bankomaten ist steuerlich ein Verkauf.','').replace('Übertrag (an eine eigene Wallet): kein Verkauf, der Einkaufswert wandert mit.','Übertrag (an eine eigene Wallet): Der Einkaufswert wandert mit.');
 GL.rendite.jr={weg:'Bei „PF laut MT5“ passen die beiden auch innerhalb einer Woche nicht zusammen: Die Rendite ist dann vor PF, der Netto-Gewinn nach der abgebuchten Fee.',dazu:'Im Rückblick zählt sie immer nach PF.'};
 GL.tag.jr={weg:'Ob Tage ohne Trade mitzählen, stellst du im Zeitraum-Menü unter „Zählweise“ ein.',dazu:'Im Rückblick zählen Tage ohne Trade immer mit.'};
 GL.avg.jr={weg:' Liegen Durchschnitt und Median nah beieinander, war das Ergebnis gleichmäßig.',dazu:''};
 GL.pfaktor.jr={weg:'Bei „Betrag“ gerechnet wie im MT5-Report, bei „Rendite“ aus den Renditen, deshalb weichen die beiden leicht voneinander ab.',dazu:'Im Rückblick aus den Renditen gerechnet.'};
 // Text eines Begriffs: Land (de), im Jahresrückblick die Einstellung jr, sonst bei „Betrag“ der Absatz zum Betrag (amt)
-function glText(x,jr){const L=landSicht();let h=L==='DE'&&x.de?x.de:!L&&x.o!=null?x.o:x.h;if(jr&&x.jr)h=h.replace(x.jr.weg,x.jr.dazu).replace(/\s+$/,'');return h+(!jr&&x.amt&&S.ui.unit==='amt'?'\n'+GL.betrag.h:'')}
+// Text je Land und Weg: Deutschland de, ohne Land o, auf Weg 3 und bei „Ohne Steuer“ nb (Deutschland nbde, sonst nb, wenn es kein de gibt)
+function glText(x,jr){const L=landSicht(),NB=nurBestand();let h=NB&&L==='DE'&&x.nbde!=null?x.nbde:L==='DE'&&x.de?x.de:NB&&x.nb!=null?x.nb:!L&&x.o!=null?x.o:x.h;if(jr&&x.jr)h=h.replace(x.jr.weg,x.jr.dazu).replace(/\s+$/,'');return h+(!jr&&x.amt&&S.ui.unit==='amt'?'\n'+GL.betrag.h:'')}
 // (i) von „Andere Adressen“ und je Gruppe (Texte in ADDR_O).
 GL['k-tok']={t:'Token',h:'WUSD ist das Guthaben deiner Krypto-Karte. Das Tool zählt es fest wie USDC.\nDarunter stehen unbekannte Token, über die du beim Einlesen entschieden hast. „Zählt als USDC“ heißt: Das Tool rechnet sie wie USDC. Mit × nimmst du die Entscheidung zurück, mit „Wieder einschalten“ zählt ein ignorierter Token wieder.'};
 GL['k-wlo']={t:'Andere Adressen',h:'Adressen, die nicht zu deinen Wallets gehören, nach Gruppen. Ein Klick auf eine Adresse oder auf „zuordnen“ zeigt sie ganz, unter „Gehört zu:“ wählst du, wem sie gehört. Namen von Personen, Händlern und Diensten änderst du direkt in der Zeile. ✎ zeigt die Adresse in „Alle Vorgänge“ oder entfernt sie aus dem Adressbuch.\nNur zum Zuordnen. Wenn du Geld sendest, kopiere die Adresse immer aus der Quelle.'};
@@ -18611,7 +18648,7 @@ function renderTaxDECx(y){
 function csv(rows,name){
   const head=['Konto','Name','Zeit im MT5-Report','Datum','Art','Symbol','Gewinn/Betrag (Kontowährung)','Kosten (Kommission, Swap, Gebühr)','Summe (Kontowährung)','Kurs (USD je EUR)','Summe EUR','Trade-Nr.','Kommentar'];
   const nameOf={close:'Trade geschlossen',open:'Trade eröffnet',fee:'Performance Fee/Gebühr',gewinnauszahlung:'Gewinnauszahlung',einzahlung:'Einzahlung',kapitalabzug:'Kapitalabzug',unklar:'noch unklar',ignorieren:'noch unklar'};
-  const n2=v=>isNaN(v)?'':String(Math.round(v*1e6)/1e6).replace('.',',');
+  const n2=v=>v==null||isNaN(v)?'':String(Math.round(v*1e6)/1e6).replace('.',',');
   const lines=[head.join(';')];
   for(const r of rows){const A=S.accounts[r.a]||{};
     lines.push([r.a,A.name||'',r.x.t,fD(r.d),nameOf[r.cat]||'unbekannt',r.x.sym,n2(r.cat==='close'?r.x.prof:r.cat==='open'?0:r.x.prof),n2(r.cat==='close'||r.cat==='open'?r.x.cost:0),n2(r.amt),n2(r.rate),n2(r.eur),r.x.id,(r.x.cmt||'').replace(/;/g,',')].join(';'))}
@@ -19217,7 +19254,7 @@ $('btn-boot-wipe').onclick=()=>$('btn-wipe').onclick();
 // Ein Klick daneben schließt die Rückfrage wie „Abbrechen“, auch aus dem Hinweis beim Start.
 $('btn-wipe').onclick=async()=>{if(!(await askBox({title:'Alles löschen',text:'Wirklich alle Daten aus diesem Browser löschen?',ok:'Alles löschen',danger:true,more:ASK_BK})))return;BOOT_BAD=false;S=blank();steuerAusNeu(S);S.ui.tab='reports';save(true);try{sessionStorage.setItem(KEY+'-wiped','1')}catch(e){}location.reload()};
 // Version und Datum: bei der Weitergabe auf 1.0 und den Tag der Weitergabe setzen
-const VERSION='0.236',VDATE='04.12.2026',DL_URL='https://trading-bilanz.github.io';
+const VERSION='0.237',VDATE='04.12.2026',DL_URL='https://trading-bilanz.github.io';
 /* ================= TEXTE ZUM TAUSCHEN =================
    KOMMT: Punkte der Karte „Was vielleicht noch kommt“ im Reiter „Resonanz“, je Punkt ein Text in Anführungszeichen, getrennt mit Komma,
    z. B. const KOMMT=['Erster Punkt','Zweiter Punkt']. Solange die Liste leer ist, ist die ganze Karte unsichtbar.
