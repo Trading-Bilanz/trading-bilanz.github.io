@@ -13847,8 +13847,10 @@ function keepItems(){const L=[],BK=(S.balKeep||[]).length>0,C0=(S.cxKeep||[]).so
   // Wortlaut fest: „Verstanden“ bei „… mit einem anderen Coin“ (W-386, t.ocOk) steht wie
   // „Ersatzwert bestätigt“ grau mit „zurücknehmen“; nur solange der Punkt sonst stünde (Tag-Zeile mit anderem Coin, durchgeführt)
   for(const t of Object.values(S.tag))if(t.ocOk&&tagAnders(t)&&t.status==='ok')L.push({v:'o:'+t.id,g:1,t:`${t.kind==='ein'?'Einzahlung zu Tag':'Auszahlung von Tag'} mit einem anderen Coin vom ${fD(tagAT(t).date)}, ${usd(t.usd)}: verstanden`});
-  return L}
-function keepH(){const L=keepItems();return `<details class="tdkeep"${TD_KEEP?' open':''}><summary>Mit „So lassen“ erledigt (${fI.format(L.length)})</summary>${L.length?L.map(x=>x.g?`<p class="tdkp small">${x.th||esc(x.t)} <button type="button" class="btn sm" data-keepon="${esc(x.v)}">zurücknehmen</button></p>`:`<p class="tdkp">${esc(x.t)} <button type="button" class="btn primary vgnb" data-keepon="${esc(x.v)}">Wieder anzeigen</button></p>`).join(''):'<p class="small">Keine.</p>'}</details>`}
+  // nur Punkte, deren Art auf dem gewählten Weg in „Noch offen“ steht; die übrigen bleiben gespeichert und kommen mit einem anderen Weg wieder
+  return L.filter(x=>offenHat(keepArt(x.v)))}
+// ohne behaltenen Punkt auf dem gewählten Weg fehlt der Knopf ganz
+function keepH(){const L=keepItems();if(!L.length)return '';return `<details class="tdkeep"${TD_KEEP?' open':''}><summary>Mit „So lassen“ erledigt (${fI.format(L.length)})</summary>${L.map(x=>x.g?`<p class="tdkp small">${x.th||esc(x.t)} <button type="button" class="btn sm" data-keepon="${esc(x.v)}">zurücknehmen</button></p>`:`<p class="tdkp">${esc(x.t)} <button type="button" class="btn primary vgnb" data-keepon="${esc(x.v)}">Wieder anzeigen</button></p>`).join('')}</details>`}
 // Art des Punkts in „Noch offen“ zu einem behaltenen Punkt (Kennung vor dem Doppelpunkt, wie in keepItems), für offenHat
 const KEEP_ART={k:'gap',w:'bal',t:'tagq',b:'bvfee',e:'swapest',l:'swapland',o:'tagoc',d:'dup'};
 const keepArt=v=>{const k=v.slice(0,v.indexOf(':'));return k==='k'&&v.startsWith('k:rest|')?'rest':KEEP_ART[k]||''};
@@ -19323,7 +19325,7 @@ $('btn-boot-wipe').onclick=()=>$('btn-wipe').onclick();
 // Ein Klick daneben schließt die Rückfrage wie „Abbrechen“, auch aus dem Hinweis beim Start.
 $('btn-wipe').onclick=async()=>{if(!(await askBox({title:'Alles löschen',text:'Wirklich alle Daten aus diesem Browser löschen?',ok:'Alles löschen',danger:true,more:ASK_BK})))return;BOOT_BAD=false;S=blank();steuerAusNeu(S);S.ui.tab='reports';save(true);try{sessionStorage.setItem(KEY+'-wiped','1')}catch(e){}location.reload()};
 // Version und Datum: bei der Weitergabe auf 1.0 und den Tag der Weitergabe setzen
-const VERSION='0.240',VDATE='04.12.2026',DL_URL='https://trading-bilanz.github.io';
+const VERSION='0.243',VDATE='04.12.2026',DL_URL='https://trading-bilanz.github.io';
 /* ================= TEXTE ZUM TAUSCHEN =================
    KOMMT: Punkte der Karte „Was vielleicht noch kommt“ im Reiter „Resonanz“, je Punkt ein Text in Anführungszeichen, getrennt mit Komma,
    z. B. const KOMMT=['Erster Punkt','Zweiter Punkt']. Solange die Liste leer ist, ist die ganze Karte unsichtbar.
