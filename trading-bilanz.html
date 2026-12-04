@@ -5076,7 +5076,8 @@ function periods(R,win,res,scope,cw){
 }
 // Köpfe der Spalten nach „Trades“ in „Pro Monat“ und „Pro Woche“, mit Begriffen. Netto-Gewinn, Rendite, Investition, Ergebnis vor PF,
 // Performance Fee, Max. Drawdown, Kumuliert. Alle Zeilen (Monat, Woche, Tag, Trade, Konto, Summen) folgen dieser Reihenfolge.
-const TH_MW=()=>`<th>${gl('netto','Netto-Gewinn')}${SMF}</th><th>${gl('rendite','Rendite')}${SMH}</th><th>${gl('inv','Investition')}${smx(gl('anfang','am Anfang'))}</th><th>${gl('vorpf','Ergebnis vor PF')}${SM0}</th><th>${gl('pf','Performance Fee')}${SMF}</th><th>${gl('dd','Max. Drawdown')}${SMH}</th><th>${gl('kum','Kumuliert')}${SMH}</th>`;
+// rk = Begriff an „Rendite“ („Pro Woche“ mit eigenem Begriff, weil dort Konto-Zeilen auf die Investition des Kontos rechnen)
+const TH_MW=(rk='rendite')=>`<th>${gl('netto','Netto-Gewinn')}${SMF}</th><th>${gl(rk,'Rendite')}${SMH}</th><th>${gl('inv','Investition')}${smx(gl('anfang','am Anfang'))}</th><th>${gl('vorpf','Ergebnis vor PF')}${SM0}</th><th>${gl('pf','Performance Fee')}${SMF}</th><th>${gl('dd','Max. Drawdown')}${SMH}</th><th>${gl('kum','Kumuliert')}${SMH}</th>`;
 // Durchschnitt und Median je Handelstag, ganzer Woche, ganzem Monat und Trade (vor PF: …I, nach PF: …X). k = Zahl der gezählten Perioden,
 // noT = ganze Perioden ohne Trade (zählen mit 0 bzw. fallen weg), part = Teilwochen bzw. angefangene Monate am Rand, nicht gezählt.
 // miss = Trading Benefit fehlt (Rendite nicht berechenbar). ws = gezählte ganze Wochen (für den Rechner).
@@ -6204,8 +6205,9 @@ function jrModel(st,o){const X=MS_TXT.jr,K=X.k,Sx=X.s,O=X.ohne,cur=st.cur,amt=!!
    G.push({id:'erg',h:X.gr.erg,reihen:[r]})}
   // Bestwerte und schwächste Werte: Datum, mit „Betrag zeigen“ der Betrag in einer eigenen kleinen Zeile (nie in der Kurzfassung)
   const dat={t:b=>T(fD(b.d)),d:b=>T(fD(b.d)),w:b=>T(Sx.woche.replace('{d}',fD(b.w))),m:b=>T(fM(b.m))};
-  const four=(B,ks)=>ks.map(x=>Object.assign(lbl(ext(B[x],st.has[x],O[x],b=>[dat[x](b),amt&&b.a!=null?M2(b.a):null]),{t:K.trade,d:K.tag,w:K.woche,m:K.monat}[x]),x==='d'?{g:['tag']}:null));
-  G.push({id:'best',h:X.gr.best,reihen:[four(st.best,['t','d','w','m'])]});
+  // gt = Begriff an der Kachel „Trade“ (bester bzw. schlechtester Trade)
+  const four=(B,ks,gt)=>ks.map(x=>Object.assign(lbl(ext(B[x],st.has[x],O[x],b=>[dat[x](b),amt&&b.a!=null?M2(b.a):null]),{t:K.trade,d:K.tag,w:K.woche,m:K.monat}[x]),x==='d'?{g:['tag']}:x==='t'?{g:[gt]}:null));
+  G.push({id:'best',h:X.gr.best,reihen:[four(st.best,['t','d','w','m'],'bestt')]});
   // Durchschnitt
   {const a=st.avg,nv=(v,has,none)=>v!=null?R(v):has?T('–'):N(none);
    G.push({id:'avg',h:X.gr.avg,gh:'avg',reihen:[[tile(K.pTrade,R(a.t)),tile(K.pTag,R(a.d),null,['tag','Handelstag']),tile(K.pWoche,nv(a.w,st.has.w,O.w)),tile(K.pMonat,nv(a.m,st.has.m,O.m))]]})}
@@ -6226,7 +6228,7 @@ function jrModel(st,o){const X=MS_TXT.jr,K=X.k,Sx=X.s,O=X.ohne,cur=st.cur,amt=!!
     const hs=x=>typeof x==='number'?[Object.assign(T(Sx.htg),{g:['htage']})]:[],mo=t=>Object.assign(t,{mo:1});
     G.push({id:'vh',h:X.gr.vh,reihen:v?[[tile(K.sumW,R(v.sumW),null,['summe']),tile(K.sumL,R(v.sumL),null,['summe']),mo(tile(K.pf,v.pf==null?N(O.pf):T(Sx.pf.replace('{v}',fmtDec(v.pf,1))),null,['pfaktor']))],[tile(K.htgW,htg(v.htgW),hs(v.htgW)),tile(K.htgL,htg(v.htgL),hs(v.htgL))]]
       :[[tile(K.sumW,T('–'),null,['summe']),tile(K.sumL,T('–'),null,['summe']),mo(tile(K.pf,T('–'),null,['pfaktor']))],[tile(K.htgW,T('–')),tile(K.htgL,T('–'))]]})}
-  if(o.weak){const W=four(st.worst,['t','d','w','m']),dd=st.dd?tile(K.dd,R(st.dd.v),[st.dd.v<0&&st.dd.d?T(Sx.dd.replace('{d}',fD(st.dd.d))):null],['dd']):tile(K.dd,T('–'),null,['dd']);
+  if(o.weak){const W=four(st.worst,['t','d','w','m'],'schlt'),dd=st.dd?tile(K.dd,R(st.dd.v),[st.dd.v<0&&st.dd.d?T(Sx.dd.replace('{d}',fD(st.dd.d))):null],['dd']):tile(K.dd,T('–'),null,['dd']);
     const vs=st.vs?tile(K.vs,T(`${fI.format(st.vs.n)} ${st.vs.n===1?'Trade':'Trades'}`),jrSpan(st.vs).map(T)):tile(K.vs,N(O.vs));
     G.push({id:'weak',h:X.gr.weak,reihen:art==='kurz'?[[W[0],W[1],W[2],dd]]:[[W[0],W[1],W[2]],[W[3],dd,vs]]})}
   if(amt&&st.geld&&art!=='kurz'){const g=st.geld,c=jrCur(g.c);
@@ -16983,11 +16985,15 @@ ${ECB_CITE}`},
   rand:{t:'angeschnittene Periode',h:'Der gewählte Zeitraum beginnt oder endet mitten in dieser Periode. Gezählt werden nur die Tage im Zeitraum.'},
   offen:{t:'offen',h:'Tag hat die Performance Fee für diese Woche noch nicht abgebucht, meist passiert das am Samstag. Das Tool rechnet sie bei „PF verteilt“ bis dahin aus.'},
   nichtkz:{t:'nicht in den Kennzahlen',h:'Du hast im Zeitraum-Menü „Laufende Woche weglassen“ gewählt. Die Woche steht hier zur Ansicht, zählt aber in keiner Kennzahl, Grafik oder Summe mit, nur in „Summe mit allen Wochen“.'},
+  renditeW:{t:'Rendite',h:'Rendite ist dein Gewinn geteilt durch deine Investition.\nIn den Zeilen für Woche, Tag und Trade zählt die Investition aller Konten, die du oben gewählt hast. So ergeben die Trades zusammen genau die Rendite der Woche.\nIn der Zeile eines Kontos zählt nur die Investition dieses Kontos.\nBeispiel: 4 USD Gewinn auf einem Konto mit 20 USD Investition sind in seiner Zeile 20 %. Hast du insgesamt 20.000 USD investiert, steht beim Trade 0,02 %.'},
+  bestt:{t:'Bester Trade',h:'Der Trade, der auf das eingesetzte Geld am meisten gebracht hat: Gewinn geteilt durch die Investition der Konten, die diesen Trade gemacht haben. In „Pro Woche“ findest du diese Zahl in der Zeile des Kontos unter dem Trade.'},
+  schlt:{t:'Schlechtester Trade',h:'Der Trade, der auf das eingesetzte Geld am wenigsten gebracht hat: Gewinn geteilt durch die Investition der Konten, die diesen Trade gemacht haben. In „Pro Woche“ findest du diese Zahl in der Zeile des Kontos unter dem Trade.'},
+  groesst:{t:'Größter',h:'Der Trade mit dem größten Gewinn bzw. Verlust auf das eingesetzte Geld: Ergebnis geteilt durch die Investition der Konten, die diesen Trade gemacht haben.'},
   gv:{t:'Gewinne und Verluste',h:'Ob ein Trade als Gewinn oder Verlust zählt, entscheidet sein Ergebnis vor PF. Ø und Größter folgen dem PF-Schalter: Bei „PF verteilt“ ist ein Verlust kleiner, weil er in einer Gewinnwoche die Performance Fee senkt. Ein Trade mit genau 0 zählt bei keinem.'},
   meiste:{t:'Meiste pro Woche',h:'Zählt alle Wochen mit Trades, auch angefangene am Rand des Zeitraums.'},
   // summe, htage, pfaktor: bei „Betrag“ hängt glOpen den Absatz aus betrag an (amt)
   summe:{t:'Summe',amt:1,h:'Alle Gewinn-Trades zusammen und alle Verlust-Trades zusammen. Beide zusammen ergeben deine Rendite bzw. deinen Gewinn im Zeitraum, geteilt ergeben sie den Profit-Faktor.'},
-  htage:{t:'Größter Trade in Handelstagen',amt:1,h:'Der größte Trade, verglichen mit einem durchschnittlichen Handelstag. 3,2 heißt: Der beste Trade hat so viel gebracht wie gut drei normale Handelstage. 0,9 heißt: Der schlechteste hat etwas weniger gekostet, als ein normaler Handelstag bringt.'},
+  htage:{t:'Größter Trade in Handelstagen',amt:1,h:'Der größte Trade, verglichen mit einem durchschnittlichen Handelstag. 3,2 heißt: Der beste Trade hat so viel gebracht wie gut drei normale Handelstage. 0,9 heißt: Der schlechteste hat etwas weniger gekostet, als ein normaler Handelstag bringt. Gemessen wird an allen gewählten Konten zusammen. Darum kann hier ein anderer Trade stehen als bei „Größter“: Dort zählt jeder Trade nur mit dem Geld der Konten, die ihn gemacht haben.'},
   pfaktor:{t:'Profit-Faktor',amt:1,h:'Summe aller Gewinne geteilt durch Summe aller Verluste. 13,1 zu 1 heißt: Auf jeden verlorenen Euro oder Dollar kommen 13,10 gewonnene. Über 1 ist eine Strategie im Plus, Werte um 1,5 bis 2 gelten auf Plattformen wie Myfxbook schon als gut. Sehr hohe Werte entstehen, wenn es bisher nur wenige und kleine Verluste gab. Bei „Betrag“ gerechnet wie im MT5-Report, bei „Rendite“ aus den Renditen, deshalb weichen die beiden leicht voneinander ab.'},
   wr:{t:'Wochen-Rendite',h:'Die Rendite pro Woche nach PF, aus deinen ganzen Wochen im gewählten Zeitraum.'},
   vorsichtig:{t:'Vorsichtig',h:'In einem Viertel deiner Wochen war die Rendite niedriger als dieser Wert.'},
@@ -17422,8 +17428,9 @@ function renderStats(rows){
     ['Ø pro Woche',...avgTile(AK.week,'ganzen Woche','ganzen Wochen','noch keine ganze Woche')],
     ['Beste Woche',...wkTile(1)],
     ['Schlechteste Woche',...wkTile(-1)],
-    ['Bester Trade',...trTile(eo(GW.bestT.a),eo(GW.bestT.r))],
-    ['Schlechtester Trade',...trTile(eo(GW.worstT.a),eo(GW.worstT.r))],
+    // Begriff am Titel nur in Rendite: er erklärt, auf welche Investition der Wert rechnet
+    [pct?gl('bestt','Bester Trade'):'Bester Trade',...trTile(eo(GW.bestT.a),eo(GW.bestT.r))],
+    [pct?gl('schlt','Schlechtester Trade'):'Schlechtester Trade',...trTile(eo(GW.worstT.a),eo(GW.worstT.r))],
     [gl('hit','Trefferquote'),G.n?fP.format(G.nW/G.n):'–',`${fI.format(G.nW)} von ${fI.format(G.n)} ${G.n===1?'Trade':'Trades'}`],
     [gl('dd','Max. Drawdown'),ddHtml(dT,'–',true),dT.miss?mTx:'auf deine '+gl('inv','Investition')+(dT.n&&dT.v<0?' · '+jlink('d',dT.d,'am '+dS(dT.d)):'')]
   ];
@@ -17603,7 +17610,7 @@ function renderHL(G,AK,h){
   $('t-hl1').innerHTML=`<tr><th></th><th><span class="nw">${hlArr(1)}${gl('gv','Gewinne')}</span></th><th><span class="nw">${hlArr(-1)}${gl('gv','Verluste')}</span></th></tr>`+
     `<tr><td>Anzahl</td><td>${share(G.nW)}</td><td>${share(G.nL)}</td></tr>`+
     `<tr><td>Ø${pfS}</td>${cellU((s,u)=>Fu(u)(s.avgW[u]))}${cellU((s,u)=>Fu(u)(s.avgL[u]))}</tr>`+
-    `<tr><td>Größter${pfS}</td>${cellU((s,u)=>ext(s.bigW[u],lT,u))}${cellU((s,u)=>ext(s.bigL[u],lT,u))}</tr>`+
+    `<tr><td>${pct?gl('groesst','Größter'):'Größter'}${pfS}</td>${cellU((s,u)=>ext(s.bigW[u],lT,u))}${cellU((s,u)=>ext(s.bigL[u],lT,u))}</tr>`+
     `<tr><td>Am Stück</td><td>${runT(G.runW,r=>msBf('h:rg',['rg','jrg'],r.s.key))}</td><td>${runT(G.runL)}</td></tr>`+
     `<tr><td>${gl('meiste','Meiste pro Woche')}</td><td>${most(G.mostW,'kein Gewinn-Trade',m=>msBf('h:mw',['mw','jmw'],m.first.w))}</td><td>${most(G.mostL,'kein Verlust-Trade')}</td></tr>`;
   $('t-hl2').innerHTML=`<tr><th></th><th>Beste</th><th>Schwächste</th></tr>`+
@@ -17854,7 +17861,7 @@ function weekTree(R0,cx){
   h+=`<tr class="sum"><td>Summe</td><td>${positions(R0).length}</td><td>${sw(mon(T.nV),mon(T.nN))}</td><td>${rtSw(R0,'sel','–')}</td><td></td><td>${mon(T.res)}</td><td>${sw(mon(T.fV),mon(T.fN))}</td><td>${ddSw(R0,'sel','–')}</td><td></td></tr>`;
   if(cwr.length){const T2=pfz(R);h+=`<tr class="sum2"><td>Summe mit allen Wochen</td><td>${positions(R).length}</td><td>${sw(mon(T2.nV),mon(T2.nN))}</td><td>${rtSw(R,'sel','–')}</td><td></td><td>${mon(T2.res)}</td><td>${sw(mon(T2.fV),mon(T2.fN))}</td><td>${ddSw(R,'sel','–')}</td><td></td></tr>`}
   const tb=$('t-week');
-  tb.innerHTML=`<tr><th>Woche${SM0}</th><th>Trades${SM0}</th>${TH_MW()}</tr>`+h;
+  tb.innerHTML=`<tr><th>Woche${SM0}</th><th>Trades${SM0}</th>${TH_MW('renditeW')}</tr>`+h;
   weekVis();
 }
 function niceStep(x){const p=Math.pow(10,Math.floor(Math.log10(x||1)));const n=x/p;return (n<=1?1:n<=2?2:n<=5?5:10)*p}
