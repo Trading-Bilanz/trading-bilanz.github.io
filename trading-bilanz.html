@@ -2974,6 +2974,7 @@ tr.wk.open .wl{display:block;height:0;overflow:hidden;visibility:hidden}
 <div class="modal noprint" id="gt-modal"><div class="box hx" role="dialog" aria-modal="true" aria-labelledby="gt-t"><button type="button" class="mx" aria-label="Schließen">×</button>
   <h2 id="gt-t">So kopierst du die Daten aus Tag</h2>
   <p class="gimg"><a href="https://trading-bilanz.github.io/anleitung.html#tag-daten" target="_blank" rel="noopener">Anleitung mit Bildern&nbsp;↗ (braucht Internet)</a></p>
+  <p>Die Begriffe hier stammen aus dem englischen Tag-Portal. Wenn du möchtest, stell es oben rechts auf EN, dann liest du am Bildschirm dasselbe wie hier.</p>
   <div id="gt-body"></div>
 </div></div>
 <!-- Anleitung Wallet-Datei, ein Text für alle Geräte (am Computer am einfachsten) -->
@@ -6592,26 +6593,54 @@ function ovImgShare(){const n=ovFile(),go=b=>{const f=new File([b],n,{type:'imag
 // Spalten über die Kopfzeile (Tabulatoren, Groß- und Kleinschreibung egal). Ohne erkennbare Kopfzeile die Mustersuche.
 // Rückgabe: rows = erkannte Ein- und Auszahlungen, skip = bekannte Auslassungen (Prop Deposit/Withdrawal, Provisionen),
 // unk = alles andere (auch Zeilen ohne lesbaren Betrag), sums = Summen oben auf der Seite {dep, wd} (USD), count = „Showing 1 to 4 of 4“.
+// Text aus CopyX liest der Leser nicht: dann nur copyx = true, ohne Zeilen.
+// Begriffe der Tag-Seiten, so wie Tag sie zeigt. Die deutsche Seite ist nur halb übersetzt (Spalten der Abhebungen auf Spanisch),
+// darum stehen hier alle drei Sprachen. Spalten, Arten, Summen, die Zeile mit der Anzahl und das Ende der Tabelle lesen nur aus dieser Liste.
+const TAG_BEGRIFFE={
+  // Spaltennamen der Kopfzeile, klein geschrieben, verglichen mit der ganzen Zelle
+  hist:{id:['id','ich würde'],date:['date','datum'],type:['type','typ'],det:['details'],sub:['transaction sub-type'],meth:['method','methode'],
+    st:['status'],amt:['amount','betrag'],net:['net amount','netto-betrag']},
+  wd:{id:['request id','id de solicitud'],date:['date','fecha'],cur:['currency','währung'],amt:['amount','monto'],net:['net amount','netto-betrag'],
+    st:['status'],cmt:['comment','comentario']},
+  // Arten einer Zeile, geprüft in dieser Reihenfolge (zuerst die Auslassungen), als Teil des Texts; ein Leerzeichen darf fehlen
+  art:[['prop',['prop deposit','prop withdraw']],['other',['commission','provision','rebate','bonus','rabatt']],
+    ['ein',['deposit','einzahlung','anzahlung','einlage']],['aus',['withdraw','auszahlung']]],
+  // Summen oben auf der Seite: eigene Zeile, darunter „USD“, darunter der Betrag. „Nettoeinzahlungen“ steht nicht hier und bleibt ungelesen.
+  summe:{dep:['Deposits','Einlagen'],wd:['Withdrawals','Abhebungen']},
+  // Zeile mit der Anzahl der Einträge: von, bis, insgesamt
+  anzahl:[/showing\s+([\d,.]+)\s+to\s+([\d,.]+)\s+of\s+([\d,.]+)\s+entries/i,/zeige\s+([\d,.]+)\s+bis\s+([\d,.]+)\s+von\s+([\d,.]+)/i,
+    /([\d,.]+)\s+bis\s+([\d,.]+)\s+von\s+([\d,.]+)\s+einträgen\s+werden\s+angezeigt/i],
+  // Anfänge von Zeilen nach der Tabelle (Blättern, Hinweistexte unter den Abhebungen); sie gehören nie zu einer Zeile
+  ende:['showing','zeige','previous','zurück','bisherige','withdrawals are','auszahlungen werden','request a','auszahlung anfordern','wallet transfers report']};
+// CopyX, das neue Portal von Tag, erkannt am Aufbau und nicht an Wörtern: eine Zeile mit einem Datum TT.MM.JJJJ, in ihr oder den nächsten
+// fünf Zeilen eine Nummer (6 bis 10 Ziffern) und ein Betrag mit Vorzeichen direkt vor dem Dollar („+$10.99“, „−$72.65“; Minus U+2212 oder
+// Bindestrich). Am Handy stehen die Teile in eigenen Zeilen, am PC teils mit Tabulatoren.
+function tagCopyX(text){const L=String(text).split('\n');
+  for(let i=0;i<L.length;i++){if(!/(?<![\d.])\d{2}\.\d{2}\.\d{4}(?![\d.])/.test(L[i]))continue;
+    const b=L.slice(i,i+6).join('\n');
+    if(/(?<![\d.,])\d{6,10}(?![\d.,])/.test(b)&&/[+−-]\$\d/.test(b))return true}
+  return false}
 function parseTag(text){
   const t=String(text).replace(/\r/g,'').replace(/ /g,' ');
   const out=[],skip={prop:0,other:0},unk=[];
+  if(tagCopyX(t))return {rows:out,skip,unk,sums:null,count:null,page:null,copyx:true};
+  const B=TAG_BEGRIFFE;
   // Betrag: „1,129.86 USD“, „$ 241.00“, „111.00“ (Komma = Tausender)
   const money=s=>{const m=String(s||'').match(/-?\d{1,3}(?:,\d{3})+(?:\.\d+)?|-?\d+(?:\.\d+)?/);return m?parseFloat(m[0].replace(/,/g,'')):null};
   const dtOf=s=>{const m=String(s||'').match(/(\d{4}-\d{2}-\d{2})(?:[ T]+(\d{2}:\d{2}(?::\d{2})?))?/);return m?{date:m[1],time:m[2]||''}:null};
   const stOf=s=>/approved|genehmigt|completed/i.test(s)?'ok':(/reject|declin|cancel|fail|pending|abgelehnt/i.test(s)?'no':'ok');
-  // Summen oben: Zeile „Deposits“ bzw. „Withdrawals“, darunter „USD“, darunter der Betrag
-  const sum=k=>{const m=t.match(new RegExp('(?:^|\\n)[ \\t]*'+k+'[ \\t]*\\n[ \\t]*USD[ \\t]*\\n[ \\t]*\\$?[ \\t]*(-?[\\d,]+(?:\\.\\d+)?)','i'));return m?parseFloat(m[1].replace(/,/g,'')):null};
-  const sd=sum('Deposits'),sw=sum('Withdrawals');
+  const esc=w=>w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+  // Summen oben: Zeile „Deposits“ bzw. „Withdrawals“ (oder die deutschen Wörter), darunter „USD“, darunter der Betrag
+  const sum=W=>{const m=t.match(new RegExp('(?:^|\\n)[ \\t]*(?:'+W.map(esc).join('|')+')[ \\t]*\\n[ \\t]*USD[ \\t]*\\n[ \\t]*\\$?[ \\t]*(-?[\\d,]+(?:\\.\\d+)?)','i'));return m?parseFloat(m[1].replace(/,/g,'')):null};
+  const sd=sum(B.summe.dep),sw=sum(B.summe.wd);
   const sums=sd!=null||sw!=null?{dep:sd,wd:sw}:null;
-  const cm=t.match(/showing\s+([\d,]+)\s+to\s+([\d,]+)\s+of\s+([\d,]+)\s+entries/i)||t.match(/zeige\s+([\d.]+)\s+bis\s+([\d.]+)\s+von\s+([\d.]+)/i);
+  let cm=null;for(const re of B.anzahl)if((cm=t.match(re)))break;
   const count=cm?{from:+cm[1].replace(/[,.]/g,''),to:+cm[2].replace(/[,.]/g,''),of:+cm[3].replace(/[,.]/g,'')}:null;
+  // Zeile nach der Tabelle: beginnt mit einem Wort aus „ende“ oder ist die Zeile mit der Anzahl
+  const endeRe=new RegExp('^\\s*(?:'+B.ende.map(esc).join('|')+')','i'),isEnde=s=>endeRe.test(s)||B.anzahl.some(re=>re.test(s));
   // Art einer Zeile aus „Transaction History“ bzw. der Mustersuche: 'prop', 'other' (bekannte Auslassungen), 'ein', 'aus' oder null
-  const kindOf=s=>{
-    if(/prop\s*(deposit|withdraw)/i.test(s))return 'prop';
-    if(/commission|provision|rebate|bonus|rabatt/i.test(s))return 'other';
-    if(/deposit|einzahlung/i.test(s))return 'ein';
-    if(/withdraw|auszahlung/i.test(s))return 'aus';
-    return null};
+  const ART=B.art.map(([k,W])=>[k,new RegExp(W.map(w=>esc(w).replace(/ /g,'\\s*')).join('|'),'i')]);
+  const kindOf=s=>{for(const [k,re] of ART)if(re.test(s))return k;return null};
   // nur ganze Wörter („card“ nicht in „Cardano“), dazu „mastercard“ und „banküberweisung“. \b kennt kein „ü“, deshalb Lookarounds mit
   // allen Buchstaben von Latin-1 (A-Z, a-z, À-ÿ ohne × und ÷, also auch äöüß). Krypto schließt weiter als Teilwort aus.
   const isFiat=s=>/(?<![A-Za-zÀ-ÖØ-öø-ÿ])(?:wire|bank|card|visa|master|mastercard|sepa|überweisung|banküberweisung)(?![A-Za-zÀ-ÖØ-öø-ÿ])/i.test(s)&&!/crypto|krypto/i.test(s);
@@ -6619,14 +6648,17 @@ function parseTag(text){
   let page=null,H=null,hi=-1;
   for(let i=0;i<lines.length&&!H;i++){
     if(!lines[i].includes('\t'))continue;
-    const c=lines[i].split('\t').map(x=>x.trim().toLowerCase());const ix=n=>c.indexOf(n);
-    if(ix('request id')>=0&&ix('amount')>=0&&ix('date')>=0){page='wd';hi=i;H={id:ix('request id'),date:ix('date'),cur:ix('currency'),amt:ix('amount'),net:ix('net amount'),st:ix('status'),cmt:ix('comment')}}
-    else if(ix('id')>=0&&ix('date')>=0&&ix('type')>=0&&ix('amount')>=0){page='hist';hi=i;H={id:ix('id'),date:ix('date'),type:ix('type'),det:ix('details'),sub:ix('transaction sub-type'),meth:ix('method'),st:ix('status'),amt:ix('amount'),net:ix('net amount')}}
+    const c=lines[i].split('\t').map(x=>x.trim().toLowerCase());
+    // Spalten einer Seite: je Feld die erste Zelle, die einem ihrer Namen gleicht
+    const cols=S=>Object.fromEntries(Object.entries(S).map(([k,W])=>[k,c.findIndex(x=>W.includes(x))]));
+    const w=cols(B.wd),h=cols(B.hist);
+    if(w.id>=0&&w.amt>=0&&w.date>=0){page='wd';hi=i;H=w}
+    else if(h.id>=0&&h.date>=0&&h.type>=0&&h.amt>=0){page='hist';hi=i;H=h}
   }
   if(H){
     for(let i=hi+1;i<lines.length;i++){
       const ln=lines[i];if(!ln.trim())continue;
-      if(/^\s*(showing|zeige|previous|zurück)/i.test(ln)||!ln.includes('\t'))break;
+      if(isEnde(ln)||!ln.includes('\t'))break;
       const c=ln.split('\t').map(x=>x.trim());const g=k=>H[k]>=0?(c[H[k]]||''):'';
       const id=g('id'),dt=dtOf(g('date')),usd=money(g('amt'));
       const text=c.filter(Boolean).join(' · ');
@@ -6647,11 +6679,13 @@ function parseTag(text){
     }
     return {rows:out,skip,unk,sums,count,page};
   }
-  // Ohne Kopfzeile: jede Zeile beginnt mit einer Nummer (6 bis 10 Ziffern) und einem Datum, der Rest bis zur nächsten solchen Zeile gehört dazu
+  // Ohne Kopfzeile: jede Zeile beginnt mit einer Nummer (6 bis 10 Ziffern) und einem Datum, der Rest bis zur nächsten solchen Zeile gehört dazu,
+  // höchstens 4 Zeilen und nie über das Ende der Tabelle hinaus
   const re=/(?:^|\n)[ \t]*(\d{6,10})[ \t\n]+(\d{4}-\d{2}-\d{2})(?:[ \t\n]+(\d{2}:\d{2}(?::\d{2})?))?([\s\S]*?)(?=\n[ \t]*\d{6,10}[ \t\n]+\d{4}-\d{2}-\d{2}|$)/g;
   let m;
   while((m=re.exec(t))){
-    let own=m[4].split(/\n[ \t]*(?:showing|zeige|previous|zurück|withdrawals are|request a|wallet transfers report)/i)[0];own=own.split('\n').slice(0,4).join('\n');
+    const L=m[4].split('\n'),e=L.findIndex((s,i)=>i>0&&isEnde(s));
+    const own=(e<0?L:L.slice(0,e)).slice(0,4).join('\n');
     const rest=own.replace(/\d{4}-\d{2}-\d{2}([ \t\n]+\d{2}:\d{2}(:\d{2})?)?/g,' ');
     const text=(m[1]+' '+m[2]+(m[3]?' '+m[3]:'')+' '+own).replace(/\s+/g,' ').trim();
     const am=rest.match(/\d{1,3}(?:,\d{3})+\.\d{2}|\d+\.\d{2}/);
@@ -6661,7 +6695,9 @@ function parseTag(text){
     if(kind==='prop'){skip.prop++;continue}
     if(kind==='other'){skip.other++;continue}
     if(kind==='ein')fiat=isFiat(rest);
-    else if(!kind&&/\b[A-Z]{3}\b[ \t]+[\d,]+\.\d{2}/.test(rest)){kind='aus';src='wd'}
+    // Aufbau der Tabelle „Withdrawals“: gleich nach Datum und Uhrzeit die Währung und der Betrag (Request ID, Date, Currency, Amount).
+    // Die Tabelle „Transaction History“ hat dort das zweite Datum und die Art. Sonst rät der Leser nicht: die Zeile bleibt nicht erkannt.
+    else if(!kind&&/^[ \t\n]+[A-Z]{3}[ \t\n]+[\d,]+\.\d{2}/.test(own)){kind='aus';src='wd'}
     if(!kind){unk.push({id:m[1],date:m[2],time:m[3]||'',usd,text});continue}
     out.push({id:m[1],date:m[2],time:m[3]||'',kind,usd,status:stOf(rest),src,fiat});
   }
@@ -10699,9 +10735,14 @@ function tagMerge(rows){
 // Entwurf der Vorschau: P = parseTag-Ergebnis, dec = Entscheidung je nicht erkannter Zeile ('ein', 'aus', 'skip' oder null),
 // old = nicht erkannte Zeilen, die früher schon weggelassen wurden (S.tagSkip)
 let TAGP=null;
+// Meldung zu eingefügtem Text aus CopyX (auch gemischt mit Text aus dem Tag-Portal): nichts eingelesen. Der Link öffnet das Fenster
+// „So kopierst du die Daten aus Tag“ (geht auch ohne Internet, oben dort die Anleitung mit Bildern). Die Adresse ist Text, kein Link.
+const TAG_COPYX='Das ist die Seite von CopyX. Das Tool liest die Tag-Daten aus dem Tag-Portal (portal.tagmarkets.com): „Transaction History“ und „Withdrawals“ im Reiter „Tag Wallet“. <button type="button" class="zlink" data-tagcx>Hier geht es zur Anleitung dafür&nbsp;›</button>';
+$('tagmsg').addEventListener('click',e=>{if(e.target.closest('[data-tagcx]'))guideOpen('tag')});
 function pasteTag(){
   if(!$('tagpaste').value.trim()){msg('tagmsg','warn','Das Feld ist noch leer. Kopiere zuerst die Daten aus Tag (siehe „So kopierst du die Daten aus Tag“) und füge sie hier ein.');return needMark($('tw-paste'),[['#tagpaste','']])}
   const P=parseTag($('tagpaste').value);TAGP=null;needReset($('tagprev'));
+  if(P.copyx){msg('tagmsg','warn',TAG_COPYX);renderTagPrev();return}
   const unk=P.unk.filter(u=>!S.tagSkip.includes(u.id)&&!S.tag[u.id]),old=P.unk.length-unk.length;
   if(!P.rows.length&&!unk.length){
     const ign=P.skip.prop+P.skip.other;
@@ -19176,7 +19217,7 @@ $('btn-boot-wipe').onclick=()=>$('btn-wipe').onclick();
 // Ein Klick daneben schließt die Rückfrage wie „Abbrechen“, auch aus dem Hinweis beim Start.
 $('btn-wipe').onclick=async()=>{if(!(await askBox({title:'Alles löschen',text:'Wirklich alle Daten aus diesem Browser löschen?',ok:'Alles löschen',danger:true,more:ASK_BK})))return;BOOT_BAD=false;S=blank();steuerAusNeu(S);S.ui.tab='reports';save(true);try{sessionStorage.setItem(KEY+'-wiped','1')}catch(e){}location.reload()};
 // Version und Datum: bei der Weitergabe auf 1.0 und den Tag der Weitergabe setzen
-const VERSION='0.235',VDATE='04.12.2026',DL_URL='https://trading-bilanz.github.io';
+const VERSION='0.236',VDATE='04.12.2026',DL_URL='https://trading-bilanz.github.io';
 /* ================= TEXTE ZUM TAUSCHEN =================
    KOMMT: Punkte der Karte „Was vielleicht noch kommt“ im Reiter „Resonanz“, je Punkt ein Text in Anführungszeichen, getrennt mit Komma,
    z. B. const KOMMT=['Erster Punkt','Zweiter Punkt']. Solange die Liste leer ist, ist die ganze Karte unsichtbar.
