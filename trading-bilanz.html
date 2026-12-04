@@ -4644,7 +4644,8 @@ function invWhy(accs,start){return accs.some(a=>INV[a]==='gap')?'in einem Report
 function addAnalysis(rows){
   const byAcc={};
   for(const r of rows)(byAcc[r.a]||(byAcc[r.a]=[])).push(r);
-  const share={},open={}; // share: Gebührenanteil (Fee ÷ Ergebnis, in Kontowährung) der letzten abgeschlossenen Periode mit Gewinn, t = Zeitpunkt der Buchung
+  // share: Gebührenanteil (Fee ÷ Ergebnis, in Kontowährung) der letzten abgeschlossenen Periode mit Gewinn je Konto
+  const share={},open={};
   const put=(per,U,E,opn)=>per.forEach((r,i)=>{r.exU=U[i];r.exE=E[i];r.pfE=r.eur-r.exE;r.opn=opn});
   const ckAll=[]; // Kontrollrechnung (pfCheck): je Fee ihr Betrag, das Ergebnis ihrer Periode und der Verlust der Wochen davor ohne Fee
   for(const a of Object.keys(byAcc)){
@@ -4663,7 +4664,7 @@ function addAnalysis(rows){
         if(pu>0.004&&isFinite(pu)){const u=-Math.round(pu*100)/100;fee.pfPrev={u,e:fee.rate?eurCent(u,fee.rate):NaN,wk}}}
       if(U.warn||E.warn)console.warn(`Performance Fee ${fee.x.t} (Konto ${a}): Netto der Periode ≤ 0, PF nur auf die Gewinn-Trades verteilt.`);
       const nu=per.reduce((s,r)=>s+r.amt,0);
-      if(nu>0)share[a]={u:pf.u/nu,t:fee.x.t,a};
+      if(nu>0)share[a]={u:pf.u/nu};
       per=[];
     };
     for(const r of byAcc[a]){
@@ -4679,13 +4680,14 @@ function addAnalysis(rows){
   PFCHK=pfCheck(ckAll);
   // Laufende Periode: geschätzte Fee = Gebührenanteil × Ergebnis, wenn das Ergebnis positiv ist, sonst 0.
   // Gerechnet in Kontowährung wie bei Tag, in Euro zum Kurs des letzten Trades (ein Anteil in Euro schwankt mit dem Kurs innerhalb der Woche).
-  // Ohne eigene abgeschlossene Periode gilt der zuletzt gebuchte Anteil eines anderen Kontos. Gibt es keinen, gilt fest 30 % (PF bei Tag).
-  // PF_SRC[a] = Konto, dessen Anteil die laufende Periode von a nimmt ('' = keins, fest 30 %). „Pro Woche“ nennt es (pfSrcTxt).
-  const latest=Object.values(share).reduce((b,x)=>!b||x.t>b.t?x:b,null);PF_SRC={};
+  // Ohne eigene abgeschlossene Periode gilt fest 30 % (PF bei Tag, PF_FIX), auch wenn ein anderes Konto schon eine Abrechnung hat:
+  // Dessen Anteil kann zu einer anderen Strategie gehören.
+  // PF_OHNE[a] = Konto a hat keine eigene Abrechnung: true, wenn ein anderes Konto eine hat, false, wenn keines eine hat. „Pro Woche“ nennt es (pfSrcTxt).
+  const eine=Object.keys(share).length>0;PF_OHNE={};
   for(const a of Object.keys(open)){
     const per=open[a];if(!per.length)continue;
-    if(!share[a])PF_SRC[a]=latest?latest.a:'';
-    const sh=share[a]||latest||PF_FIX;
+    if(!share[a])PF_OHNE[a]=eine;
+    const sh=share[a]||PF_FIX;
     const nu=per.reduce((s,r)=>s+r.amt,0),pfU=nu>0?centRund(sh.u*nu):0,rate=per[per.length-1].rate;
     // die geschätzte PF in Euro wie eine Buchung über eurCent
     // die geschätzte PF in USD zuerst kaufmännisch auf den Cent (centRund), verteilt wie eine gebuchte
@@ -4739,23 +4741,23 @@ function addAnalysis(rows){
      (Tag liegt bei einem großen Konto teils 2 Cent über A, deshalb nicht 1 Cent.)
    - Außerdem: Fee in einer Woche mit Verlust ('loss').
    Ein Hinweis für alle Konten gemeinsam (renderChain); „Ausblenden“ merkt sich die Deal-Nummern der Fees in S.pfOk. */
-let PFCHK={rate:null,tests:[],iss:[]},PF_SRC={};
-// die gemeinsamen Werte aus addAnalysis (Investition CAP und CAPE, INV, CHAIN, PFCHK, PF_SRC) merken und wieder setzen. Sie gelten je Liste:
+let PFCHK={rate:null,tests:[],iss:[]},PF_OHNE={};
+// die gemeinsamen Werte aus addAnalysis (Investition CAP und CAPE, INV, CHAIN, PFCHK, PF_OHNE) merken und wieder setzen. Sie gelten je Liste:
 // Mit Einzahlungen vom Handy ist die Investition der Auswertung (rowsA) eine andere als die der Buchungen (rows). render rechnet die Auswertung mit
 // denen ihrer Liste und setzt danach die der Buchungen (ANA_PC) für alles andere (Excel, Steuer, Meilensteine, „Deine Konten“). msKnown nutzt dasselbe.
 let ANA_PC=null;
-function anaMerk(){return [CAP,CAPE,INV,CHAIN,PFCHK,PF_SRC]}
-function anaSetz(k){[CAP,CAPE,INV,CHAIN,PFCHK,PF_SRC]=k}
-// Anteil, wenn noch kein Konto eine Performance Fee gebucht hat: fest 30 % des positiven Ergebnisses (wie bei Tag)
-const PF_FIX={u:0.3,t:'',a:''};
-// Satz zur geschätzten PF der laufenden Woche, wenn ein Konto darin keinen eigenen Anteil hat (PF_SRC), sonst ''.
+function anaMerk(){return [CAP,CAPE,INV,CHAIN,PFCHK,PF_OHNE]}
+function anaSetz(k){[CAP,CAPE,INV,CHAIN,PFCHK,PF_OHNE]=k}
+// Anteil für ein Konto ohne eigene Abrechnung der Performance Fee: fest 30 % des positiven Ergebnisses (wie bei Tag)
+const PF_FIX={u:0.3};
+// Satz zur geschätzten PF der laufenden Woche, wenn ein Konto darin keinen eigenen Anteil hat (PF_OHNE), sonst ''.
 // accs = Konten mit Trades in der laufenden Woche.
-// Ein Satz, die Kontonummer steht immer da. Alle Konten ohne eigene
-// Abrechnung nehmen denselben Anteil (PF_SRC: das Konto, das zuletzt eine PF gebucht hat, oder '' = keins, fest 30 %).
+// Ein Satz, die Kontonummer steht immer da. Alle Konten ohne eigene Abrechnung nehmen fest 30 %. Hat noch kein Konto eine
+// Abrechnung (PF_OHNE false), nennt der Satz keine Kontonummer.
 const undL=L=>L.length>1?L.slice(0,-1).join(', ')+' und '+L[L.length-1]:L[0]||'';
-function pfSrcTxt(accs){const L=accs.filter(a=>a in PF_SRC).sort();if(!L.length)return '';const q=PF_SRC[L[0]];
-  if(!q)return 'Für keines deiner Konten gibt es schon eine Abrechnung der Performance Fee. Darum schätzt das Tool sie mit 30 % des Ergebnisses der Woche.';
-  return `Für ${L.length===1?'Konto '+L[0]:'die Konten '+undL(L)} gibt es noch keine Abrechnung der Performance Fee. Darum schätzt das Tool sie mit dem Anteil von Konto ${q}.`}
+function pfSrcTxt(accs){const L=accs.filter(a=>a in PF_OHNE).sort();if(!L.length)return '';
+  if(!PF_OHNE[L[0]])return 'Für keines deiner Konten gibt es schon eine Abrechnung der Performance Fee. Darum schätzt das Tool sie mit 30 % des Ergebnisses der Woche.';
+  return `Für ${L.length===1?'Konto '+L[0]:'die Konten '+undL(L)} gibt es noch keine Abrechnung der Performance Fee. Darum schätzt das Tool sie mit 30 % des Ergebnisses der Woche.`}
 const pfFloor=v=>Math.floor(v*100+1e-6)/100,PF_TOL=0.03,PF_NONE=0.05;
 function pfCheck(ck){
   const base=ck.filter(c=>c.nu>0&&!(c.loss<0)),su=base.reduce((s,c)=>s+c.u,0),sn=base.reduce((s,c)=>s+c.nu,0),rate=sn>0?su/sn:null;
@@ -16292,7 +16294,7 @@ function renderFbar(show){
 const FDONE='<div class="row" style="justify-content:flex-end"><button type="button" class="btn f-done">Schließen</button></div>';
 const ZD_WHY='Durchschnitte pro Tag, Woche und Monat zählen auch Handelstage, an denen kein Trade lief. Das zeigt, was das Konto im Schnitt wirklich bringt. Nimm das Häkchen weg, wenn du die Strategie eine Zeit lang pausiert hast, damit die Pause den Schnitt nicht drückt.';
 const CW_WHY='Die laufende Woche ist die Woche von heute. Sie läuft bis Freitag, wenn deine gewählten Konten noch nie am Wochenende gehandelt haben, sonst bis Sonntag. Sie ist noch nicht vorbei, und ihre Performance Fee ist oft noch nicht abgebucht. Mit dem Häkchen zählt sie in keiner Kennzahl. Du siehst sie trotzdem in „Pro Woche“ und in „Diese Woche“.';
-const GW_WHY='Mit dem Häkchen zählen Wochen, die nur zum Teil im Zeitraum liegen, nicht mit. Das gilt auch für die Woche deines ersten Trades und die laufende Woche. So vergleichen Kennzahlen und Grafiken nur ganze Wochen. Nur „Pro Woche“ zeigt weiter alle Tage, die angefangenen Wochen dort markiert.';
+const GW_WHY='Mit dem Häkchen zählen Wochen, die nur zum Teil im Zeitraum liegen, nicht mit. Das gilt auch für die Woche deines ersten Trades und die laufende Woche. So vergleichen Kennzahlen und Grafiken nur ganze Wochen. Nur „Pro Woche“ zeigt weiter alle Tage. Die angefangenen Wochen werden dort dann markiert.';
 // „Was heißt das?“ im PF-Menü: klappt im Menü auf und zu
 // „Was heißt das?“ im PF-Menü: klappt im Menü auf und zu
 const PF_WHY=[['Noch nicht abgebucht','Tag bucht die PF meist am Samstag ab. Das Tool rechnet sie bei „PF verteilt“ bis dahin aus.'],
@@ -16863,7 +16865,7 @@ ${ECB_CITE}`},
   pfplus:{t:'Positive Performance Fee',h:'In einer Gewinnwoche senkt ein Verlust die Performance Fee, er kostet dich deshalb nur 70 %. In einer Verlustwoche gibt es keine PF, dann kostet er 100 %. Annahme: Tag nimmt Verluste nicht in die nächste Woche mit.'},
   rendite:{t:'Rendite',h:'Jeder Trade wird mit deiner Investition zu Beginn des Trades verglichen, die Renditen aller Trades werden zusammengezählt. Gemeint ist dein eingesetztes Geld, nicht der vervielfachte Kontostand im MT5. Bei Trading Benefit (×12, ×24) ist die Rendite deshalb viel höher als im MT5 oder bei Myfxbook.\nOhne Trading Benefit kennt das Tool deine Investition nicht. Die Rendite steht dann als „–“.\nDeshalb ist die Rendite nicht einfach Netto-Gewinn geteilt durch Investition, sobald sich deine Investition im Zeitraum ändert. Bei „PF laut MT5“ passen die beiden auch innerhalb einer Woche nicht zusammen: Die Rendite ist dann vor PF, der Netto-Gewinn nach der abgebuchten Fee.'},
   // kleine Zusätze „vor PF“ / „nach PF“ und „laut MT5“ / „verteilt“ in den Spaltenköpfen (SMH, SMF) und in „Hochs und Tiefs“
-  pfst:{t:'PF-Schalter',h:'<b>verteilt / nach PF:</b> Tag bucht die Performance Fee einmal pro Woche ab, am Samstag, als eine Summe. Das Tool teilt sie auf die Trades der Woche auf, im Verhältnis zu ihrem Ergebnis. So steht die PF an den Tagen, an denen du den Gewinn gemacht hast. Ein Verlust-Trade bekommt dabei einen Teil zurück. Solange Tag die PF noch nicht abgebucht hat, rechnet das Tool sie mit dem Anteil der letzten Abrechnung aus. Was Tag dich an einem Tag abschöpfen lässt, kann um einen Cent von „PF verteilt“ abweichen. Tag rundet dabei nach einer eigenen Regel.\n<b>laut MT5 / vor PF:</b> wie im MT5-Report. Die PF steht als eine Buchung am Tag der Abbuchung, meist am Samstag. Bis dahin fehlt sie.\nUmschalten kannst du oben in der Leiste.'},
+  pfst:{t:'PF-Schalter',h:'<b>verteilt / nach PF:</b> Tag bucht die Performance Fee einmal pro Woche ab, am Samstag, als eine Summe. Das Tool teilt sie auf die Trades der Woche auf, im Verhältnis zu ihrem Ergebnis. So steht die PF an den Tagen, an denen du den Gewinn gemacht hast. Ein Verlust-Trade bekommt dabei einen Teil zurück. Solange Tag die PF noch nicht abgebucht hat, rechnet das Tool sie mit dem Anteil der letzten Abrechnung aus. Hat ein Konto noch keine Abrechnung, nimmt das Tool 30 %. Was Tag dich an einem Tag abschöpfen lässt, kann um einen Cent von „PF verteilt“ abweichen. Tag rundet dabei nach einer eigenen Regel.\n<b>laut MT5 / vor PF:</b> wie im MT5-Report. Die PF steht als eine Buchung am Tag der Abbuchung, meist am Samstag. Bis dahin fehlt sie.\nUmschalten kannst du oben in der Leiste.'},
   inv:{t:'Investition',h:'Das Geld, das du selbst eingesetzt hast. In Euro ist jede Ein- und Auszahlung zum EZB-Kurs ihres Tages umgerechnet. Es enthält auch Gewinne, die du wieder eingezahlt hast.'},
   anfang:{t:'am Anfang',h:'Die Investition beim ersten Trade der Periode. Bei einzelnen Trade-Zeilen: die Investition zum Zeitpunkt des Trades.'},
   ende:{t:'am Ende',h:'Die Investition am Ende des gewählten Zeitraums.'},
@@ -17732,12 +17734,12 @@ function weekTree(R0,cx){
     // Wochenzeile: aufgeklappt nur „KW 35“, das volle Label bleibt unsichtbar stehen und hält die Breite der ersten Spalte
     // Angeschnittene Woche (der Zeitraum beginnt oder endet in ihr): Beschriftung als Begriff
     const RW=s!==w||e!==addDays(w,6)?t=>gl('rand',t):t=>t;
-    // Performance Fee einer Woche, deren PF noch nicht abgebucht ist. Nimmt ein Konto den Anteil eines anderen (oder gibt es keinen), nennen es der Begriff „offen“
+    // Performance Fee einer Woche, deren PF noch nicht abgebucht ist. Schätzt ein Konto ohne eigene Abrechnung mit fest 30 %, nennen es der Begriff „offen“
     // (PF laut MT5) und der Wert bei „PF verteilt“ als Begriff (pfcw). Kein neuer Platz in der Tabelle.
     // Auch ohne Anteil irgendwo schätzt das Tool (fest 30 %), der Satz „… rechnet das Tool sie bis dahin aus“ steht darum immer.
     const cwPf=(rw,z,gF)=>{const A=[...new Set(rw.filter(r=>isTrade(r)&&r.opn).map(r=>r.a))],t=pfSrcTxt(A);if(!t)return sw(gl('offen','offen'),mon(z.fN),gF);
       GL.offencw={t:'offen',h:GL.offen.h+'\n'+t};
-      GL.pfcw={t:'Performance Fee, noch nicht abgebucht',h:'Tag hat die Performance Fee dieser Woche noch nicht abgebucht. Das Tool rechnet sie bis dahin aus: Anteil der letzten Abrechnung × Ergebnis der Woche, wenn es positiv ist.\n'+t};
+      GL.pfcw={t:'Performance Fee, noch nicht abgebucht',h:'Tag hat die Performance Fee dieser Woche noch nicht abgebucht. Das Tool rechnet sie bis dahin aus: Anteil der letzten Abrechnung des Kontos × Ergebnis der Woche, wenn es positiv ist.\n'+t};
       return sw(gl('offencw','offen'),gl('pfcw',mon(z.fN)),gF)};
     blocks.push(`<tr class="wk" data-w="${w}"><td><span class="wo"><span class="tw">▸</span> ${RW(`<b>${kw}</b>`)}</span><span class="wl"><span class="tw">▸</span> ${RW(`<b>${kw}</b> · ${dm(s)}${DS}${dm(e)}${yy}`)}</span>${nk?`<span class="sm">${gl('nichtkz','nicht in den Kennzahlen')}</span>`:''}</td><td>${np}</td><td><b>${sw(mon(z.nV),mon(z.nN),gN)}</b></td><td>${rtSw(rw,'sel','–')}</td><td>${invM(invStart(rw,cx.sel,s),cx.sel)}</td><td>${mon(z.res)}</td><td>${rw.some(r=>isTrade(r)&&r.opn)?cwPf(rw,z,gF):sw(mon(z.fV),mon(z.fN),gF)}</td><td>${ddSw(rw,'sel','–')}</td><td>${sw(mon(cV),mon(cN))}</td></tr>`+dh);
   }
@@ -18654,7 +18656,7 @@ function render(){
   // zwei Listen aus der einen Wurzel enrich. rows = die Buchungen der MT5-Reports für alles außer
   // der Auswertung (Steuer, Zusammenfassung, Excel, CSV, Meilensteine, Feier-Fenster, Jahresrückblick, Reiter Reports, window.__rows). rowsA = dieselben
   // mit den Handy-Zeilen, nur für die Auswertung (window.__rowsA, auswRows). Ohne Handy-Zeilen ist rowsA dieselbe Liste wie rows.
-  // addAnalysis läuft für rowsA danach. Die gemeinsamen Werte sind je Liste verschieden (Investition mit Einzahlungen vom Handy, PF_SRC):
+  // addAnalysis läuft für rowsA danach. Die gemeinsamen Werte sind je Liste verschieden (Investition mit Einzahlungen vom Handy, PF_OHNE):
   // anaMerk merkt beide, danach gelten wieder die der Buchungen (ANA_PC); nur renderStats rechnet mit denen der Auswertung (KA).
   const KPC=anaMerk();ANA_PC=KPC;let rowsA=rows,KA=KPC;if(S.hy){rowsA=enrich({hy:true});addAnalysis(rowsA);KA=anaMerk();anaSetz(KPC)}
   window.__rowsA=rowsA;
@@ -19122,7 +19124,7 @@ $('btn-boot-wipe').onclick=()=>$('btn-wipe').onclick();
 // Ein Klick daneben schließt die Rückfrage wie „Abbrechen“, auch aus dem Hinweis beim Start.
 $('btn-wipe').onclick=async()=>{if(!(await askBox({title:'Alles löschen',text:'Wirklich alle Daten aus diesem Browser löschen?',ok:'Alles löschen',danger:true,more:ASK_BK})))return;BOOT_BAD=false;S=blank();steuerAusNeu(S);S.ui.tab='reports';save(true);try{sessionStorage.setItem(KEY+'-wiped','1')}catch(e){}location.reload()};
 // Version und Datum: bei der Weitergabe auf 1.0 und den Tag der Weitergabe setzen
-const VERSION='0.231',VDATE='03.12.2026',DL_URL='https://trading-bilanz.github.io';
+const VERSION='0.233',VDATE='04.12.2026',DL_URL='https://trading-bilanz.github.io';
 /* ================= TEXTE ZUM TAUSCHEN =================
    KOMMT: Punkte der Karte „Was vielleicht noch kommt“ im Reiter „Resonanz“, je Punkt ein Text in Anführungszeichen, getrennt mit Komma,
    z. B. const KOMMT=['Erster Punkt','Zweiter Punkt']. Solange die Liste leer ist, ist die ganze Karte unsichtbar.
@@ -19184,7 +19186,7 @@ const MS_TXT={
   // Wortlaut fest: zuerst der Absatz zaehlt (wonach Karte und Rückblick zählen)
   info:{zaehlt:'So zählen diese Karte und der Rückblick: Zeitraum und Konten wählst du in den Menüs rechts. Alle Werte sind immer nach PF, und die Durchschnitte beinhalten alle Handelstage, auch die ohne Trade. Von der Filterzeile oben übernehmen sie nur die Währung.',
     // Wortlaut fest
-    punkte:['Die Stufen beim Netto-Gewinn zählen immer in USD, auch wenn du Euro gewählt hast.','Eine Woche zählt erst nach der Abrechnung der PF.',
+    punkte:['Die Stufen beim Netto-Gewinn zählen immer in USD, auch wenn du Euro gewählt hast.','Eine Woche zählt hier erst, wenn sie für alle Konten der Karte vorbei ist: ab Samstag, wenn keines davon je am Wochenende gehandelt hat, sonst ab Montag. Neue Meilensteine dieser Woche kommen mit dem nächsten Report danach.',
     'Was du in den ersten zwei Wochen erreichst, ist dein Ausgangsstand. Es steht hier ohne Feier, sonst wäre am Anfang fast jeder Tag ein Rekord.',
     'In der Jahres-Ansicht zählt eine Serie ab ihrem Beginn bis zum Jahresende, auch wenn sie im Vorjahr begann.','Auszahlungen kommen aus deinen Tag-Daten.',
     // Wortlaut fest
