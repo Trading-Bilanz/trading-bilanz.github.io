@@ -3831,18 +3831,33 @@ function parseReport(text){
     else if(k==='datum'||k==='date')repDate=v;
   });
   // Kommission, Gebühr und Swap auch einzeln zusammengezählt, für den Abgleich mit der Summenzeile
-  const deals=[],sm={comm:0,fee:0,swap:0};
+  const deals=[],sm={comm:0,fee:0,swap:0},ZT=/^\d{4}\.\d{2}\.\d{2} \d{2}:\d{2}(:\d{2})?$/;
+  // Zeilen der Tabelle „Positionen“ (Positions): Eröffnungszeit, Schließzeit, Symbol, Volumen, Schlusskurs und Gewinn je Position
+  const PZ=[],SX=new Map();
   doc.querySelectorAll('tr').forEach(tr=>{
     const tds=Array.from(tr.children).filter(c=>c.tagName==='TD'); const n=tds.length; if(n<13)return;
     const c=tds.map(td=>td.textContent.replace(/ /g,' ').trim());
-    if(!/^\d{4}\.\d{2}\.\d{2} \d{2}:\d{2}(:\d{2})?$/.test(c[0]))return;
+    if(!ZT.test(c[0]))return;
     const type=c[3].toLowerCase(), dir=c[4].toLowerCase();
     const trade=(type==='buy'||type==='sell');
-    if(trade && !/^(in|out|in\/out|out\/in|inout)$/.test(dir))return; // Zeilen aus der Positions-Tabelle
+    // Zeile der Tabelle „Positionen“: nach der Eröffnungszeit steht die Schließzeit als zweite Zeit, danach der Schlusskurs
+    if(trade && !/^(in|out|in\/out|out\/in|inout)$/.test(dir)){const i=c.findIndex((v,j)=>j>1&&ZT.test(v));
+      if(i>0)PZ.push({o:c[0],t:c[i],sym:c[2],vol:c[4]||c[5],pr:c[i+1],prof:num(c[n-1])});return}
     if(!trade && (!type || !/^\d+$/.test(c[1])))return;
     sm.comm+=num(c[n-6]);sm.fee+=num(c[n-5]);sm.swap+=num(c[n-4]);
-    deals.push({id:c[1],t:c[0],sym:c[2],type,dir,cost:num(c[n-6])+num(c[n-5])+num(c[n-4]),prof:num(c[n-3]),bal:num(c[n-2]),cmt:trade?'':(c[n-1]||type)});
+    const x={id:c[1],t:c[0],sym:c[2],type,dir,cost:num(c[n-6])+num(c[n-5])+num(c[n-4]),prof:num(c[n-3]),bal:num(c[n-2]),cmt:trade?'':(c[n-1]||type)};
+    if(trade&&/out/.test(dir))SX.set(x,{vol:c[5],pr:c[6]});
+    deals.push(x);
   });
+  // Eröffnungszeit je Schließung (Feld o, Zeit im MT5-Report) aus der Tabelle „Positionen“. Die Buchung nennt ihre Position nicht, deshalb
+  // gleiche Schließzeit und gleiches Symbol, bei mehreren Positionen dazu gleiches Volumen, gleicher Schlusskurs und gleicher Gewinn. Gibt es in
+  // der Sekunde genau eine Schließung und eine Position, gehören sie zusammen. Sonst bleibt o leer (Teil-Schließung, Report ohne die Tabelle).
+  if(PZ.length){const g=new Map();for(const z of PZ){const k=z.t+'|'+z.sym;if(!g.has(k))g.set(k,[]);g.get(k).push(z)}
+    const zahl=new Map();for(const x of SX.keys()){const k=x.t+'|'+x.sym;zahl.set(k,(zahl.get(k)||0)+1)}
+    for(const [x,v] of SX){const k=x.t+'|'+x.sym,L=g.get(k);if(!L||!L.length)continue;
+      let i=L.findIndex(z=>z.vol===v.vol&&z.pr===v.pr&&Math.abs(z.prof-x.prof)<0.005);
+      if(i<0&&L.length===1&&zahl.get(k)===1)i=0;
+      if(i>=0){x.o=L[i].o;L.splice(i,1)}}}
   // Summenzeile der Buchungen (Kommission, Gebühr, Swap, Gewinn, Kontostand) und aus „Results“ der Nettogewinn und die Zahl der Trades.
   // Beschriftung und Wert stehen nebeneinander, oft mehrere Paare in einer Zeile. Englisch und deutsch.
   let tot=null,repNet=null,repTr=null;
@@ -3863,8 +3878,8 @@ function parseReport(text){
     if(repTr!=null)L.push({l:'Trades gesamt',g:trades.filter(x=>/out/.test(x.dir)).length,r:repTr,tol:0.5,n:1});
     const rows=L.map(x=>{const o={l:x.l,g:+x.g.toFixed(2),r:x.r,ok:Math.abs(x.g-x.r)<x.tol};if(x.n)o.n=1;return o});
     check={ok:rows.every(x=>x.ok),rows}}
-  // Abschnitt „Deals“ vorhanden? Dann ist es ein MT5-Report, auch ganz ohne Buchungen (Zeitraum ohne Buchung)
-  const dealHd=[...doc.querySelectorAll('th,td,div,b')].some(c=>/^(deals|geschäfte)$/i.test(c.textContent.trim()));
+  // Abschnitt „Deals“ (in neueren Reports auf Deutsch „Trades“) vorhanden? Dann ist es ein MT5-Report, auch ganz ohne Buchungen (Zeitraum ohne Buchung)
+  const dealHd=[...doc.querySelectorAll('th,td,div,b')].some(c=>/^(deals|geschäfte|trades)$/i.test(c.textContent.trim()));
   return {acc,cur,holder,company,repDate,deals,check,dealHd};
 }
 // Rückgabe {n (gelesene Reports), added, dup, upd} für den Toast beim Ziehen
@@ -3895,7 +3910,10 @@ async function loadFiles(files){
       // je aktualisierter Buchung Datum, Konto und was sich geändert hat (alt → neu), aufklappbar unter der Meldung (UL)
       let a=0,d=0,u=0;const UL=[];
       for(const x of r.deals){const k=r.acc+':'+x.id,o=S.deals[k];
-        if(o){d++;if(fresh&&(dif(o.bal,x.bal)||dif(o.prof,x.prof)||dif(o.cost,x.cost))){
+        // Eröffnungszeit (o) einer schon vorhandenen Schließung: ergänzen, wenn sie fehlt, ohne Meldung (sie zählt nicht als Aktualisierung);
+        // eine schon bekannte bleibt, auch wenn dieser Report sie nicht hat
+        if(o&&!x.o&&o.o)x.o=o.o;
+        if(o){d++;if(x.o&&!o.o)o.o=x.o;if(fresh&&(dif(o.bal,x.bal)||dif(o.prof,x.prof)||dif(o.cost,x.cost))){
           const ch=[['Betrag','prof'],['Kosten (Kommission, Gebühr, Swap)','cost'],['Kontostand','bal']].filter(([,f])=>dif(o[f],x[f])).map(([l,f])=>`${l} ${usd(o[f])} → ${usd(x[f])}`);
           UL.push(`<li>${fD(dOf(x.t))} ${esc(String(x.t).slice(11,16))}, Konto ${esc(r.acc)}: ${ch.join(', ')}</li>`);S.deals[k]=Object.assign({a:r.acc},x);u++}continue}
         S.deals[k]=Object.assign({a:r.acc},x);a++}
@@ -3928,8 +3946,9 @@ function readText(f){return new Promise((res,rej)=>{const fr=new FileReader();fr
    Deal-Nummern und einen verlässlichen Kontostand hat er nicht (balance.balance ist nicht aktuell, die Kurve ist davon rückwärts gerechnet).
    hyLies macht daraus Trades (Handy-Zeilen):
    - Schließzeit: Mitte des Schritts, höchstens die Zeit des Exports (letzter Punkt von balance.chart).
-     Mehrere Trades im selben Schritt liegen 1 Sekunde auseinander, damit sie zwei Trades bleiben (positions fasst gleiche Zeit und Symbol zusammen).
-   - Betrag: das Netto des Schritts; mehrere Gewinne bzw. Verluste im selben Schritt zu gleichen Teilen (auf den Cent).
+     Mehrere Trades im selben Schritt haben dieselbe Zeit; sie bleiben getrennte Trades, weil jede Handy-Zeile ein eigener Trade ist (tradeSchl).
+   - Betrag: das Netto des Schritts; mehrere Trades im selben Schritt: die Gewinne zu gleichen Teilen auf die Gewinn-Trades, die Verluste auf die
+     Verlust-Trades (auf den Cent), die Gewinn-Trades zuerst.
    - Kommission: je Richtung aus longShortIndicators.commissions, gleich verteilt auf die Trades dieser Richtung; Brutto = Netto − Kommission.
    - Cent-Korrektur: Die Brutto-Summen in profitTotal (profit_gross für die Trades mit Brutto über 0, loss_gross für die unter 0)
      stimmen auf den Cent mit dem PC-Report, das Netto je Schritt nicht immer (MT5 rundet dort anders). Der Unterschied geht auf den Trade mit dem
@@ -3949,7 +3968,8 @@ function readText(f){return new Promise((res,rej)=>{const fr=new FileReader();fr
    (HY_APP, Wortlaut fest).
    Abweichend von oben:
    - Berichte über einen oder mehrere Tage (Tagesbericht, „individuell“, „letzte Woche“ …), weiter ein Konto je Bericht; es zählt nur der Bereich der
-     Kurve (hyLies). Zwei oder mehr Trades im selben Schritt nach der Grenze: nichts einlesen (R-72), auch im Tagesbericht.
+     Kurve (hyLies). Zwei oder mehr Trades mit verschiedenen Symbolen im selben Schritt nach der Grenze: nichts einlesen (R-72), auch im
+     Tagesbericht; welcher Betrag zu welchem Symbol gehört, sagt der Bericht so nicht.
    - Schritt über der Grenze: hyPlan bzw. hyBleibt gleichen ihn mit den Trades des PC-Reports im Teil vor der Grenze ab.
    - Speicher je Tag mit dem Stand des Tags: Ein Bericht ersetzt die Tage mit älterem oder gleichem Stand, Tage mit neuerem bleiben;
      ein neuer PC-Report entfernt die Tage, deren Stand nicht nach seiner Grenze liegt, ganz. Kommission und Cent-Korrektur nach der Grenze: Summe des
@@ -3965,6 +3985,8 @@ function hyHash(){const h=String(location.hash||'').toLowerCase();if(h!=='#handy
 window.addEventListener('hashchange',hyHash);
 // Wortlaut fest: ein Bericht aus der MT5-App ohne Schalter
 const HY_APP='Das ist ein Bericht aus der MT5-App am Handy. Er enthält nur Summen, keine einzelnen Buchungen. Für die Trading-Bilanz brauchst du den Bericht der Kontohistorie aus MT5 am Computer.';
+// Satz nach dem Einlesen, wenn ein Schritt mehrere Trades hatte (Wortlaut fest)
+const HY_VIELE='Mehrere Trades lagen im selben Zeitabschnitt: Das Tool hat ihre Gewinne und Verluste gleich auf sie verteilt, bis der Report der Kontohistorie kommt.';
 const HY_TXT={fmt:'Dieser Bericht aus der MT5-App hat ein Format, das das Tool nicht kennt (vielleicht nach einem Update der App). Nichts eingelesen.'};
 // Erkennen am Inhalt: die Zuweisung window.__report = { in den ersten 20.000 Zeichen
 const HY_RE=/window\.__report\s*=\s*\{/;
@@ -3984,7 +4006,7 @@ function hyTeile(c,n){if(n<=0)return [];const b=Math.trunc(c/n),r=c-b*n;return A
 // Liest einen Bericht aus der MT5-App (über einen oder mehrere Tage). Bereich: von 00:00 des Tags des ersten Punkts der Kurve bis zu ihrem
 // letzten Punkt (der Export, bei einem Zeitraum in der Vergangenheit 23:59:59 des letzten Tags); profitMoney und profitDeals reichen bei „individuell“
 // bis heute (dort Nullen), sie zählen nur in diesem Bereich. Rückgabe {acc, cur, von, bis, exp, heute (Tagesbericht von heute), per, x0, S: Schritte
-// mit Trade {x, n, nLo, nSh, g, v (Cent), sy}, K: Stufen der Kurve {x, xp (Punkt davor), d (Cent)}, dep, wd ([Cent, Anzahl] aus summary), pg, lg, comm (Cent)} oder {err, acc}.
+// mit Trade {x, n, w (Gewinn-Trades), l (Verlust-Trades), nLo, nSh, g, v (Cent), sy}, K: Stufen der Kurve {x, xp (Punkt davor), d (Cent)}, dep, wd ([Cent, Anzahl] aus summary), pg, lg, comm (Cent)} oder {err, acc}.
 // Von der Kurve zählen nur die Stufen: Ihre Höhen können falsch sein.
 function hyLies(t){
   const R=hyJson(t);if(!R||typeof R!=='object')return {err:'fmt',acc:''};
@@ -4003,7 +4025,7 @@ function hyLies(t){
   const St=[];
   for(let i=0;i<n0;i++){const x=P0[i].x;if(x<x0||x>xe)continue;
     const nW=Math.round(PD.profit[i].y[0]),nL=Math.round(PD.loss[i].y[0]),nLo=Math.round(LS.long[i].y[0]),nSh=Math.round(LS.short[i].y[0]),n=Math.max(nW+nL,nLo+nSh);
-    if(n>0)St.push({x,n,nLo,nSh,g:ct(P0[i].y[0]),v:ct(PM.loss[i].y[0]),sy:SY.get(x)||[]})}
+    if(n>0)St.push({x,n,w:nW,l:nL,nLo,nSh,g:ct(P0[i].y[0]),v:ct(PM.loss[i].y[0]),sy:SY.get(x)||[]})}
   const K=[];for(let i=1;i<B.chart.length;i++){const d=ct(B.chart[i].y[0])-ct(B.chart[i-1].y[0]);if(d)K.push({x:B.chart[i].x,xp:B.chart[i-1].x,d})}
   const sm=R.summary||{},paar=v=>Array.isArray(v)&&typeof v[0]==='number'?[ct(v[0]),Math.round(v[1]||0)]:[0,0];
   return {acc,cur,von,bis,exp,heute:von===bis&&exp.slice(11)!=='23:59:59',per,x0,S:St,K,dep:paar(sm.deposit),wd:paar(sm.withdrawal),
@@ -4013,19 +4035,26 @@ function hySchl(a){return Object.values(S.deals).filter(x=>x.a===a&&(x.type==='b
 // die Handy-Zeilen eines gelesenen Berichts nach der Grenze g (Zeit der letzten Buchung der PC-Reports des Kontos), mit den Trades des
 // PC-Reports P (hySchl). Ein Schritt ganz vor der Grenze zählt nicht. Ein Schritt über der Grenze: So viele
 // Trades, wie der PC-Report im Teil vor der Grenze schon hat, sind schon da; bleibt genau einer übrig, kommt er herein, mit Netto = Schritt minus
-// diese Trades und einer Zeit nach der Grenze. Bleiben in einem Schritt mehr als ein Trade übrig, lassen sie sich nicht trennen (doppelt, R-72).
+// diese Trades und einer Zeit nach der Grenze. Bleiben mehr übrig, kommt je Trade eine Zeile, alle mit derselben Zeit: die Gewinne des Schritts zu gleichen
+// Teilen auf die Gewinn-Trades, die Verluste auf die Verlust-Trades (je ohne die Trades des PC-Reports im Teil vor der Grenze), die Gewinn-Trades
+// zuerst, ein Trade mit 0 zuletzt; die Richtung der Reihe nach (zuerst so viele Long wie übrig). Passen Zahl und Beträge nicht zusammen, alles
+// zu gleichen Teilen. Mehrere Trades mit verschiedenen Symbolen in einem Schritt lassen sich nicht zuordnen (doppelt, R-72). viele: ein Schritt
+// brachte mehrere Zeilen (Satz in der Meldung).
 // Kommission je Richtung und Cent-Korrektur: Summe des Berichts minus PC-Report im selben Zeitraum (bis zur Grenze).
 function hyPlan(H,D,g){if(H.exp<=g)return {L:[],E:[],doppelt:null,depA:0,wdA:0,wdT:{}};
   const P=D.filter(x=>(x.type==='buy'||x.type==='sell')&&/out/.test(x.dir)),bal=D.filter(x=>x.type!=='buy'&&x.type!=='sell');
   const per=H.per,start=hyZeit(H.x0),xe=hyEpoch(H.exp),eg=hyEpoch(g),L=[];let doppelt=null;
-  const imPC=(a,b)=>P.filter(x=>x.t>=a&&x.t<=b);
+  const imPC=(a,b)=>P.filter(x=>x.t>=a&&x.t<=b);let viele=false;
   for(const st of H.S){const s=hyZeit(st.x),e=hyZeit(st.x+per-1);if(e<=g)continue;
-    let n=st.n,net=st.g+st.v,lo=st.nLo;const sy=[...st.sy];
-    if(s<=g)for(const p of imPC(s,g)){n--;net-=Math.round((p.prof+p.cost)*100);if(p.type==='sell')lo--;const i=sy.indexOf(p.sym);if(i>=0)sy.splice(i,1)}
+    let n=st.n,net=st.g+st.v,lo=st.nLo,gw=st.g,vl=st.v,nw=st.w|0,nl=st.l|0;const sy=[...st.sy];
+    if(s<=g)for(const p of imPC(s,g)){n--;const c=Math.round((p.prof+p.cost)*100);net-=c;if(c>0){gw-=c;nw--}else if(c<0){vl-=c;nl--}
+      if(p.type==='sell')lo--;const i=sy.indexOf(p.sym);if(i>=0)sy.splice(i,1)}
     if(n<=0)continue;
-    if(n>1){if(!doppelt)doppelt={x:st.x,n};continue}
-    const t=Math.min(Math.max(st.x+Math.floor(per/2),s<=g?eg+1:st.x),st.x+per-1,xe);
-    L.push({x:st.x,s,n:st.n,t:hyZeit(t),sym:sy[0]||st.sy[0]||'',seite:lo>0?'buy':'sell',net,cost:0})}
+    if(n>1&&new Set(sy).size>1){if(!doppelt)doppelt={x:st.x,n};continue}
+    const t=Math.min(Math.max(st.x+Math.floor(per/2),s<=g?eg+1:st.x),st.x+per-1,xe),Z={x:st.x,s,n:st.n,t:hyZeit(t),sym:sy[0]||st.sy[0]||''};
+    if(n===1){L.push(Object.assign(Z,{seite:lo>0?'buy':'sell',net,cost:0}));continue}
+    const B=nw>=0&&nl>=0&&nw+nl<=n&&(gw===0||nw>0)&&(vl===0||nl>0)?[...hyTeile(gw,nw),...hyTeile(vl,nl),...Array(n-nw-nl).fill(0)]:hyTeile(net,n);
+    B.forEach((b,i)=>L.push(Object.assign({},Z,{seite:i<lo?'buy':'sell',net:b,cost:0})));viele=true}
   const V=imPC(start,g<H.exp?g:H.exp);
   // Kommission je Richtung (longShortIndicators: [Long, Short]); eine Schließung „sell“ schließt eine Long-Position
   [['buy',0],['sell',1]].forEach(([sd,j])=>{const pc=V.filter(x=>(x.type==='sell')===(sd==='buy')).reduce((s,x)=>s+Math.round(x.cost*100),0);
@@ -4049,7 +4078,7 @@ function hyPlan(H,D,g){if(H.exp<=g)return {L:[],E:[],doppelt:null,depA:0,wdA:0,w
     A.reduce((b,a)=>a.c>b.c?a:b).c+=sum-A.reduce((s,a)=>s+a.c,0);return A.filter(a=>a.c>0)};
   const E=teile(depA,W.filter(w=>w.r>0)).map(a=>({kind:'ein',s:a.w.s,t:a.w.t,type:'balance',prof:a.c/100,cost:0})),wdT={};
   for(const a of teile(wdA,W.filter(w=>w.r<0))){const d=hyTag(a.w.t);(wdT[d]||(wdT[d]=[])).push([a.w.s,a.c])}
-  return {L:L.map(x=>({s:x.s,n:x.n,t:x.t,sym:x.sym,seite:x.seite,type:x.seite==='buy'?'sell':'buy',prof:(x.net-x.cost)/100,cost:x.cost/100})),E,doppelt,depA,wdA,wdT}}
+  return {L:L.map(x=>({s:x.s,n:x.n,t:x.t,sym:x.sym,seite:x.seite,type:x.seite==='buy'?'sell':'buy',prof:(x.net-x.cost)/100,cost:x.cost/100})),E,doppelt,viele,depA,wdA,wdT}}
 // Gewinn, der noch nicht ausgezahlt ist (Cent) = Netto der Trades minus Gewinnauszahlungen minus
 // abgebuchte PF aus den Buchungen der PC-Reports bis zur Grenze g (die eine Summe agg: resUsd + feeUsd − pwUsd), dazu je Tag mit Handy-Zeilen,
 // der nicht im neuen Bericht liegt (ohne), das Netto seiner Trades minus seine Auszahlungen (e.wd). Die Trades des neuen Berichts rechnet hyNimm dazu.
@@ -4067,18 +4096,19 @@ function hyGrenzen(){const g={};for(const x of Object.values(S.deals))if(!(x.a i
 function hyAufraeumen(){if(!S.hy)return;for(const a of Object.keys(S.hy)){if(S.accounts[a])for(const d of Object.keys(S.hy[a]))if(!S.hy[a][d].L.length&&!S.hy[a][d].kab&&!S.hy[a][d].wd)delete S.hy[a][d];
   if(!S.accounts[a]||!Object.keys(S.hy[a]).length)delete S.hy[a]}if(!Object.keys(S.hy).length)delete S.hy}
 // Gilt eine Handy-Zeile x (Schrittweite per) nach der Grenze G noch? Schritt ganz davor: nein; ganz danach: ja; über der Grenze: nur, wenn der PC-Report
-// im Teil vor der Grenze weniger Trades hat als der Schritt (x.n; ältere Stände ohne x.n: 1)
+// im Teil vor der Grenze höchstens so viele Trades hat, wie der Schritt (x.n; ältere Stände ohne x.n: 1) ohne seine k Handy-Zeilen hat. Enthält ein
+// neuer PC-Report schon einen Teil dieser Zeilen, fallen alle Zeilen des Schritts weg: Welche schon darin sind, ist nicht bekannt; so zählt nichts doppelt.
 // Eine Einzahlung (x.kind 'ein'): bleibt, wenn ihr Fenster nach der Grenze beginnt; über der Grenze nur, wenn der PC-Report im Teil vor der
 // Grenze keine Einzahlung hat; nie, wenn ihre Zeit nicht nach der Grenze liegt
-function hyBleibt(x,per,G,P,Ein){if(!G)return true;if(x.kind==='ein')return x.t>G&&(x.s>G||!Ein.some(p=>p.t>x.s&&p.t<=G));
+function hyBleibt(x,per,G,P,Ein,k){if(!G)return true;if(x.kind==='ein')return x.t>G&&(x.s>G||!Ein.some(p=>p.t>x.s&&p.t<=G));
   if(hyZeit(hyEpoch(x.s)+per-1)<=G)return false;if(x.s>G)return true;
-  return P.filter(p=>p.t>=x.s&&p.t<=G).length<(x.n||1)}
+  return P.filter(p=>p.t>=x.s&&p.t<=G).length<=(x.n||1)-(k||1)}
 // Nach einem PC-Report (oder beim Start): Ein Tag, dessen Stand nicht nach der Grenze liegt, fällt ganz weg; sonst jede Zeile nach hyBleibt. Rückgabe: Zahl
 // der weggefallenen Trades (n) und Einzahlungen (m)
 function hyKuerzen(accs){if(!S.hy)return {n:0,m:0};const g=hyGrenzen();let n=0,m=0;const zaehl=L=>{for(const x of L)if(x.kind==='ein')m++;else n++};
   for(const a of accs||Object.keys(S.hy)){const H=S.hy[a];if(!H)continue;const G=g[a]||'',P=G?hySchl(a):[],Ein=G?Object.values(S.deals).filter(x=>x.a===a&&x.type!=='buy'&&x.type!=='sell'&&x.prof>0):[];
     const Aus=G?Object.values(S.deals).filter(x=>x.a===a&&x.type!=='buy'&&x.type!=='sell'&&x.prof<0):[];
-    for(const [d,e] of Object.entries(H)){if(G&&e.exp<=G){zaehl(e.L);delete H[d];continue}const k=e.L.filter(x=>hyBleibt(x,e.per,G,P,Ein));zaehl(e.L.filter(x=>!k.includes(x)));e.L=k;
+    for(const [d,e] of Object.entries(H)){if(G&&e.exp<=G){zaehl(e.L);delete H[d];continue}const k=e.L.filter(x=>hyBleibt(x,e.per,G,P,Ein,e.L.filter(y=>y.kind!=='ein'&&y.s===x.s).length));zaehl(e.L.filter(x=>!k.includes(x)));e.L=k;
       // Auszahlungen wie Einzahlungen: bleiben, wenn ihr Fenster nach der Grenze beginnt oder der PC-Report im Teil davor keine Auszahlung hat
       if(e.wd&&G){e.wd=e.wd.filter(([s])=>s>G||!Aus.some(p=>p.t>s&&p.t<=G));if(!e.wd.length)delete e.wd}}
     // Merker kab: fällt weg, sobald die PC-Reports alle Auszahlungen vom Handy der Tage mit Merker enthalten (dann stimmt die Investition)
@@ -4100,7 +4130,7 @@ const hyBisUhr=(x,per)=>{const e=hyZeit(x+per);return e.slice(11,16)==='00:00'&&
 // Einen gelesenen Bericht aus der MT5-App übernehmen (Schalter an). Rückgabe {ok|warn|bad, n, t: Meldung (HTML)}.
 // Speicher je Tag mit dem Stand des Tags (Export, bei einem vergangenen Tag 23:59:59). Der Bericht ersetzt
 // die Tage, deren Stand älter oder gleich ist; Tage mit neuerem Stand bleiben. Ganz verworfen (R-65) wird er nur, wenn er für keinen Tag einen neueren
-// Stand hat. Zwei Trades im selben Schritt nach der Grenze: nichts (R-72, zwei Fassungen).
+// Stand hat. Zwei Trades mit verschiedenen Symbolen im selben Schritt nach der Grenze: nichts (R-72, zwei Fassungen).
 function hyNimm(H,fn){const nm=`<b>${esc(fn)}</b>: `;
   if(H.err)return {bad:1,n:0,t:nm+HY_TXT[H.err]};
   if(H.cur!=='USD')return {bad:1,n:0,t:nm+`Dieses Konto läuft in ${esc(H.cur||'einer anderen Währung')}. Die Trading-Bilanz unterstützt nur USD-Konten, wie bei Tag Markets üblich.`};
@@ -4109,7 +4139,7 @@ function hyNimm(H,fn){const nm=`<b>${esc(fn)}</b>: `;
   const kopf=`${H.heute?'Tagesbericht':'Bericht'} vom Handy, Konto ${esc(a)}, ${H.von===H.bis?fD(H.von):fD(H.von)+DS+fD(H.bis)}, Stand ${H.exp.slice(11,16)} Uhr (Zeit im MT5-Report)`;
   const Pl=hyPlan(H,Object.values(S.deals).filter(x=>x.a===a),g);
   if(Pl.doppelt){const x=Pl.doppelt.x,s=hyZeit(x),wo=H.per>=86400?dm(hyTag(s)):`${dm(hyTag(s))} ${s.slice(11,16)}${DS}${hyBisUhr(x,H.per)} Uhr, Zeit im MT5-Report`;
-    return {bad:1,n:0,t:nm+`In diesem Bericht vom Handy liegen ${fI.format(Pl.doppelt.n)} Trades im selben Zeitabschnitt (${wo}). So kann das Tool sie nicht trennen. Nichts eingelesen. `+
+    return {bad:1,n:0,t:nm+`In diesem Bericht vom Handy liegen ${fI.format(Pl.doppelt.n)} Trades mit verschiedenen Symbolen im selben Zeitabschnitt (${wo}). So kann das Tool ihre Beträge den Symbolen nicht zuordnen. Nichts eingelesen. `+
       (H.heute?'Der nächste Report der Kontohistorie bringt sie.':'Ein kürzerer Zeitraum („individuell“, z. B. nur die Tage seit dem letzten Report der Kontohistorie) trennt sie vielleicht.')}}
   // Tage nach der Grenze mit ihrem Stand
   const dExp=d=>{const e=d.replace(/-/g,'.')+' 23:59:59';return H.exp<e?H.exp:e},tage=[];
@@ -4144,7 +4174,8 @@ function hyNimm(H,fn){const nm=`<b>${esc(fn)}</b>: `;
       'Darin sind nach dem letzten Report der Kontohistorie nur Auszahlungen. Sie zählen nur für die Prüfung der Investition.'+(okA?'':' '+kabT);
     return {ok:1,n:0,t:nm+t}}
   const zusA=okA?'':` ${Pl.depA>0?(einE?'Die Einzahlung zählt':'Die Einzahlungen zählen')+' erst mit dem Report der Kontohistorie: ':''}${kabT}`;
-  return {ok:1,n:n+m,t:nm+`${kopf}: ${hyTeileT(n,m)} als Nachtrag${ersT}. Der nächste Report der Kontohistorie ersetzt ${n===1&&!m?'ihn':'sie'}.`+zusA}}
+  // mehrere Trades in einem Schritt: Satz zu den gleich verteilten Beträgen (HY_VIELE)
+  return {ok:1,n:n+m,t:nm+`${kopf}: ${hyTeileT(n,m)} als Nachtrag${ersT}. Der nächste Report der Kontohistorie ersetzt ${n===1&&!m?'ihn':'sie'}.`+(Pl.viele&&n>1?' '+HY_VIELE:'')+zusA}}
 // Datei aus der MT5-App: mit Schalter einlesen, ohne nur erklären
 function hyDatei(fn,txt){if(!hyOn())return {bad:1,n:0,app:1,t:`<b>${esc(fn)}</b>: ${HY_APP}`};return hyNimm(hyLies(txt),fn)}
 
@@ -4527,19 +4558,34 @@ function agg(rows){
 // Strategie eines Kontos zum Vergleich: ohne Groß- und Kleinschreibung und ohne Leerzeichen am Anfang und Ende; '' = keine Strategie
 function stratNorm(a){const x=S.accounts[a];return x&&typeof x.strat==='string'?x.strat.trim().toLowerCase():''}
 // Schlüssel eines Trades: die eine Stelle, die festlegt, welche Zeilen zusammen ein Trade sind.
-// Schließungen mit gleicher Sekunde und gleichem Symbol bilden eine Gruppe (Grundschlüssel „Zeit|Symbol“). Haben die Konten einer Gruppe
-// zwei oder mehr verschiedene Strategien, ist jede Strategie ein eigener Trade („Zeit|Symbol|strategie“), die Konten ohne Strategie
-// zusammen ebenfalls („Zeit|Symbol|“), weil sie zu keiner Strategie eindeutig passen. Mit höchstens einer Strategie bleibt die Gruppe
-// ein Trade, Konten ohne Strategie zählen bei ihm mit. Ohne Strategien ist jeder Schlüssel der Grundschlüssel.
-// Die Gruppe bilden die übergebenen Zeilen, je Art getrennt (Schließung, Eröffnung). Rückgabe: Funktion Zeile → Schlüssel.
-// o.grund: nur der Grundschlüssel, ohne Trennung nach Strategie (Max. Drawdown: zwischen zwei Schließungen derselben Sekunde gibt es
-// keinen Moment, eine Zwischenstufe wäre erfunden).
+// Ein Trade ist eine Position. Dieselbe Position auf mehreren Konten heißt: gleiches Symbol, gleiche Eröffnungszeit, gleiche Schließzeit.
+// Schlüssel einer Schließung: „Zeit|Symbol|Eröffnungszeit“ (Eröffnungszeit o aus der Tabelle „Positionen“ des Reports). Schließt ein Konto
+// zwei Positionen mit gleicher Eröffnungs- und Schließsekunde, bekommt die zweite „#2“ (nach der Deal-Nummer); die n-te eines Kontos gehört
+// zur n-ten eines anderen. Fehlt in einer Gruppe gleicher Sekunde und gleichen Symbols (Grundschlüssel „Zeit|Symbol“) auch nur einer
+// Schließung die Eröffnungszeit (ältere Stände, Reports ohne die Tabelle), ist die ganze Gruppe ein Trade mit dem Grundschlüssel: So zählt
+// nichts doppelt. Eine Handy-Zeile ist immer ein eigener Trade („Zeit|Symbol|Konto|Kennung“): Sie hat keine Eröffnungszeit.
+// Darüber die Strategie: Haben die Konten eines solchen Schlüssels zwei oder mehr verschiedene Strategien, ist jede Strategie ein eigener
+// Trade („…|strategie“), die Konten ohne Strategie zusammen ebenfalls („…|“), weil sie zu keiner Strategie eindeutig passen. Mit höchstens
+// einer Strategie bleibt es ein Trade, Konten ohne Strategie zählen bei ihm mit.
+// Die Gruppe bilden die übergebenen Zeilen, je Art getrennt (Schließung, Eröffnung; eine Eröffnung hat immer den Grundschlüssel).
+// Die Schließzeit steht immer vorne. Rückgabe: Funktion Zeile → Schlüssel.
+// o.grund: nur der Grundschlüssel (Max. Drawdown: zwischen zwei Schließungen derselben Sekunde gibt es keinen Moment, eine Zwischenstufe
+// wäre erfunden).
 function tradeSchl(rows,o){
   const grund=r=>r.x.t+'|'+r.x.sym;
-  if(o&&o.grund||!Object.keys(S.accounts).some(stratNorm))return grund;
+  if(o&&o.grund)return grund;
+  const hatO=r=>typeof r.x.o==='string'&&r.x.o!=='';
+  // Grundschlüssel mit mindestens einer Schließung ohne Eröffnungszeit (Handy-Zeilen ausgenommen)
+  const ohne=new Set(),nr=new Map(),L=new Map();
+  for(const r of rows){if(r.cat!=='close'||r.x.hy)continue;if(!hatO(r)){ohne.add(grund(r));continue}
+    const k=r.a+'|'+grund(r)+'|'+r.x.o;if(!L.has(k))L.set(k,[]);L.get(k).push(r.x)}
+  for(const l of L.values())if(l.length>1)l.sort((p,q)=>(+p.id||0)-(+q.id||0)).forEach((x,i)=>{if(i)nr.set(x,'#'+(i+1))});
+  const pos=r=>{const b=grund(r);if(r.cat!=='close')return b;if(r.x.hy)return b+'|'+r.a+'|'+r.x.id;
+    return ohne.has(b)?b:b+'|'+r.x.o+(nr.get(r.x)||'')};
+  if(!Object.keys(S.accounts).some(stratNorm))return pos;
   const sn=new Map(),st=a=>{if(!sn.has(a))sn.set(a,stratNorm(a));return sn.get(a)},g=new Map();
-  for(const r of rows){if(r.cat!=='close'&&r.cat!=='open')continue;const k=r.cat+'|'+grund(r),v=st(r.a);let m=g.get(k);if(!m)g.set(k,m=new Set());if(v)m.add(v)}
-  return r=>{const b=grund(r),m=g.get(r.cat+'|'+b);return m&&m.size>1?b+'|'+st(r.a):b}}
+  for(const r of rows){if(r.cat!=='close'&&r.cat!=='open')continue;const k=r.cat+'|'+pos(r),v=st(r.a);let m=g.get(k);if(!m)g.set(k,m=new Set());if(v)m.add(v)}
+  return r=>{const b=pos(r),m=g.get(r.cat+'|'+b);return m&&m.size>1?b+'|'+st(r.a):b}}
 // Gleiche Position auf mehreren Konten zusammenfassen (Schlüssel aus tradeSchl, als p.k an der Position). scope: Investition für rI/rX
 // (Standard 'sel', siehe capOf)
 // Wurzel „Rendite eines Trades auf die beteiligte Investition“ (bI vor PF, bX nach PF): Ergebnis des Trades in USD geteilt durch die Investition
@@ -4552,7 +4598,8 @@ function positions(rows,scope){
   // uX = Ergebnis nach PF in USD, für die Woche im Plus (serElem)
   const m=new Map(),ks=tradeSchl(rows);
   // cap = Investition des Scopes zum Zeitpunkt der Position (Trade-Zeilen in „Pro Woche“)
-  for(const r of rows){if(r.cat!=='close')continue;const k=ks(r);const p=m.get(k)||{k,t:r.x.t,sym:r.x.sym,eur:0,exE:0,u:0,uX:0,accs:0,d:r.d,wk:r.wk,ym:r.ym,by:{},acc:{},rI:0,rX:0,rMiss:false,cap:capOf(r,scope||'sel')};p.eur+=r.eur;p.exE+=r.exE;p.u+=r.amt;p.uX+=r.exU;p.accs++;p.by[r.a]=(p.by[r.a]||0)+r.eur;
+  // o = Eröffnungszeit der Position ('' wenn unbekannt: dann fehlt sie bei einer Zeile des Trades)
+  for(const r of rows){if(r.cat!=='close')continue;const k=ks(r);const p=m.get(k)||{k,t:r.x.t,o:typeof r.x.o==='string'?r.x.o:'',sym:r.x.sym,eur:0,exE:0,u:0,uX:0,accs:0,d:r.d,wk:r.wk,ym:r.ym,by:{},acc:{},rI:0,rX:0,rMiss:false,cap:capOf(r,scope||'sel')};if(p.o&&r.x.o!==p.o)p.o='';p.eur+=r.eur;p.exE+=r.exE;p.u+=r.amt;p.uX+=r.exU;p.accs++;p.by[r.a]=(p.by[r.a]||0)+r.eur;
     // Werte je Konto (Konto-Zeilen in „Pro Woche“), Rendite dort auf die Investition dieses Kontos (cO)
     const q=p.acc[r.a]||(p.acc[r.a]={eur:0,exE:0,amt:0,exU:0,cO:r.cO});q.eur+=r.eur;q.exE+=r.exE;q.amt+=r.amt;q.exU+=r.exU;
     // Rendite der Position auf die Investition der gewählten Konten (r.cS, gesetzt in renderStats) bzw. des Scopes, vor und nach PF
@@ -4948,7 +4995,7 @@ function sumTrades(rows,ex,usd){
 const gvVz=p=>p.u>0?1:p.u<0?-1:0;
 // die eine Reihenfolge der Positionen: nach der Schließzeit, bei derselben Zeit wie eingelesen (fest, sort ist stabil).
 // Für die Serien (serElem), „Hochs und Tiefs“ (glKz) und die Trades eines Tages in „Pro Woche“.
-const posFolge=P=>P.sort((a,b)=>a.t<b.t?-1:a.t>b.t?1:0);
+const posFolge=P=>P.sort((a,b)=>a.t<b.t?-1:a.t>b.t?1:(a.o||'')<(b.o||'')?-1:(a.o||'')>(b.o||'')?1:0);
 // die eine Zählung der Trades P (Positionen): n = Trades, win = Gewinn-Trades, loss =
 // Verlust-Trades. Trefferquote = win ÷ n.
 function gvZahl(P){let win=0,loss=0;for(const p of P){const v=gvVz(p);if(v>0)win++;else if(v<0)loss++}return {n:P.length,win,loss}}
@@ -14708,7 +14755,7 @@ const CATN={close:'Trade geschlossen',open:'Trade eröffnet',fee:'Performance Fe
 // o = {pay: Zahlungen mit Coins, cx: Krypto-Daten vorhanden, tb: ein Konto mit Trading Benefit, accs: Konten der Excel}
 // Was ein Trade „gesamt“ ist, ein Baustein für beide Excel (Steuer-Excel unter „Trades“, Excel mit allen Daten in den Annahmen); Regel in tradeSchl.
 // Der Satz zur Strategie steht nur, wenn mindestens ein Konto dieser Excel eine Strategie hat (accs = Konten der Excel). Wortlaut fest.
-const TRADE_SATZ='Ein Trade „gesamt“ ist dieselbe Position auf mehreren Konten (gleicher Schließzeitpunkt und gleiches Symbol), zusammengezählt.';
+const TRADE_SATZ='Ein Trade „gesamt“ ist dieselbe Position auf mehreren Konten (gleiches Symbol, gleiche Eröffnungszeit, gleiche Schließzeit), zusammengezählt.';
 const TRADE_SATZ_ST='Konten mit verschiedener Strategie stehen in getrennten Zeilen.';
 const tradeSatz=accs=>TRADE_SATZ+(accs.some(a=>stratNorm(a))?' '+TRADE_SATZ_ST:'');
 function assumptions(o){return [
@@ -15266,7 +15313,7 @@ function xlsxAll(rows,o){
     ...(o.cxOn!==false?{krypto:m=>C.byM[m]||0,kryptoSumme:(k=>k.gain+k.loss)(kxSumme(C,null))}:{}),
     summeMehr:T=>{const TU=pfz(RU);return ['','','','',X.EB(T.nN),ret(rows,false),ret(rows,true),'',dd(rows,false),dd(rows,true),X.N(TU.res),X.N(TU.fee),X.N(TU.pw),X.N(TU.nN),'']}});
   const P=positions(rows,'all');
-  // Trades: Positionen (gleiche Schließzeit und gleiches Symbol auf mehreren Konten), dazu Eröffnung und Haltedauer
+  // Trades: Positionen (dieselbe Position auf mehreren Konten zusammen, Schlüssel aus tradeSchl), dazu Eröffnung und Haltedauer
   const HO=holdOpens(rows);let unclear=0;
   const PU=new Map(positions(RU,'all').map(p=>[p.k,p])),ksT=tradeSchl(tr);
   const opn=new Set(tr.filter(r=>r.opn).map(ksT));
@@ -15280,7 +15327,8 @@ function xlsxAll(rows,o){
       {h:'Investition USD (zum Zeitpunkt)',w:16,c:p=>{const c=capAll(p.t);return c==null?'':X.N(c)}},{h:'Investition EUR (zum Zeitpunkt)',w:16,c:p=>{const c=capAllE(p.t);return c==null?'':X.E(c)}},
       {h:'Rendite vor PF',w:12,c:p=>p.rMiss?'':X.P(p.rI)},{h:'Rendite nach PF',w:12,c:p=>p.rMiss?'':X.P(p.rX)},
       {h:'PF ausgerechnet',w:10,c:p=>opn.has(p.k)?'ja':'nein'}],
-    item:p=>{let op='',bad=false;for(const a of Object.keys(p.acc)){const v=HO.get(a+'|'+p.t+'|'+p.sym);if(v==null){bad=true;break}if(!op||v<op)op=v}
+    // Eröffnung: aus der Tabelle „Positionen“ (p.o), sonst aus den Eröffnungen der Buchungen (holdOpens)
+    item:p=>{let op=p.o||'',bad=false;if(!op)for(const a of Object.keys(p.acc)){const v=HO.get(a+'|'+p.t+'|'+p.sym);if(v==null){bad=true;break}if(!op||v<op)op=v}
       if(bad){op='';unclear++}return Object.assign({},p,{op,pu:PU.get(p.k)})}});
   // Investition: Einzahlungen und Kapitalabzüge je Konto, Investition = Summe (Betrag ÷ Trading Benefit)
   const IV=rows.filter(r=>r.cat==='einzahlung'||r.cat==='kapitalabzug').sort((p,q)=>p.a<q.a?-1:p.a>q.a?1:p.x.t<q.x.t?-1:1);
@@ -19275,7 +19323,7 @@ $('btn-boot-wipe').onclick=()=>$('btn-wipe').onclick();
 // Ein Klick daneben schließt die Rückfrage wie „Abbrechen“, auch aus dem Hinweis beim Start.
 $('btn-wipe').onclick=async()=>{if(!(await askBox({title:'Alles löschen',text:'Wirklich alle Daten aus diesem Browser löschen?',ok:'Alles löschen',danger:true,more:ASK_BK})))return;BOOT_BAD=false;S=blank();steuerAusNeu(S);S.ui.tab='reports';save(true);try{sessionStorage.setItem(KEY+'-wiped','1')}catch(e){}location.reload()};
 // Version und Datum: bei der Weitergabe auf 1.0 und den Tag der Weitergabe setzen
-const VERSION='0.239',VDATE='04.12.2026',DL_URL='https://trading-bilanz.github.io';
+const VERSION='0.240',VDATE='04.12.2026',DL_URL='https://trading-bilanz.github.io';
 /* ================= TEXTE ZUM TAUSCHEN =================
    KOMMT: Punkte der Karte „Was vielleicht noch kommt“ im Reiter „Resonanz“, je Punkt ein Text in Anführungszeichen, getrennt mit Komma,
    z. B. const KOMMT=['Erster Punkt','Zweiter Punkt']. Solange die Liste leer ist, ist die ganze Karte unsichtbar.
