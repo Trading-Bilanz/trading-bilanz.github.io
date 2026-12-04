@@ -36,7 +36,7 @@
      Anklickbare als Text (aufklappen, ändern, Fenster, springen, Links), auch Rahmen beim Darüberfahren, Fokus und „Du bist hier“.
      Werte hell #0b57d0 (6,4 : 1 auf --card), dunkel #8ab4f8 (7,6 : 1).
      --graf: das eigene Blau der Grafiken (Balken, Linie, Punkte, Symbol am Reiter Auswertung, Hinweis „↻ Dreh dein Gerät“). */
-  --line:#e2e0da; --accent:#0b57d0; --graf:#2a63a6; --accent-soft:#e6eef8; --neg:#c2410c; --pos:#1f7a4d; --neg-gs:#b03a0b;
+  --line:#e2e0da; --accent:#0b57d0; --graf:#2a63a6; --accent-soft:#e6eef8; --hl-stark:#c9daf5; --neg:#c2410c; --pos:#1f7a4d; --neg-gs:#b03a0b;
   /* eine gelbe Fläche für alle (--warn-bg). Sie gilt für
      .msg.warn und den Stand-Kasten im Reiter Kurse. Schrift: --warn-ink hell 6,6 : 1, dunkel 8,6 : 1 */
   /* helles Gelb einer Zeile im Fenster „Bestand ansehen und prüfen“, die nicht passt */
@@ -77,7 +77,7 @@
 @media (prefers-color-scheme: dark){
   :root{
     --bg:#15181b; --card:#1e2226; --ink:#f2f4f6; --ink2:#cfd5db; --muted:#bec5cc;
-    --line:#30363c; --accent:#8ab4f8; --graf:#6ea3e0; --accent-soft:#22324a; --neg:#f08a5d; --pos:#5cc08d; --neg-gs:#f08a5d;
+    --line:#30363c; --accent:#8ab4f8; --graf:#6ea3e0; --accent-soft:#22324a; --hl-stark:#364254; --neg:#f08a5d; --pos:#5cc08d; --neg-gs:#f08a5d;
     --kb-y-bg:#2a281d;
     --warn-bg:#37321a; --warn-ink:#f2cf80; --ok-bg:#163326; --ok-ink:#8fdcb2; --bad-bg:#3d1f16; --bad-ink:#f5a88a;
     --st-ok-ink:#8fdcb2; --st-warn-ink:#f2cf80;
@@ -314,13 +314,6 @@ tr.sum td b,tr.gesamt td b,.tdbk tr.tdcur td b,.tdrund li.tdcur>.tdar b{font-wei
 .msg.info details{margin:8px 0 0}
 .msg.info summary{font-size:var(--fs-s)}
 .msg.info ol.chro{margin:6px 0;padding-left:20px}.msg.info ol.chro li{margin:2px 0}
-/* Hinweis nach einem Sprung (chGo) leuchtet einmal auf, als Ring, weil er selbst eine Fläche hat */
-@keyframes hlring{0%,35%{box-shadow:0 0 0 3px var(--accent)}100%{box-shadow:0 0 0 3px transparent}}
-#chainmsg .msg.hl{animation:hlring 2.2s ease-out}
-/* Sprung aus „Namen vergibst du unter Reports.“ (accGo): die Karte „Deine Konten“ leuchtet einmal auf */
-#acc-card.hlc{animation:hlring 2.2s ease-out}
-/* auch die Karte „Krypto {Jahr}“ nach dem Link „Zur Karte …“ (cxKarteGo) */
-#tx-cx.hlc,#de-cx.hlc{animation:hlring 2.2s ease-out}
 /* Spaltenzahl der Kacheln (5, 4 oder 2) und ggf. kleinere Schrift der Werte setzt layoutTiles() nach gemessenen Breiten.
    .tile>.v: nur der Kachelwert selbst, nicht verschachtelte .v (z. B. aus sw()) */
 .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:16px}
@@ -412,8 +405,24 @@ button.ib:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
    das × liegt durchsichtig auf der Fläche */
 #fp-toc .tocg .wopt.fx1{margin-right:-16px!important;width:calc(100% + 32px);padding-right:40px}
 @media (max-width:700px){#glpop{width:85vw}}
-@keyframes hl{0%,35%{background:var(--accent-soft)}100%{background:transparent}}
-/* Datum-Links der Karte „Gewinn und Verlust“ springen nach „Pro Woche“ (jumpTo), die Zeile leuchtet dort einmal auf */
+/* Aufleuchten nach einem Sprung, für jedes Ziel gleich (aufleuchten): Der Hintergrund pulsiert dreimal zu --hlf (je 0,9 s).
+   Die Keyframes haben keinen Anfangs- und Endwert, so kehrt jedes Ziel zu seinem eigenen Hintergrund zurück (durchsichtig, Gelb
+   einer Meldung, Weiß einer Karte). Nichts wächst und nichts rückt. In Tabellen leuchten die Zellen der Zeile, bei einer Karte auch
+   ihre stehende Titelleiste. Wo der Hintergrund schon --accent-soft ist (offener Vorgang, Darüberfahren, blaue Meldung), pulsiert er
+   zum kräftigeren --hl-stark, sonst sähe man nichts.
+   „Bewegung reduzieren“: kein Pulsieren, 2,7 s ein ruhiger Ring innen (3 px, Knopfblau wie bei „Erste Schritte“), innen, damit
+   Fenster und scrollende Tabellen ihn nicht abschneiden. Tabellenzeilen bekommen ihn über die Zellen (oben und unten jede, links die
+   erste und rechts die letzte sichtbare, hl-l und hl-r aus aufleuchten; am Handy sind manche Spalten ausgeblendet). Beide Animationen enden einmal, danach nimmt ein Listener die Klasse weg. */
+@keyframes hl{50%{background-color:var(--hlf,var(--accent-soft))}}
+@keyframes hlruhig{0%,100%{box-shadow:var(--hlr)}}
+.hl:not(tr),tr.hl>td,.card.hl>.sthd{animation:hl .9s ease-in-out 3}
+.vgb:hover,.vgr.vgo>.vgrw>.vgb,.msg.info{--hlf:var(--hl-stark)}
+.hl:not(tr){--hlr:inset 0 0 0 3px var(--btn)}
+tr.hl>td{--hlr:inset 0 3px 0 var(--btn),inset 0 -3px 0 var(--btn)}
+tr.hl>td.hl-l{--hlr:inset 3px 0 0 var(--btn),inset 0 3px 0 var(--btn),inset 0 -3px 0 var(--btn)}
+tr.hl>td.hl-r{--hlr:inset -3px 0 0 var(--btn),inset 0 3px 0 var(--btn),inset 0 -3px 0 var(--btn)}
+tr.hl>td.hl-l.hl-r{--hlr:inset 0 0 0 3px var(--btn)}
+@media (prefers-reduced-motion:reduce){.hl:not(tr),tr.hl>td{animation:hlruhig 2.7s linear}.card.hl>.sthd{animation:none}}
 /* Textknöpfe .zlink: Akzentblau ohne Unterstrich, beim Darüberfahren unterstrichen.
    --link nur für echte Links. Ein echter Link führt zu einer Seite außerhalb des Tools,
    zur Anleitung oder zu einer Stelle in der Anleitung, oder er öffnet eine Mail. In --link bleiben die echten
@@ -461,7 +470,6 @@ a[href^="https://www.ecb.europa.eu/"]:hover,a[href^="https://www.metatrader5.com
    Schrift weiß, auch beim Darüberfahren. */
 button.btn.don,button.btn.don:hover,button.btn.don:focus-visible{background:var(--don);border-color:var(--don);color:#fff}
 button.zlink{border:0;background:none;padding:0;font:inherit;cursor:pointer}
-#t-week tr.hl td,#t-oc tr.hl td{animation:hl 2.2s ease-out}
 /* Titelzeile mit kleinem Knopf rechts (Schalter Rendite/Betrag in „Überblick“, „Hochs und Tiefs“ und „Pro Konto“) */
 .card>h2.hx,.sthd>h2.hx{display:flex;align-items:center;gap:var(--hg,8px);flex-wrap:wrap}
 /* langer Titel (Krypto-Karte im Reiter Steuer): der Text bricht um, das (i) bleibt rechts daneben in der Mitte */
@@ -1047,8 +1055,6 @@ ul.sal .asq{display:block;margin-bottom:2px}
 span.vgna{display:block}
 button.btn.vgnb{padding:2px 10px;font-size:var(--fs-s)}
 .tdkeep{margin-top:10px}.tdkeep>summary{cursor:pointer}.tdkp{margin:6px 0}.tdkp .btn{margin-left:6px}
-/* „ansehen“ bei einer gemerkten Ursache hebt ihren Eintrag kurz hervor */
-.tdkp.flash{background:var(--accent-soft)}
 .bxw{overflow-x:auto}table.bxt{width:100%}table.bxt th,table.bxt td{white-space:normal;text-align:center;padding:6px 8px}table.bxt th:first-child,table.bxt td:first-child{text-align:left;white-space:nowrap}
 /* Kachel = oben Titel mit Platz für zwei Zeilen, unten Zeichen und Stand auf einer Linie. Kein Umbruch mitten im Wort. */
 button.dtt.dtk{display:flex;flex-direction:column;justify-content:space-between;align-items:stretch;gap:8px;padding:10px 12px}
@@ -1173,7 +1179,6 @@ button.dtt.on{border-color:var(--accent);background:var(--accent-soft)}
 /* eine Leiste nur mit dem Hinweis zum Weiterscrollen gilt als leer */
 .modal .box>.mft:not(:has(>:not(.shint))){display:none}
 .actin{display:none!important}
-.tprev.hl{animation:hl 2.2s ease-out}
 /* Zähler im Titel nur bei zugeklappter Karte, Folgefehler und Kleinkram eingeklappt, Rest bei Börsen dezent */
 .card:not(.closed)>h2 .wtcnt{display:none}
 .wtcnt{font-weight:normal;margin-left:6px}
@@ -1338,7 +1343,6 @@ button.adb[data-apw]{white-space:normal;text-align:inherit}
 #kb-modal .kbb .kbsl{margin-top:8px}
 #kb-modal .kbbl{margin:4px 0 0;padding-left:18px;color:var(--ink2)}
 #kb-modal .kbb.kbsum{background:var(--bg);font-weight:700;border-bottom:2px solid var(--line);padding-left:8px;padding-right:8px}#kb-modal .kbb.kbsum .kbb2{font-weight:400}
-#kb-modal .kbb.hl{animation:hl 2.2s ease-out}
 @media(max-width:500px){#kb-modal .box{padding-left:12px;padding-right:12px}#kb-modal .box>h2.sah{margin:-22px -12px 10px;padding:22px 48px 10px 12px}#kb-modal .box>.mx{margin-right:-4px}#kb-modal .box>.mft{margin-left:-12px;margin-right:-12px;padding-left:12px;padding-right:12px}}
 /* Börsen-Dateien unter den Wallet-Dateien */
 .dfbx{margin:16px 0 4px}
@@ -1361,7 +1365,6 @@ table.dfet{width:auto;margin:6px 0 4px;font-size:13px}table.dfet th,table.dfet t
   #df-list table.dft td.dfn{max-width:none}#df-list .dfa{display:inline;margin-left:6px}
   #df-list table.dfet,#df-list table.dfet tbody{display:table;width:100%}#df-list table.dfet tr{display:table-row;border:0;padding:0;margin:0}#df-list table.dfet{font-size:12px}#df-list table.dfet td,#df-list table.dfet th{display:table-cell;padding:2px 6px 2px 0;overflow-wrap:normal}#df-list table.dfet td::before{content:none}#df-list table.dfet td:not(.l),#df-list table.dfet th:not(.l){text-align:right}
 }
-tr.hl{animation:hl 2.2s ease-out}
 /* eingeklappt ist im Überblick alles weg. Der Titel selbst steht in .sthd und bleibt wie bei den anderen Karten. */
 .vgchips{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;margin:2px 0 6px;font-weight:400}.vgchips:empty{display:none}
 .chip{display:inline-flex;align-items:center;gap:2px;border:1px solid var(--line);border-radius:999px;padding:0 2px 0 10px;font-size:var(--fs-s);background:var(--card)}
@@ -1370,7 +1373,7 @@ tr.hl{animation:hl 2.2s ease-out}
 .vglg{display:inline-flex;flex-wrap:wrap;gap:4px 14px;margin-right:10px}.vglg>span{white-space:nowrap}
 .vglb{display:inline-block;width:3px;height:12px;background:var(--sig-r);vertical-align:-1px;margin-right:3px}
 .rwb{border-top:1px solid var(--line);padding:6px 0}
-.rwbk{margin:4px 0 0}.rwb.hl{animation:hl 2.2s ease-out}.rwh{margin:2px 0}
+.rwbk{margin:4px 0 0}.rwh{margin:2px 0}
 .tddel{border-top:1px dashed var(--line);margin-top:10px;padding-top:6px}
 /* Dateinamen sind lang und ohne Leerzeichen, sie brechen an jeder Stelle um (Fenster „Bewegung“, Rückfragen, Wahl der Datei) */
 .tddel p.small,#ask-body p,#ask-body .fdsel span{overflow-wrap:anywhere}
@@ -1433,7 +1436,6 @@ table.vgtb{width:100%;border-collapse:collapse;font-size:var(--fs-s);margin:4px 
 .vgg{border:1px solid var(--line);border-radius:var(--radius);padding:6px 10px;margin:8px 0;text-align:left}
 .vgg>.vggh{font-weight:600;overflow-wrap:anywhere}
 .vgg>.vgx{padding:0}
-.vgb.hl,.vgm.hl,.vgg.hl{animation:hl 2.2s ease-out}
 .wwhat{margin:4px 0}
 .wwhat summary{cursor:pointer;color:var(--accent)}
 .wwhat ul{margin:2px 0 4px;padding-left:20px}
@@ -1482,7 +1484,7 @@ table.vgtb{width:100%;border-collapse:collapse;font-size:var(--fs-s);margin:4px 
 @media (max-width:520px){.wgl{columns:1}}
 .tunkt{white-space:pre-wrap;word-break:break-word;color:var(--ink2);margin:2px 0 4px}
 .tunk .fopt{display:inline-flex;margin-right:16px}
-/* Anleitungs-Fenster: Reiter je Gerät (guideHTML), der gewählte unterstrichen. Schritt „Ganze Historie“ kurz hervorgehoben (flash). */
+/* Anleitungs-Fenster: Reiter je Gerät (guideHTML), der gewählte unterstrichen. Schritt „Ganze Historie“ leuchtet auf (aufleuchten). */
 .gtl{display:flex;gap:2px;border-bottom:1px solid var(--line);margin:2px 0 10px;flex-wrap:wrap}
 .gtab{border:0;border-bottom:3px solid transparent;margin-bottom:-1px;background:none;color:var(--ink2);font:inherit;font-weight:600;padding:6px 12px;cursor:pointer;border-radius:6px 6px 0 0}
 .gtab:hover{color:var(--ink);background:var(--bg)}
@@ -1491,8 +1493,7 @@ table.vgtb{width:100%;border-collapse:collapse;font-size:var(--fs-s);margin:4px 
 .gpan ol.steps{margin:4px 0 0}
 .gpan p{margin:6px 0}
 .gpan:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
-.gpan li{border-radius:6px;transition:background-color .6s}
-.gpan li.flash{background:var(--accent-soft)}
+.gpan li{border-radius:6px}
 /* Fenster mit ×-Knopf („Erste Schritte“, „Datenschutz“): schließen mit ×, Esc oder Klick daneben (openModal/closeModal) */
 .modal .box{position:relative}
 /* × steht fest oben rechts im Fenster (sticky), auch wenn das Fenster scrollt, und liegt über allem im Fenster. Nimmt keinen Platz ein. */
@@ -1532,7 +1533,6 @@ button.chki:hover,button.chki:focus-visible{border-color:var(--accent)}
 .facx{display:inline-flex;gap:4px;margin:2px 0 2px 6px;vertical-align:middle}.facx input{width:9ch;text-align:right}
 #acc-table td .needt{white-space:normal;max-width:24ch}
 #fp-tb .fopt input[type=text]{margin-left:4px}.ftbm:empty{display:none}
-#acc-table tr.hl td{animation:hl 2.2s ease-out}
 /* Reiter Kurse: Stand als kleiner Kasten, darunter zwei Abschnitte mit Überschrift, getrennt durch eine feine Linie, dann „Notweg“.
    Abstände: groß vor jeder Überschrift (22 px), klein zwischen Überschrift und Inhalt, damit jeder Teil zu seiner Überschrift gehört. */
 #rt-stand .rst{width:fit-content;max-width:100%;margin:0;box-sizing:border-box}
@@ -4630,11 +4630,21 @@ function invMissTxt(accs){const k=invKey(accs);return k?gl(k,accs.some(a=>INV[a]
 const invU=(v,accs)=>v==null?invDash(accs):usd(v);
 // Investition in der Währung der Auswertung (Wert aus capCur), ohne Wert der Begriff (invDash)
 const invM=(v,accs)=>v==null?invDash(accs):isNaN(v)?'–':fCur(v);
+// Ziel eines Sprungs aufleuchten lassen: die eine Stelle für alle Sprung-Ziele (CSS bei @keyframes hl). Klasse neu setzen,
+// damit die Animation auch bei einem zweiten Sprung zum selben Ziel von vorn beginnt; der Listener darunter nimmt sie nach dem
+// Ende wieder weg (animationend kommt bei drei Pulsen nur einmal, am Schluss; bei Tabellenzeilen von jeder Zelle, die erste genügt).
+// Bei einer Tabellenzeile tragen die erste und die letzte sichtbare Zelle die Kanten des ruhigen Rings (hl-l, hl-r).
+function aufleuchten(el){if(!el)return;el.classList.remove('hl');
+  if(el.tagName==='TR'){const v=[...el.cells].filter(c=>c.getClientRects().length);for(const c of el.cells)c.classList.remove('hl-l','hl-r');
+    if(v.length){v[0].classList.add('hl-l');v[v.length-1].classList.add('hl-r')}}
+  void el.offsetWidth;el.classList.add('hl')}
+document.addEventListener('animationend',e=>{if(e.animationName!=='hl'&&e.animationName!=='hlruhig')return;
+  const h=e.target.closest&&e.target.closest('.hl');if(h)h.classList.remove('hl')});
 // gemeinsamer Sprung in den Reiter Reports: Karte c aufklappen, neu zeichnen, das Element aus find() unter Reiter und stehenden
-// Kartentitel scrollen und einmal aufleuchten lassen (wie jumpTo). Rückgabe: das Element oder null.
+// Kartentitel scrollen und aufleuchten lassen (wie jumpTo). Rückgabe: das Element oder null.
 function goUnder(c,find){glClose();closeFpanel();S.ui.tab='reports';unfold(c);save();render();const el=find();if(!el)return null;
   const top=navBottom()+c.querySelector('.sthd').getBoundingClientRect().height;
-  window.scrollBy(0,el.getBoundingClientRect().top-top-8);el.classList.remove('hl');void el.offsetWidth;el.classList.add('hl');return el}
+  window.scrollBy(0,el.getBoundingClientRect().top-top-8);aufleuchten(el);return el}
 // Sprung zur ersten Zeile ohne Trading Benefit in „Deine Konten“, Fokus in ihre Auswahl
 function tbGo(){const row=goUnder($('acc-card'),()=>{const L=[...$('acc-table').querySelectorAll('select[data-fac]')],s=L.find(x=>!x.value)||L[0];return s?s.closest('tr'):null});
   if(row){const L=[...row.querySelectorAll('select[data-fac]')];if(L[0])L[0].focus({preventScroll:true})}}
@@ -9065,11 +9075,10 @@ function vgJump(ref){const t=ref[0],x=ref.slice(2),v=vgBuild(S).find(v=>t==='m'?
   const mid=()=>{const top=navBottom()+c.querySelector('.sthd').getBoundingClientRect().height,
     r=el.getBoundingClientRect(),free=innerHeight-top;window.scrollBy(0,r.height>free-16?r.top-top-8:r.top+r.height/2-(top+free/2))};
   mid();requestAnimationFrame(mid);
-  el.classList.remove('hl');void el.offsetWidth;el.classList.add('hl')}
+  aufleuchten(el)}
 const wJump=k=>vgJump('m:'+k);
 const tagJump=id=>vgJump('t:'+id);
 const cxJump=id=>vgJump('c:'+id);
-document.addEventListener('animationend',e=>{const r=e.target.closest&&e.target.closest('.vgb.hl,.vgm.hl,.vgg.hl,.tprev.hl,.rwb.hl');if(r)r.classList.remove('hl')});
 
 /* ---------------- Wallet-Datei einlesen: Vorschau (WFP) und Übernehmen ---------------- */
 // WFP = {files:[{name, P (parseWallet), addr, wallet ('' = noch wählen, '+' = neue), newName}]}
@@ -9612,7 +9621,7 @@ function bxLoadText(name,t,pre){const M=pre?[pre]:[];let bad=0;BXP=null;needRese
   if(!BXP){const h=dtWaitH('bx');if(h)M.push(h.trim())}
   msg('bxmsg',bad?(pre?'warn':'bad'):pre?'ok':'info',M.join('<br>'));
   if(!DT.open)dtOpen('bx');else{DT.pane='bx';render();dtRender()}renderBxPrev();
-  const b=$('bxprev').querySelector('.tprev');if(b){b.classList.remove('hl');void b.offsetWidth;b.classList.add('hl')}}
+  const b=$('bxprev').querySelector('.tprev');if(b){aufleuchten(b)}}
 // Börsen-Dateien in die Warteschlange. Ist keine Vorschau offen, kommt die erste gleich, sonst bleibt die offene Vorschau stehen.
 function bxQueue(L){if(!L.length)return;BX_Q.push(...L);if(!BXP){const x=BX_Q.shift();bxLoadText(x.name,x.text);return}
   const q=BX_Q.length;msg('bxmsg','info',`Zuerst diese Vorschau. Danach ${q===1?`kommt die Börsen-Datei „${esc(BX_Q[0].name)}“`:`kommen ${fI.format(q)} Börsen-Dateien`}.`);dtPane('bx')}
@@ -10699,7 +10708,7 @@ $('wtodo').addEventListener('click',e=>{
   // einlesen“ der Börsen-Zeile). „Eintrag nachtragen“ öffnet das Formular „Was war das?“ unter dem Punkt
   // (TD_BALADD, wie bei „Einkauf fehlt“), „＋ Daten“ öffnet sich nicht; ein zweiter Klick klappt es wieder zu.
   // Datum aus „Letzte Bewegungen“ ins Feld „Datum“ des offenen Formulars, nur der Tag. Die Eingabe zählt wie
-  // getippt (input-Ereignis: TD_DIRTY, Rückfrage „Nicht gespeichert“ beim Verlassen); das Feld leuchtet kurz auf (Ring wie hlring), ohne Toast.
+  // getippt (input-Ereignis: TD_DIRTY, Rückfrage „Nicht gespeichert“ beim Verlassen); das Feld bekommt kurz einen Ring in Akzentblau (kein Sprung, darum nicht aufleuchten), ohne Toast.
   {const dd=e.target.closest('[data-tdday]');if(dd){const f=$('cx-date');if(!CX_EMB||!f||!f.closest('#td-slot'))return;f.value=dd.dataset.tdday;
     for(const t of ['input','change'])f.dispatchEvent(new Event(t,{bubbles:true}));
     const ac=getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();if(f.animate&&ac)f.animate([{boxShadow:`0 0 0 3px ${ac}`},{boxShadow:`0 0 0 3px ${ac}`,offset:.35},{boxShadow:'0 0 0 3px transparent'}],{duration:2200,easing:'ease-out'});return}}
@@ -10769,7 +10778,7 @@ function pasteTag(){
   TAGP={P,unk,old,dec:unk.map(u=>u.usd>0&&u.date?null:'skip'),rep:{},meth:{}};
   renderTagPrev();
   // die Vorschau leuchtet kurz auf
-  const b=$('tagprev').querySelector('.tprev');if(b){b.classList.remove('hl');void b.offsetWidth;b.classList.add('hl');b.scrollIntoView({behavior:'smooth',block:'nearest'})}
+  const b=$('tagprev').querySelector('.tprev');if(b){aufleuchten(b);b.scrollIntoView({behavior:'smooth',block:'nearest'})}
 }
 // Zeilen, die beim Speichern dazukommen: erkannte und als Ein- oder Auszahlung entschiedene
 // Methode als Bank? Entscheidung in der Vorschau (D.meth), sonst gemerkt (S.tagMeth), sonst Bank (alles außer Crypto)
@@ -11705,7 +11714,7 @@ function kbNotes(C,end,DE){const T=KB_TD;
   // letzter vorhandener Kurs, auch ein eigener; die Beschriftung nennt die Herkunft (rateLastT)
   {const ld=rateLast();$('pots-cmp').innerHTML=ld?`Zum Vergleich: letzter ${rateLastT(ld)}: 1 USD = ${fmtDec(1/rateVal(ld),4)} EUR (1 EUR = ${fmtDec(rateVal(ld),4)} USD). Liegt ${DE?'der Einkaufswert je Coin':'dein Ø-Preis'} darunter, sind deine Coins im Moment mehr wert, als sie gekostet haben.`:''}}
 // end: Stichtag (nur über den Knopf der Karte); sonst Bestand jetzt mit Feld und Ergebnis (Wege 2 bis 4)
-function kbOpen(k,end){KB_AT=k||'';KB_END=end||'';KB_PO=new Set();kbRender();openModal('kb-modal');if(KB_AT){const r=$('kb-body').querySelector(`[data-kbr="${CSS.escape(KB_AT)}"]`);if(r){r.scrollIntoView({block:'center'});r.classList.remove('hl');void r.offsetWidth;r.classList.add('hl');const i=r.querySelector('input');if(i)i.focus({preventScroll:true})}}}
+function kbOpen(k,end){KB_AT=k||'';KB_END=end||'';KB_PO=new Set();kbRender();openModal('kb-modal');if(KB_AT){const r=$('kb-body').querySelector(`[data-kbr="${CSS.escape(KB_AT)}"]`);if(r){r.scrollIntoView({block:'center'});aufleuchten(r);const i=r.querySelector('input');if(i)i.focus({preventScroll:true})}}}
 // Das Feld zeigt den gespeicherten Wert. Eine Eingabe speichert Wert und Tag; derselbe Wert,
 // neu getippt, setzt den Tag neu (focusout). Leeren löscht den Wert. Gemerkte „So lassen“ zu dieser Quelle mit anderem
 // Ergebnis fallen weg (balKeepFix räumt beim nächsten Zeichnen auch sonst auf).
@@ -12095,7 +12104,7 @@ function renderOc(C,DEw,rg){const card=$('oc-card'),has=S.cx.some(c=>(c.kind==='
   $('oc-foot').textContent=DEw?'Gewinne und Verluste anderer Coins rechnet dieses Tool nicht.':'Gewinne und Verluste anderer Coins gehören in dieselbe Steuererklärung. Dieses Tool rechnet sie nicht.';
   if($('oc-modal').classList.contains('on'))ocFit()}
 // Fenster öffnen; mit id die Zeile dieses Eintrags in die Mitte und kurz aufleuchten lassen (wie kbOpen)
-function ocOpen(id){openModal('oc-modal');ocFit();if(id!=null){const r=$('t-oc').querySelector(`[data-oc="${CSS.escape(String(id))}"]`);if(r){r.scrollIntoView({block:'center'});r.classList.remove('hl');void r.offsetWidth;r.classList.add('hl')}}}
+function ocOpen(id){openModal('oc-modal');ocFit();if(id!=null){const r=$('t-oc').querySelector(`[data-oc="${CSS.escape(String(id))}"]`);if(r){r.scrollIntoView({block:'center'});aufleuchten(r)}}}
 $('btn-oc').addEventListener('click',e=>{e.stopPropagation();e.preventDefault();ocOpen()});
 // Knopf in der Karte „Andere Coins“ nach dem Platz, den die Tabelle wirklich hat (Breite, Schriftgröße, Schrift): normal
 // „In der Liste zeigen“; ragt die Tabelle aus der Karte, „In Liste zeigen“; reicht auch das nicht, bricht es in zwei Zeilen um (.ocwr,
@@ -12278,7 +12287,7 @@ $('vg-list').addEventListener('click',e=>{
   const b=e.target.closest('.vgb');if(b){const id=b.closest('[data-vg]').dataset.vg;if(VG_OPEN.has(id))VG_OPEN.delete(id);else{VG_OPEN.add(id);const v=vgBuild(S).find(x=>x.id===id);if(v&&vgSeen(v))save()}render();const nb=$('vg-list').querySelector(`[data-vg="${CSS.escape(id)}"] .vgb`);if(nb)nb.focus();return}
   // Rechenweg ansehen: Karte auf, hinscrollen, aufleuchten
   const rg=e.target.closest('[data-rwgo]');if(rg){RW_FROM=rg.dataset.rwgo;const c=$('rw-card');if(c.classList.contains('closed')){c.classList.remove('closed');S.ui.fold=S.ui.fold||{};S.ui.fold['rw-card']=false;save()}render();
-    const b=$('rw-list').querySelector(`[data-rw="${CSS.escape(rg.dataset.rwgo)}"]`);if(b){const top=navBottom();window.scrollBy(0,b.getBoundingClientRect().top-top-8);b.classList.remove('hl');void b.offsetWidth;b.classList.add('hl')}return}
+    const b=$('rw-list').querySelector(`[data-rw="${CSS.escape(rg.dataset.rwgo)}"]`);if(b){const top=navBottom();window.scrollBy(0,b.getBoundingClientRect().top-top-8);aufleuchten(b)}return}
   const te=e.target.closest('[data-tge]');if(te){openTg(te.dataset.tge);return}
   const ce=e.target.closest('[data-cxe]');if(ce){openCx(+ce.dataset.cxe);return}
   // Über die feste id. Ist der Eintrag mit einer Bewegung verknüpft, ist sie danach ignoriert (wFix); hängt eine Gebühr aus der Datei daran: Frage.
@@ -12351,7 +12360,7 @@ $('tg-modal').addEventListener('click',e=>{const j=e.target.closest('[data-tgmv]
 // Klick auf die Methode: Fenster zu wie bei „In der Liste zeigen“ (ohne Rückfrage, wie × und Esc), „＋ Daten“
 // → „Tag-Daten“ auf, die Zeile der Methode in die Mitte, einmal aufleuchten, Fokus in ihre Auswahl
 function tmGo(m){closeModal();dtOpen('tag');const s=[...$('tm-table').querySelectorAll('select[data-tmeth]')].find(x=>x.dataset.tmeth===m);if(!s)return;
-  const tr=s.closest('tr');tr.scrollIntoView({block:'center'});tr.classList.remove('hl');void tr.offsetWidth;tr.classList.add('hl');s.focus({preventScroll:true})}
+  const tr=s.closest('tr');tr.scrollIntoView({block:'center'});aufleuchten(tr);s.focus({preventScroll:true})}
 $('tg-modal').addEventListener('click',e=>{const j=e.target.closest('[data-tmgo]');if(!j)return;e.preventDefault();tmGo(j.dataset.tmgo)});
 // Vorschläge für „Von wem?“ / „An wen?“: alle schon getippten Namen (Einträge und Tag-Zeilen), nicht aus dem Adressbuch
 function pnFill(){const N=[...new Set([...S.cx.map(c=>c.pn),...Object.values(S.tag).map(t=>t.pn)].filter(Boolean))].sort((a,b)=>a.localeCompare(b,'de'));
@@ -13572,7 +13581,7 @@ function tdClick(e){
   const ko=e.target.closest('[data-keepon]');if(ko){const v=ko.dataset.keepon;keepOn(v);toast(offenHat(keepArt(v))?'Der Punkt steht wieder in „Noch offen“.':'Wieder angezeigt.',2500);return}
   // „ansehen“ bei einer gemerkten Ursache: „Alle Punkte“ und „Mit „So lassen“ erledigt“ aufklappen, den Eintrag zeigen und kurz hervorheben
   const kg=e.target.closest('[data-keepgo]');if(kg){TD_ALL=true;TD_KEEP=true;render();const b=[...$('wtodo').querySelectorAll('[data-keepon]')].find(x=>x.dataset.keepon==='k:'+kg.dataset.keepgo),p=b&&b.closest('.tdkp');
-    if(p){p.scrollIntoView({block:'center'});p.classList.add('flash');setTimeout(()=>p.classList.remove('flash'),2000)}return}
+    if(p){p.scrollIntoView({block:'center'});aufleuchten(p)}return}
   // Kachel, Sprung in der Kurzliste, „In der Liste zeigen“, „Eintragen“, Wem gehört diese Adresse?
   const tk=e.target.closest('[data-tdk]');if(tk){tdKind(tk.dataset.tdk);return}
   // mit ungespeicherten Eingaben zuerst die Rückfrage (tdLeave)
@@ -13709,9 +13718,8 @@ const CX_KARTE_FEHLT={reports:()=>'Die Wahl findest du im Reiter „Steuer“, s
   kurse:y=>`Die Wahl findest du im Reiter „Steuer“, sobald die Wechselkurse für ${y} da sind.`};
 const cxKarteH=a=>{const y=esc(String(S.ui.yTax||new Date().getFullYear())),g=cxKarteGrund();
   return g?`<span class="small cxkf">${CX_KARTE_FEHLT[g](y)}</span>`:`<button type="button" class="zlink" ${a}>Zur Karte „Krypto ${y}“</button>`};
-// Sprung: Fenster zu, Reiter Steuer, Karte des Landes unter die Leisten, sie leuchtet einmal als Ring auf (wie accGo)
-function cxKarteGo(){const id=S.ui.country==='DE'?'de-cx':'tx-cx';goTo('tax',id);const c=$(id);if(c&&c.offsetParent!==null){c.classList.remove('hlc');void c.offsetWidth;c.classList.add('hlc')}}
-for(const id of ['tx-cx','de-cx'])$(id).addEventListener('animationend',e=>{if(e.target===e.currentTarget)e.currentTarget.classList.remove('hlc')});
+// Sprung: Fenster zu, Reiter Steuer, Karte des Landes unter die Leisten, sie leuchtet auf (wie accGo)
+function cxKarteGo(){const id=S.ui.country==='DE'?'de-cx':'tx-cx';goTo('tax',id);const c=$(id);if(c&&c.offsetParent!==null)aufleuchten(c)}
 // Teil unter der feinen Linie in „Was du hier machst“, Wortlaut fest. Die Punkte stehen immer, egal welcher Weg gewählt ist; gewählt wird nur in
 // der Karte „Krypto {Jahr}“. Zuerst die Wahl, weil „Noch offen“ die Punkte zur Krypto-Steuer erst bei Weg 1 zeigt (bei Weg 2 die, die die Krypto-Liste ändern). Mit Land der Link zur Karte
 // (cxKarteH), bei „Ohne Steuer“ der Punkt zum Einschalten mit dem Sprung in den Reiter „Steuer“.
@@ -14311,7 +14319,7 @@ function cxNextReset(){EDIT=null;EDIT_TAG=null;CX_META=null;CX_KZB=false;{const 
 // Liste, wenn bis dahin kein Fenster offen ist). Einen Toast gibt es nur, wenn das Speichern selbst etwas
 // meldet (z. B. „Die Adresse … gehört jetzt zu …“), wie beim Schließen nach einer Reihe.
 function cxSessEnde(ref,txt,pv){cxSessAdd(ref,txt);endEdit();closeModal();if(pv&&pv.trim())toast(pv.trim(),3500)}
-function cxSessFlash(refs){if(!refs.length)return;vgJump(refs[0]);for(const r of refs.slice(1)){const el=$('vg-list').querySelector(`[data-vg="${CSS.escape(r)}"] .vgb`)||$('vg-list').querySelector(`[data-vg="${CSS.escape(r)}"]`);if(el){el.classList.remove('hl');void el.offsetWidth;el.classList.add('hl')}}}
+function cxSessFlash(refs){if(!refs.length)return;vgJump(refs[0]);for(const r of refs.slice(1)){const el=$('vg-list').querySelector(`[data-vg="${CSS.escape(r)}"] .vgb`)||$('vg-list').querySelector(`[data-vg="${CSS.escape(r)}"]`);if(el){aufleuchten(el)}}}
 // Uhrzeit ins Feld, mit Sekunden nur aus einer Datei oder wenn sie welche hat (step 1), sonst Stunden und Minuten (step 60)
 function cxZeitSetz(t,datei){const e=$('cx-time'),sek=datei||(/^\d\d:\d\d:\d\d$/.test(t)&&t.slice(6,8)!=='00');e.step=sek?'1':'60';e.value=sek?t.slice(0,8):t.slice(0,5)}
 // Uhrzeit aus dem Feld als HH:MM:SS ('' = keine)
@@ -15313,6 +15321,9 @@ function xlsxAll(rows,o){
   avgS.freeze=avgS.rows.length;
   // Hochs und Tiefs
   const hut=newSheet('Hochs und Tiefs','Hochs und Tiefs');
+  // Unter dem Satz zur Rendite des Kopfs: „Größter Rendite“ rechnet auf die Investition der Konten, die den Trade gemacht haben
+  // (beteiligte Investition), Ø und die Kennzahlen auf alle Konten. Zählt nicht zur Spaltenbreite (skip).
+  hut.rows.splice(3,0,['Größter: auf die Investition der Konten, die den Trade gemacht haben. Ø und Kennzahlen: auf alle Konten.']);hut.skip=[0,1,2,3,4];
   // je PF-Gruppe: Rendite, Datum, Betrag EUR, Datum, Betrag USD, Datum (jeder Wert mit eigenem Extremwert)
   const ext6=(f,lab)=>PF.map(([h,,s])=>({h,cols:[{h:lab+'Rendite',c:it=>miss?'':P0(f(GE[s],it).r?f(GE[s],it).r.v:null)},{h:'Datum',c:it=>miss?'':D0(f(GE[s],it).r&&f(GE[s],it).r.o)},
     {h:lab+'Betrag EUR',sub:true,c:it=>E0(f(GE[s],it).a?f(GE[s],it).a.v:null)},{h:'Datum',c:it=>D0(f(GE[s],it).a&&f(GE[s],it).a.o)},
@@ -15961,7 +15972,6 @@ $('acc-table').addEventListener('click',e=>{const b=e.target.closest('[data-faco
 $('acc-table').addEventListener('keydown',e=>{const i=e.target.closest('[data-facv]');if(!i)return;
   if(e.key==='Enter'){e.preventDefault();facOk(i.dataset.facv)}
   else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();const s=i.closest('td').querySelector('select[data-fac]'),f=(S.accounts[i.dataset.facv]||{}).factor;s.value=f>0?String(f):'';facShut(s);s.focus()}});
-$('acc-table').addEventListener('animationend',e=>{const tr=e.target.closest('tr.hl');if(tr)tr.classList.remove('hl')});
 // „für alle ▾“ im Spaltenkopf (auch in der stehenden Kopie): Menü fp-tb wie die Menüs im Kartentitel (openFpanel, popPlace, × oben rechts).
 // Der Knopf, der gerade zu sehen ist, bekommt die id fb-tb. Werte ×1, ×12, ×24 oder eine eigene Zahl, für Konten ohne Wert (Vorgabe) oder alle.
 function facAllBtn(){const L=[...$('acc-card').querySelectorAll('.sm>.facall')].filter(b=>b.getClientRects().length);for(const b of $('acc-card').querySelectorAll('.facall'))if(b.id==='fb-tb')b.removeAttribute('id');const b=L[0];if(b)b.id='fb-tb';return b}
@@ -16049,7 +16059,6 @@ $('chainmsg').addEventListener('click',e=>{const t=e.target;
   const re=t.closest('[data-chre]');if(re){accReload(re.dataset.chre);return}
   const ap=t.closest('[data-chap]');if(ap)applyInvNow(ap.dataset.chap)});
 $('chainmsg').addEventListener('keydown',e=>{const i=e.target.closest('[data-chi]');if(i&&e.key==='Enter'){e.preventDefault();applyInvNow(i.dataset.chi)}});
-$('chainmsg').addEventListener('animationend',e=>{const m=e.target.closest&&e.target.closest('.msg.hl');if(m)m.classList.remove('hl')});
 $('chainmsg').addEventListener('toggle',e=>{const d=e.target.closest&&e.target.closest('[data-chd]');if(d){if(d.open)CH_OPEN.add(d.dataset.chd);else CH_OPEN.delete(d.dataset.chd)}
   const r=e.target.closest&&e.target.closest('[data-chr]');if(r){if(r.open)CHR_OPEN.add(r.dataset.chr);else CHR_OPEN.delete(r.dataset.chr)}},true);
 // Karte „Buchungsarten“. Oben „bitte wählen“ (roter Rand links, sperrt Auswertung und Steuer) und „noch unklar“ (gelber Rand), darunter die
@@ -16461,11 +16470,10 @@ function accPickClick(e){const p=e.target.closest&&e.target.closest('#fp-acc,#fp
   const o=e.target.closest(`[data-${K.d.only}]`);if(o){K.set([o.getAttribute('data-'+K.d.only)]);render();return true}
   return false}
 // Link „Reports“ im Satz „Namen vergibst du unter Reports.“: Menü zu, Reiter Reports, Karte „Deine Konten“
-// aufgeklappt direkt unter den Reitern (wie ein Sprung aus dem Menü „Inhalt“, scrollUnder), dann leuchtet sie einmal auf (Ring wie bei
-// „Zur Lücke“, hlring). Wie goUnder, nur mit der ganzen Karte als Ziel.
+// aufgeklappt direkt unter den Reitern (wie ein Sprung aus dem Menü „Inhalt“, scrollUnder), dann leuchtet sie auf
+// (aufleuchten, wie bei „Zur Lücke“). Wie goUnder, nur mit der ganzen Karte als Ziel.
 function accGo(){const c=$('acc-card');glClose();closeFpanel();S.ui.tab='reports';unfold(c);save();render();updateNavH();scrollUnder(c);
-  c.classList.remove('hlc');void c.offsetWidth;c.classList.add('hlc')}
-$('acc-card').addEventListener('animationend',e=>{if(e.target===e.currentTarget)e.currentTarget.classList.remove('hlc')});
+  aufleuchten(c)}
 // Häkchen: gerechnet von den gezählten Konten aus (so geht es auch nach einer leeren Auswahl richtig weiter)
 function accPickChange(e){const t=e.target,p=t.closest&&t.closest('#fp-acc,#fp-msk');if(!p)return false;const K=ACC_PICK[p.id.slice(3)],a=t.getAttribute('data-'+K.d.acc);if(!a)return false;
   const on=K.sel().filter(x=>x!==a);if(t.checked)on.push(a);K.set(on);render();return true}
@@ -17024,8 +17032,12 @@ ${ECB_CITE}`},
   gv:{t:'Gewinne und Verluste',h:'Ob ein Trade als Gewinn oder Verlust zählt, entscheidet sein Ergebnis vor PF. Ø und Größter folgen dem PF-Schalter: Bei „PF verteilt“ ist ein Verlust kleiner, weil er in einer Gewinnwoche die Performance Fee senkt. Ein Trade mit genau 0 zählt bei keinem.'},
   meiste:{t:'Meiste pro Woche',h:'Zählt alle Wochen mit Trades, auch angefangene am Rand des Zeitraums.'},
   // summe, htage, pfaktor: bei „Betrag“ hängt glOpen den Absatz aus betrag an (amt)
+  // htage: ren steht nur in der Einheit Rendite am Ende des Textes; bei „Betrag“ zeigt „in Handelstagen“ immer denselben Trade wie „Größter“.
+  // Im Jahresrückblick steht „in Handelstagen“ immer auf Rendite, dort renJr (verweist auf die Kachel „Trade“, die es dort gibt).
   summe:{t:'Summe',amt:1,h:'Alle Gewinn-Trades zusammen und alle Verlust-Trades zusammen. Beide zusammen ergeben deine Rendite bzw. deinen Gewinn im Zeitraum, geteilt ergeben sie den Profit-Faktor.'},
-  htage:{t:'Größter Trade in Handelstagen',amt:1,h:'Der größte Trade, verglichen mit einem durchschnittlichen Handelstag. 3,2 heißt: Der beste Trade hat so viel gebracht wie gut drei normale Handelstage. 0,9 heißt: Der schlechteste hat etwas weniger gekostet, als ein normaler Handelstag bringt. Gemessen wird an allen gewählten Konten zusammen. Darum kann hier ein anderer Trade stehen als bei „Größter“: Dort zählt jeder Trade nur mit dem Geld der Konten, die ihn gemacht haben.'},
+  htage:{t:'Größter Trade in Handelstagen',amt:1,h:'Der größte Trade, verglichen mit einem durchschnittlichen Handelstag. 3,2 heißt: Der beste Trade hat so viel gebracht wie gut drei normale Handelstage. 0,9 heißt: Der schlechteste hat etwas weniger gekostet, als ein normaler Handelstag bringt.',
+    ren:'Gemessen wird an allen gewählten Konten zusammen. Darum kann hier ein anderer Trade stehen als bei „Größter“: Dort zählt jeder Trade nur mit dem Geld der Konten, die ihn gemacht haben.',
+    renJr:'Gemessen wird an allen gewählten Konten zusammen. Darum kann hier ein anderer Trade stehen als bei „Trade“.'},
   pfaktor:{t:'Profit-Faktor',amt:1,h:'Summe aller Gewinne geteilt durch Summe aller Verluste. 13,1 zu 1 heißt: Auf jeden verlorenen Euro oder Dollar kommen 13,10 gewonnene. Über 1 ist eine Strategie im Plus, Werte um 1,5 bis 2 gelten auf Plattformen wie Myfxbook schon als gut. Sehr hohe Werte entstehen, wenn es bisher nur wenige und kleine Verluste gab. Bei „Betrag“ gerechnet wie im MT5-Report, bei „Rendite“ aus den Renditen, deshalb weichen die beiden leicht voneinander ab.'},
   wr:{t:'Wochen-Rendite',h:'Die Rendite pro Woche nach PF, aus deinen ganzen Wochen im gewählten Zeitraum.'},
   vorsichtig:{t:'Vorsichtig',h:'In einem Viertel deiner Wochen war die Rendite niedriger als dieser Wert.'},
@@ -17063,7 +17075,7 @@ GL.avg.jr={weg:' Liegen Durchschnitt und Median nah beieinander, war das Ergebni
 GL.pfaktor.jr={weg:'Bei „Betrag“ gerechnet wie im MT5-Report, bei „Rendite“ aus den Renditen, deshalb weichen die beiden leicht voneinander ab.',dazu:'Im Rückblick aus den Renditen gerechnet.'};
 // Text eines Begriffs: Land (de), im Jahresrückblick die Einstellung jr, sonst bei „Betrag“ der Absatz zum Betrag (amt)
 // Text je Land und Weg: Deutschland de, ohne Land o, auf Weg 3 und bei „Ohne Steuer“ nb (Deutschland nbde, sonst nb, wenn es kein de gibt)
-function glText(x,jr){const L=landSicht(),NB=nurBestand();let h=NB&&L==='DE'&&x.nbde!=null?x.nbde:L==='DE'&&x.de?x.de:NB&&x.nb!=null?x.nb:!L&&x.o!=null?x.o:x.h;if(jr&&x.jr)h=h.replace(x.jr.weg,x.jr.dazu).replace(/\s+$/,'');return h+(!jr&&x.amt&&S.ui.unit==='amt'?'\n'+GL.betrag.h:'')}
+function glText(x,jr){const L=landSicht(),NB=nurBestand();let h=NB&&L==='DE'&&x.nbde!=null?x.nbde:L==='DE'&&x.de?x.de:NB&&x.nb!=null?x.nb:!L&&x.o!=null?x.o:x.h;if(jr&&x.jr)h=h.replace(x.jr.weg,x.jr.dazu).replace(/\s+$/,'');const ren=jr?x.renJr||x.ren:S.ui.unit!=='amt'&&x.ren;return h+(ren?' '+ren:'')+(!jr&&x.amt&&S.ui.unit==='amt'?'\n'+GL.betrag.h:'')}
 // (i) von „Andere Adressen“ und je Gruppe (Texte in ADDR_O).
 GL['k-tok']={t:'Token',h:'WUSD ist das Guthaben deiner Krypto-Karte. Das Tool zählt es fest wie USDC.\nDarunter stehen unbekannte Token, über die du beim Einlesen entschieden hast. „Zählt als USDC“ heißt: Das Tool rechnet sie wie USDC. Mit × nimmst du die Entscheidung zurück, mit „Wieder einschalten“ zählt ein ignorierter Token wieder.'};
 GL['k-wlo']={t:'Andere Adressen',h:'Adressen, die nicht zu deinen Wallets gehören, nach Gruppen. Ein Klick auf eine Adresse oder auf „zuordnen“ zeigt sie ganz, unter „Gehört zu:“ wählst du, wem sie gehört. Namen von Personen, Händlern und Diensten änderst du direkt in der Zeile. ✎ zeigt die Adresse in „Alle Vorgänge“ oder entfernt sie aus dem Adressbuch.\nNur zum Zuordnen. Wenn du Geld sendest, kopiere die Adresse immer aus der Quelle.'};
@@ -17751,7 +17763,7 @@ function hlMeasure(w,ts){
   return {st,L,v1,v2,T,fit:Lm+2*Vm<=A,p:w.style.getPropertyValue('--tp')};
 }
 // Sprung nach „Pro Woche“: kind 't' (Trade, key = Zeit|Symbol), 'd' (Tag, 'YYYY-MM-DD'), 'w' (Woche, Montag). Klappt Karte, Woche und Tag auf,
-// scrollt die Zeile in die Mitte des freien Bereichs und lässt sie einmal aufleuchten. Gibt es die Zeile nicht, passiert nichts.
+// scrollt die Zeile in die Mitte des freien Bereichs und lässt sie aufleuchten. Gibt es die Zeile nicht, passiert nichts.
 function jumpTo(kind,key){
   const c=$('st-week'),tb=$('t-week');
   const d=kind==='t'?dOf(key.split('|')[0]):kind==='d'?key:null,w=kind==='w'?key:monday(d);
@@ -17769,7 +17781,7 @@ function jumpTo(kind,key){
   const vh=window.visualViewport?window.visualViewport.height:window.innerHeight,rb=row.getBoundingClientRect();
   // Wenig Platz unter den stehenden Köpfen (kleiner als zwei Zeilen, z. B. Handy quer mit großer Schrift): Zeile direkt unter den Kopf
   window.scrollBy(0,vh-top<2*rb.height?rb.top-top:rb.top+rb.height/2-(top+(vh-top)/2));
-  row.classList.remove('hl');void row.offsetWidth;row.classList.add('hl');
+  aufleuchten(row);
 }
 // Rechner „Was wäre wenn“. CALC_D setzt renderStats: k = gezählte ganze Wochen, rets = deren Renditen nach PF (Scope 'sel'),
 // inv = heutige Investition der gewählten Konten (Datenstand), miss = Investition unbekannt (mt = Text dazu). Eingaben zeichnen nur diese Karte neu.
@@ -19203,7 +19215,6 @@ $('stats-body').addEventListener('click',e=>{
   if(e.target.closest('#st-avg .zlink')){e.preventDefault();e.stopPropagation();openFpanel('range')}
   // Hinweis in „Dein echtes Geld“ ohne Tag-Daten öffnet „＋ Daten“ bei den Tag-Daten
   if(e.target.closest('[data-realgo]'))dtOpen('tag')});
-$('t-week').addEventListener('animationend',e=>{const tr=e.target.closest('tr.hl');if(tr)tr.classList.remove('hl')});
 // Rechner: Eingaben speichern und nur die Karte neu zeichnen (Fokus bleibt im Feld)
 // S.ui.calc.tax und taxOn bleiben im Speicher, werden aber nicht mehr benutzt
 // Investition und eigene Rendite mit Punkt: erst beim Verlassen des Felds nachfragen (askDots), bis dahin bleibt der alte Wert
@@ -19275,7 +19286,7 @@ $('btn-boot-wipe').onclick=()=>$('btn-wipe').onclick();
 // Ein Klick daneben schließt die Rückfrage wie „Abbrechen“, auch aus dem Hinweis beim Start.
 $('btn-wipe').onclick=async()=>{if(!(await askBox({title:'Alles löschen',text:'Wirklich alle Daten aus diesem Browser löschen?',ok:'Alles löschen',danger:true,more:ASK_BK})))return;BOOT_BAD=false;S=blank();steuerAusNeu(S);S.ui.tab='reports';save(true);try{sessionStorage.setItem(KEY+'-wiped','1')}catch(e){}location.reload()};
 // Version und Datum: bei der Weitergabe auf 1.0 und den Tag der Weitergabe setzen
-const VERSION='0.239',VDATE='04.12.2026',DL_URL='https://trading-bilanz.github.io';
+const VERSION='0.242',VDATE='04.12.2026',DL_URL='https://trading-bilanz.github.io';
 /* ================= TEXTE ZUM TAUSCHEN =================
    KOMMT: Punkte der Karte „Was vielleicht noch kommt“ im Reiter „Resonanz“, je Punkt ein Text in Anführungszeichen, getrennt mit Komma,
    z. B. const KOMMT=['Erster Punkt','Zweiter Punkt']. Solange die Liste leer ist, ist die ganze Karte unsichtbar.
@@ -20329,7 +20340,7 @@ function guideOpen(k,gh){
   if(!gh)return;
   const li=m.querySelector('.gpan:not([hidden]) [data-gh]');if(!li)return;
   box.scrollTop+=li.getBoundingClientRect().top-box.getBoundingClientRect().top-box.clientHeight/3;
-  li.classList.add('flash');clearTimeout(guideOpen.t);guideOpen.t=setTimeout(()=>li.classList.remove('flash'),2000);
+  aufleuchten(li);
 }
 for(const id of ['gc-modal','gs-modal','gt-modal']){const m=$(id);
   m.addEventListener('click',e=>{const b=e.target.closest('.gtab');if(b)guideTab(m,b.dataset.os);
