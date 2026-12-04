@@ -16887,8 +16887,9 @@ ${ECB_CITE}`},
   wr:{t:'Wochen-Rendite',h:'Die Rendite pro Woche nach PF, aus deinen ganzen Wochen im gewählten Zeitraum.'},
   vorsichtig:{t:'Vorsichtig',h:'In einem Viertel deiner Wochen war die Rendite niedriger als dieser Wert.'},
   wiederanlage:{t:'Mit Wiederanlage',h:'Annahme, dass du deine Gewinne jede Woche wieder einzahlst und sie genauso vervielfacht werden.'},
-  ein:{t:'Eingezahlt',h:'Eigenes Geld, das von außen auf deine Tag Wallet kam. Gewinne, die du von der Tag Wallet wieder in ein Konto einzahlst, zählen hier nicht.'},
-  aus:{t:'Ausgezahlt',h:'Was du von der Tag Wallet abgezogen hast.'},
+  ein:{t:'Eingezahlt',h:'Eigenes Geld, das von außen auf deine Tag Wallet kam. Gewinne, die du von der Tag Wallet wieder in ein Konto einzahlst, zählen hier nicht. In Euro rechnet das Tool jede Zahlung zum EZB-Kurs ihres Tages um. Bei Zahlungen per Bank nimmt es den Betrag vom Kontoauszug, wenn du ihn eingetragen hast.'},
+  aus:{t:'Ausgezahlt',h:'Was du von der Tag Wallet abgezogen hast. In Euro rechnet das Tool jede Zahlung zum EZB-Kurs ihres Tages um. Bei Zahlungen per Bank nimmt es den Betrag vom Kontoauszug, wenn du ihn eingetragen hast.'},
+  bankgesch:{t:'geschätzt',h:'Für diese Zahlungen per Bank fehlt der Betrag vom Kontoauszug. Das Tool rechnet sie zum EZB-Kurs ihres Tages um. Den genauen Betrag trägst du bei der Zahlung unter „Euro laut Kontoauszug“ ein.'},
   einsatz:{t:'Netto-Einsatz',h:'Eingezahlt minus ausgezahlt.'},
   nettostart:{t:'Netto-Gewinn seit Start',h:'Alles nach Performance Fee, aus allen Konten. In Euro ist jede Buchung zum EZB-Kurs ihres Tages umgerechnet, wie die Ein- und Auszahlungen.'},
   fremd:{t:'Nicht mitgezählt',h:'Einzahlungen, die nicht dein Geld sind. Sie zählen oben nicht mit.'},
@@ -17244,11 +17245,12 @@ function renderStats(rows){
   if(!RM.n)$('t-real').innerHTML='';
   // Zeile „davon per Bank“ unter „Eingezahlt“ bzw. „Ausgezahlt“, nur wenn es Bank-Zeilen gibt: dieselben Zeilen wie darüber (geldZeilen).
   // In Euro mit der Angabe, woher der Betrag kommt (laut Kontoauszug, sonst zum EZB-Kurs geschätzt), in USD nur der Betrag.
+  // „geschätzt“ und „teils geschätzt“ sind der Begriff bankgesch (eigener Schlüssel, nicht geschaetzt oder tmgesch).
   // Ist der Betrag auf den Cent gleich dem Betrag darüber (tot, in derselben Währung), sagt die Zeile nichts Neues: Sie entfällt, und die
   // Angabe in Klammern steht klein neben dem Betrag darüber. Rückgabe {z: Zeile, kl: Klammer neben dem Betrag darüber}.
   const bankR=(k,E,tot)=>{const L=geldZeilen(Object.values(S.tag)).filter(x=>x.t.fiat&&x.art===k);if(!L.length)return {z:'',kl:''};
     const sum=E?L.reduce((a,x)=>a+(isFinite(x.eur)?x.eur:0),0):L.reduce((a,x)=>a+x.usd,0),nb=L.filter(x=>x.t.eurBank>0).length,miss=L.some(x=>!isFinite(x.eur));
-    const kl=E?` <span class="small">(${nb===L.length?'laut Kontoauszug':nb?'teils geschätzt':'geschätzt'}${miss?', Kurs fehlt':''})</span>`:'';
+    const kl=E?` <span class="small">(${nb===L.length?'laut Kontoauszug':gl('bankgesch',nb?'teils geschätzt':'geschätzt')}${miss?', Kurs fehlt':''})</span>`:'';
     if(isFinite(tot)&&Math.round(sum*100)===Math.round(tot*100))return {z:'',kl};
     return {z:`<tr class="small"><td>davon per Bank</td><td>${E?fE.format(sum):mon(sum,false)}${kl}</td></tr>`,kl:''}};
   // Beträge in der Währung der Auswertung (CUR_EFF; in Euro jede Tag-Zeile aus tagEur, jede Buchung zum EZB-Kurs ihres Tages). Rendite seit Start weiter aus USD.
@@ -19122,7 +19124,7 @@ $('btn-boot-wipe').onclick=()=>$('btn-wipe').onclick();
 // Ein Klick daneben schließt die Rückfrage wie „Abbrechen“, auch aus dem Hinweis beim Start.
 $('btn-wipe').onclick=async()=>{if(!(await askBox({title:'Alles löschen',text:'Wirklich alle Daten aus diesem Browser löschen?',ok:'Alles löschen',danger:true,more:ASK_BK})))return;BOOT_BAD=false;S=blank();steuerAusNeu(S);S.ui.tab='reports';save(true);try{sessionStorage.setItem(KEY+'-wiped','1')}catch(e){}location.reload()};
 // Version und Datum: bei der Weitergabe auf 1.0 und den Tag der Weitergabe setzen
-const VERSION='0.231',VDATE='03.12.2026',DL_URL='https://trading-bilanz.github.io';
+const VERSION='0.232',VDATE='04.12.2026',DL_URL='https://trading-bilanz.github.io';
 /* ================= TEXTE ZUM TAUSCHEN =================
    KOMMT: Punkte der Karte „Was vielleicht noch kommt“ im Reiter „Resonanz“, je Punkt ein Text in Anführungszeichen, getrennt mit Komma,
    z. B. const KOMMT=['Erster Punkt','Zweiter Punkt']. Solange die Liste leer ist, ist die ganze Karte unsichtbar.
