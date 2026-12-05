@@ -19294,10 +19294,13 @@ async function bkLoad(f,o){o=o||{};
   // Der Zähler der Fenster (S.ui.don) kommt aus der Sicherung. Kennt sie das Datum der ersten Nutzung nicht, bleibt das Datum dieses Browsers.
   // Haben beide ein Datum, gilt das ältere
   const f0=old&&old.ui&&old.ui.don&&old.ui.don.first;
-  try{S=Object.assign(blank(),j);fixState();provOpen();{const d=S.ui.don||(S.ui.don={n:0,last:null});if(f0&&(!d.first||!(new Date(d.first)<=new Date(f0))))d.first=f0;donGet()}S.ui.tab='data';render()}
-  catch(err){console.warn('Sicherung laden:',err);S=old;SAVE_OFF=false;SAVE_DUE=false;RV=null;try{render()}catch(e2){console.warn(e2)}
+  // Dieselben Ergänzungen (stErgaenzen) und Klappzustände (foldsSetzen) wie beim Start: Der geladene Stand und die Anzeige sind gleich wie nach
+  // einem Neustart mit dieser Sicherung, und gespeichert wird der ergänzte Stand
+  try{S=Object.assign(blank(),j);fixState();stErgaenzen();{const d=S.ui.don||(S.ui.don={n:0,last:null});if(f0&&(!d.first||!(new Date(d.first)<=new Date(f0))))d.first=f0;donGet()}foldsSetzen();S.ui.tab='data';render()}
+  catch(err){console.warn('Sicherung laden:',err);S=old;SAVE_OFF=false;SAVE_DUE=false;RV=null;try{foldsSetzen()}catch(e2){console.warn(e2)}try{render()}catch(e2){console.warn(e2)}
     bad(`Die Sicherung „${esc(f.name)}“ ließ sich nicht laden. Sie ist vielleicht beschädigt. Deine bisherigen Daten sind unverändert. Probiere eine andere Sicherung.`);return false}
-  SAVE_OFF=false;SAVE_DUE=false;if(BOOT_BAD){BOOT_BAD=false;BOOT_RAW='';modalOn($('boot-modal'),false)}save(true);rateGoneToast();
+  // Ein noch offener Toast („Rückgängig“) gehört zum alten Stand: schließen, sonst nähme „Rückgängig“ das Laden zurück
+  SAVE_OFF=false;SAVE_DUE=false;if(BOOT_BAD){BOOT_BAD=false;BOOT_RAW='';modalOn($('boot-modal'),false)}save(true);toastHide();rateGoneToast();
   const nA=Object.keys(S.accounts).length,nD=Object.keys(S.deals).length;
   msg('datamsg','ok',`Sicherung geladen: ${nA} ${nA===1?'Konto':'Konten'}, ${nD} ${nD===1?'Buchung':'Buchungen'}.`);return true}
 $('restorefile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{await bkLoad(f)}finally{e.target.value=''}};
@@ -19313,7 +19316,7 @@ $('btn-boot-wipe').onclick=()=>$('btn-wipe').onclick();
 // Ein Klick daneben schließt die Rückfrage wie „Abbrechen“, auch aus dem Hinweis beim Start.
 $('btn-wipe').onclick=async()=>{if(!(await askBox({title:'Alles löschen',text:'Wirklich alle Daten aus diesem Browser löschen?',ok:'Alles löschen',danger:true,more:ASK_BK})))return;BOOT_BAD=false;S=blank();steuerAusNeu(S);S.ui.tab='reports';save(true);try{sessionStorage.setItem(KEY+'-wiped','1')}catch(e){}location.reload()};
 // Version und Datum: bei der Weitergabe auf 1.0 und den Tag der Weitergabe setzen
-const VERSION='0.253',VDATE='05.12.2026',DL_URL='https://trading-bilanz.github.io';
+const VERSION='0.254',VDATE='05.12.2026',DL_URL='https://trading-bilanz.github.io';
 /* ================= TEXTE ZUM TAUSCHEN =================
    KOMMT: Punkte der Karte „Was vielleicht noch kommt“ im Reiter „Resonanz“, je Punkt ein Text in Anführungszeichen, getrennt mit Komma,
    z. B. const KOMMT=['Erster Punkt','Zweiter Punkt']. Solange die Liste leer ist, ist die ganze Karte unsichtbar.
@@ -19773,7 +19776,14 @@ function renderStale(){const rows=window.__rows||[];const lastD=rows.length?rows
 let FOLD_DN=null,FOLD_SEL='';document.addEventListener('pointerdown',()=>{FOLD_DN=null},true);
 // auch Karten in einem Fenster (Gruppen in „Wallets“, Titel h4). Dort scrollt beim Zuklappen einer stehenden Karte das Fenster, nicht die
 // Seite, sodass der Titel an der Stelle bleibt, an der er stand.
-function initFolds(){document.querySelectorAll('.card.fold').forEach(c=>{const id=c.dataset.fold;S.ui.fold=S.ui.fold||{};if(S.ui.fold[id]!==undefined)c.classList.toggle('closed',!!S.ui.fold[id]);const h2=c.querySelector('h2')||c.querySelector('h3,h4');
+// Klappzustand der Karten aus S.ui.fold. Eine Karte ohne gemerkten Zustand bekommt die Vorgabe aus dem HTML (FOLD_HTML). Die Vorgaben merkt sich
+// der erste Aufruf, bevor er einen gemerkten Zustand setzt; das ist der Start (initFolds). Start und „Sicherung laden“ rufen foldsSetzen, damit
+// eine geladene Sicherung dieselben Karten zu- und aufklappt wie ein Neustart mit ihr.
+let FOLD_HTML=null;
+function foldsSetzen(){const C=[...document.querySelectorAll('.card.fold')];
+  if(!FOLD_HTML){FOLD_HTML={};for(const c of C)FOLD_HTML[c.dataset.fold]=c.classList.contains('closed')}
+  S.ui.fold=S.ui.fold||{};for(const c of C){const f=S.ui.fold[c.dataset.fold];c.classList.toggle('closed',f!==undefined?!!f:!!FOLD_HTML[c.dataset.fold])}}
+function initFolds(){foldsSetzen();document.querySelectorAll('.card.fold').forEach(c=>{const id=c.dataset.fold;const h2=c.querySelector('h2')||c.querySelector('h3,h4');
   h2.addEventListener('pointerdown',e=>{FOLD_DN=e.button===0&&!e.target.closest('input,select,textarea,button,a,label,.gl')?h2:null;FOLD_SEL=String(getSelection())});
   h2.addEventListener('click',e=>{const s=String(getSelection()),go=e.detail===0||(FOLD_DN===h2&&(!s||s===FOLD_SEL));FOLD_DN=null;if(!go)return;
     const bx=c.closest('.modal .box'),hd=c.querySelector('.sthd'),top=bx?bx.getBoundingClientRect().top+parseFloat(getComputedStyle(bx).paddingTop)+(hd?parseFloat(getComputedStyle(hd).top)||0:0):navBottom();
@@ -20439,11 +20449,12 @@ TAX_MQ.addEventListener('change',()=>{updateTaxLabel();fitTabs();updateNavH()});
 document.querySelectorAll('.ver').forEach(e=>e.textContent=`${VERSION} vom ${VDATE}`);
 // „Neueste Version ↗“ am Ende der zweiten Zeile der Fußzeile, nur in der heruntergeladenen Datei (#dl-link ist .offl)
 if(DL_URL)$('dl-link').innerHTML=` · <a href="${DL_URL}" target="_blank" rel="noopener">Neueste Version&nbsp;↗</a>`;
-// Ergänzungen beim Öffnen, die Funktionen aus späteren Blöcken brauchen: „davon Gebühr“ aus der alten Notiz „Gebühr 4,00 € (Bitvavo)“
-// (die Notiz bleibt), Überträge aus der Börse mit den gemerkten Mengen (bxRepair)
-// Scheitert hier etwas oder beim ersten Zeichnen, gilt der gespeicherte Stand als nicht ladbar (bootFail, Hinweis bootShow unten)
-try{
-{let ch=0;for(const c of S.cx)if(c.kind==='kauf'&&!(c.feeIn>0)){const m=String(c.note||'').match(/^Gebühr ([\d.]*\d(?:,\d+)?) € \(Bitvavo\)$/);if(m&&parseDe(m[1])>0){c.feeIn=parseDe(m[1]);ch++}}
+// Ergänzungen eines gespeicherten oder geladenen Stands (globales S), die Funktionen aus späteren Blöcken brauchen: „davon Gebühr“ aus der alten
+// Notiz „Gebühr 4,00 € (Bitvavo)“ (die Notiz bleibt), Überträge aus der Börse mit den gemerkten Mengen (bxRepair) und die Regeln unten.
+// Ein Baustein für den Start und „Sicherung laden“ (bkLoad), damit beide denselben Stand ergeben. Rückgabe: Zahl der Schritte, die etwas geändert haben
+// (0 = nichts zu ergänzen). Die Funktion weiß nichts vom Start und fängt keine Fehler ab: Jeder Aufrufer behandelt sie selbst (Start: bootFail,
+// „Sicherung laden“: zurück zum alten Stand). Sie steht hier am Ende, läuft aber erst beim Aufruf; dann sind alle Blöcke geladen.
+function stErgaenzen(){let ch=0;for(const c of S.cx)if(c.kind==='kauf'&&!(c.feeIn>0)){const m=String(c.note||'').match(/^Gebühr ([\d.]*\d(?:,\d+)?) € \(Bitvavo\)$/);if(m&&parseDe(m[1])>0){c.feeIn=parseDe(m[1]);ch++}}
  if(bxRepair(S))ch++;
  // Aufladung mit Coin-Wechsel zusammenfassen; verknüpfte Tag-Zeilen mit der Wallet ihrer Bewegung (wFix); Tag-Zeilen
  // mit der von Hand angelegten Wallet „Weiß ich nicht“ ohne Verknüpfung gelten als „weiß ich noch nicht“, die Wallet fällt weg, wenn nichts sie nutzt
@@ -20454,6 +20465,11 @@ try{
  if(wqWin(S))ch++;
  // gespeicherte Antworten, die auf nicht mehr Vorhandenes zeigen oder nichts bewirken, fallen weg
  if(naClean(S))ch++;
+ return ch}
+// Start: Ergänzungen (stErgaenzen), dann das erste Zeichnen. Scheitert hier etwas, gilt der gespeicherte Stand als nicht ladbar
+// (bootFail, Hinweis bootShow unten)
+try{
+{let ch=stErgaenzen();
  // Datum der ersten Nutzung für die Zählregeln der Fenster (donGet); fehlt es, beginnt die Zählung jetzt
  if(!BOOT_BAD&&!(S.ui.don&&S.ui.don.first)){donGet();ch++}
  if(ch)save()}
