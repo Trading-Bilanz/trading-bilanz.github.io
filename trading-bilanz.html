@@ -8747,9 +8747,10 @@ function dxPendBo(S){const o={};for(const [k,m] of Object.entries(S.wtx||{}))if(
 //     den Zwischentopf, Rückkehr (qin) am Tag rd (Bewegung wkIn, von Hand das Feld „Zurück am“ dxbD, sonst der Tag des Abgangs).
 //   pair = [{k, w, w2, coin, qty, qin, date, time, rd, rtm, nm}]: Rückbuchung in dieselbe Wallet aus der Wallet-Datei (zwei Bewegungen „intern“, kein Eintrag).
 //   fee[Nummer der Gebühr] = Zwischentopf: Der Fehlbetrag („Gebühr des Diensts“) kommt aus dem Zwischentopf, nicht aus der Wallet.
+//   nm[Nummer des Übertrags] = Name des Diensts für eine Rückbuchung ohne Bewegung aus der Wallet-Datei (kein back, ein gewöhnlicher Übertrag).
 // Eine Rückkehr am selben Tag ohne spätere Uhrzeit zählt eine Sekunde nach dem Abgang.
 const dxT1=t=>{const [h,m,x]=String(t||'00:00:00').split(':').map(Number),n=Math.min(86399,(h||0)*3600+(m||0)*60+(x||0)+1);return [n/3600|0,(n%3600)/60|0,n%60].map(v=>String(v).padStart(2,'0')).join(':')};
-function dxStepBo(S){const X={sale:{},back:{},fee:{},pair:[],buy:{}},wx=S.wtx||{},nm=a=>wSvcName(S,a);
+function dxStepBo(S){const X={sale:{},back:{},fee:{},pair:[],buy:{},nm:{}},wx=S.wtx||{},nm=a=>wSvcName(S,a);
   const ret=(d,t,rd,rtm)=>{rd=rd||d;return rd<d||(rd===d&&(!rtm||(rtm+':00').slice(0,8)<=(String(t||'')+':00').slice(0,8)))?{rd:d,rtm:dxT1(t)}:{rd,rtm:rtm||''}};
   for(const c of S.cx||[]){
     if(c.kind==='verkauf'&&c.wk){const m=wx[c.wk];if(dxLate(c,m)&&dxAddr(S,m.to))X.sale[c.id]={k:c.wk,date:m.date,time:m.time||'',nm:nm(m.to),sd:c.date}}
@@ -8758,7 +8759,9 @@ function dxStepBo(S){const X={sale:{},back:{},fee:{},pair:[],buy:{}},wx=S.wtx||{
     else if(c.kind==='uebertrag'&&c.dxb&&c.wk&&wx[c.wk]&&c.date){const o=wx[c.wk],i=c.wkIn&&wx[c.wkIn];let fq=0;
       for(const f of S.cx)if(f.kind==='gebuehr'&&f.dxb&&f.feeOf===c.id){fq+=f.qty;X.fee[f.id]='dx:'+c.wk}
       X.back[c.id]=Object.assign({k:c.wk,date:c.date,time:c.time||'',qin:c.qtyIn>0&&c.qtyIn<c.qty-1e-9?c.qtyIn:+(c.qty-fq).toFixed(8),nm:nm(o.to)},ret(c.date,c.time,i?i.date:c.dxbD,i?i.time:''))}
-    else if(c.kind==='gebuehr'&&c.dxb&&c.brk&&wx[c.brk[0]])X.fee[c.id]='dx:'+c.brk[0]}
+    else if(c.kind==='gebuehr'&&c.dxb&&c.brk&&wx[c.brk[0]])X.fee[c.id]='dx:'+c.brk[0];
+    // Name aus dxNameCx, wie in den Listen und in „Alle Vorgänge“
+    else if(c.kind==='uebertrag'&&c.dxb)X.nm[c.id]=dxNameCx(S,c)}
   for(const [k,o] of Object.entries(wx)){if(o.st!=='int'||!o.dxb||!o.via||o.via!==o.to||!o.date)continue;const i=wx[o.dxb],w=rAW(S,o.from)||o.wFrom;if(!i||!w)continue;
     X.pair.push(Object.assign({k,w,w2:w,coin:o.coin,qty:o.qty,qin:Math.min(i.qty,o.qty),date:o.date,time:o.time||'',nm:nm(o.to)},ret(o.date,o.time,i.date,i.time)))}
   return X}
@@ -11212,7 +11215,7 @@ function kxEvents(tag,cx,rf,bo){
       if(fq)ev.push({k:'gebuehr',d:c.date,tm:c.time||'',w:c.wallet,coin:c.coin,q:fq,cx:i,est:false,label:`Gebühr beim Übertrag nach ${c.to}`,val:(r=>r?eurCent(fq,r):NaN)(rf(c.date,'')),xfee:true,from:'dx:'+B.k,fromEnd:1,nm:B.nm,outD:B.date});
       ev.push({k:'dxrueck',d:B.rd,tm:B.rtm||'',w:c.to,coin:c.coin,q:B.qin,cxi:i,from:'dx:'+B.k,outD:B.date,nm:B.nm,label:dxBackT(B.nm)+nt})}
     else if(k==='uebertrag'){const fq=kxUebGeb(c),qi=fq?c.qtyIn:0;
-      ev.push(Object.assign(b,{label:(c.dxb?dxBackT('DFX.swiss')+(c.to!==c.wallet?` nach ${c.to}`:''):`Übertrag nach ${c.to}`)+nt,to:c.to},qi?{q:qi,qOut:c.qty}:{}));
+      ev.push(Object.assign(b,{label:(c.dxb?dxBackT((DX.nm&&DX.nm[c.id])||'DFX.swiss')+(c.to!==c.wallet?` nach ${c.to}`:''):`Übertrag nach ${c.to}`)+nt,to:c.to},qi?{q:qi,qOut:c.qty}:{}));
       if(qi){ev.push({k:'gebuehr',d:c.date,tm:c.time||'',w:c.wallet,coin:c.coin,q:fq,cx:i,est:false,label:`Gebühr beim Übertrag nach ${c.to}`,val:(r=>r?eurCent(fq,r):NaN)(rf(c.date,'')),xfee:true})}}
     // Tausch mit Ziel-Wallet (to), die neuen Coins kommen dort an
     else if(k==='tausch')ev.push(Object.assign(b,{label:`Tausch in ${c.coin2}`+(c.to&&c.to!==c.wallet?` (nach ${c.to})`:'')+nt,coin2:c.coin2,q2:c.qty2,val:mv()},c.to&&c.to!==c.wallet?{to2:c.to}:{}));
@@ -12705,11 +12708,8 @@ const wDispW=w=>w&&w[0]==='@'?(w[1]==='q'?'Wallet offen':'Geschenk ohne Wallet')
    mcH und bwH bauen neue Felder (Börsen-Vorschau, Rechenhilfe). cxKaHin hängt vorhandene Felder in den Rahmen (Formular „Neuer Eintrag“: Kennungen,
    Prüfungen und Browser-Fälle bleiben), mcHeim bringt sie an ihren Platz zurück. */
 const mcA=(k,v)=>v==null||v===''?'':` ${k}="${esc(String(v))}"`;
-function mcH(o){const c=o.coin||'zeig';
-  const f=`<input type="text" class="n${o.cls?' '+o.cls:''}"${mcA('id',o.id)}${mcA('value',o.val)}${mcA('placeholder',o.ph==null?'Menge':o.ph)}${mcA('aria-label',o.aria)}${o.attr?' '+o.attr:''}>`;
-  const t=c==='txt'?`<input type="text" class="mcc"${mcA('id',o.cid)}${mcA('value',o.cval)}${mcA('placeholder',o.cph)}${mcA('aria-label',o.caria)}${o.cattr?' '+o.cattr:''}>`
-    :`<span class="mcc"${mcA('id',o.cid)}>${esc(o.cval||'')}</span>`;
-  return `<span class="mc">${f}${t}</span>`}
+function mcH(o){const f=`<input type="text" class="n"${mcA('id',o.id)}${mcA('value',o.val)}${mcA('placeholder',o.ph)}${mcA('aria-label',o.aria)}${o.attr?' '+o.attr:''}>`;
+  return `<span class="mc">${f}<span class="mcc"${mcA('id',o.cid)}>${esc(o.cval||'')}</span></span>`}
 function bwH(o){const f=`<input type="text" class="n${o.cls?' '+o.cls:''}"${mcA('id',o.id)}${mcA('value',o.val)}${mcA('placeholder',o.ph==null?'Betrag':o.ph)}${mcA('aria-label',o.aria)}${o.attr?' '+o.attr:''}>`;
   const t=o.cur==='sel'?`<select class="bwc"${mcA('id',o.cid)} aria-label="Währung"><option value="EUR"${o.cval!=='USD'?' selected':''}>EUR</option><option value="USD"${o.cval==='USD'?' selected':''}>USD</option></select>`:'<span class="bwc" aria-hidden="true">EUR</span>';
   return `<span class="bw">${f}${t}</span>`}
@@ -12721,7 +12721,7 @@ function mcHeim(e){const h=MC_HEIM.get(e);if(!h)return;e.classList.remove('mcc')
 // V = gemerkte Eingaben beim Neuzeichnen der Börsen-Vorschau ({q, b} getippt, {ew:'hilfe', v, t} das Ergebnis)
 function rhH(p,coin,attr,V){return `<div class="rh" id="${p}-rh">${rhInH(p,coin,attr,V)}</div>`}
 // Inhalt des Bausteins (für einen vorhandenen Behälter, z. B. #cx-rh im Formular)
-function rhInH(p,coin,attr,V){const a=attr||'',W=V||{},ok=W.ew==='hilfe'&&W.v!=null;return `<span class="rhk">${gl('rechenhilfe','Rechenhilfe')}</span><span class="rhl">gekauft ${mcH({id:p+'-rhq',ph:'Menge',aria:'Gekaufte Menge',coin:'zeig',cid:p+'-rhc',cval:coin||'Coins',attr:a,val:W.q})} für ${bwH({id:p+'-rhe',ph:'Betrag',aria:'Bezahlter Betrag in Euro, inklusive Gebühr',attr:a,val:W.b})}</span><span class="rhs${ok?' ok':''}" id="${p}-rhs" aria-live="polite"${ok?` title="${esc(W.t||'')}"`:''}>${ok?`→ ${fE.format(W.v)} ✓`:''}</span>`}
+function rhInH(p,coin,attr,V){const a=attr||'',W=V||{},ok=W.ew==='hilfe'&&W.v!=null;return `<span class="rhk">${gl('rechenhilfe','Rechenhilfe')}</span><span class="rhl">gekauft ${mcH({id:p+'-rhq',ph:'Menge',aria:'Gekaufte Menge',cid:p+'-rhc',cval:coin||'Coins',attr:a,val:W.q})} für ${bwH({id:p+'-rhe',ph:'Betrag',aria:'Bezahlter Betrag in Euro, inklusive Gebühr',attr:a,val:W.b})}</span><span class="rhs${ok?' ok':''}" id="${p}-rhs" aria-live="polite"${ok?` title="${esc(W.t||'')}"`:''}>${ok?`→ ${fE.format(W.v)} ✓`:''}</span>`}
 // Rechnung der Rechenhilfe (eine Wurzel): bezahlt ÷ gekaufte Menge × hergegebene Menge. t = der Satz, den die Karte „Andere Coins“ zeigt (ewT).
 function rhRechne(q,e,o,c){if(!(q>0)||!(e>=0))return null;if(!(o>0))return {fehlt:1};const v=e/q*o;return {v,t:`${fE.format(e)} ÷ ${fmtQ8(q)} ${c} × ${fmtQ8(o)} ${c} = ${fE.format(v)}`}}
 // Anzeige im Baustein: „→ 380,00 € ✓“ (die ganze Rechnung als Titel), ohne hergegebene Menge der Satz, was fehlt; r = null leert sie
@@ -19313,7 +19313,7 @@ $('btn-boot-wipe').onclick=()=>$('btn-wipe').onclick();
 // Ein Klick daneben schließt die Rückfrage wie „Abbrechen“, auch aus dem Hinweis beim Start.
 $('btn-wipe').onclick=async()=>{if(!(await askBox({title:'Alles löschen',text:'Wirklich alle Daten aus diesem Browser löschen?',ok:'Alles löschen',danger:true,more:ASK_BK})))return;BOOT_BAD=false;S=blank();steuerAusNeu(S);S.ui.tab='reports';save(true);try{sessionStorage.setItem(KEY+'-wiped','1')}catch(e){}location.reload()};
 // Version und Datum: bei der Weitergabe auf 1.0 und den Tag der Weitergabe setzen
-const VERSION='0.252',VDATE='05.12.2026',DL_URL='https://trading-bilanz.github.io';
+const VERSION='0.253',VDATE='05.12.2026',DL_URL='https://trading-bilanz.github.io';
 /* ================= TEXTE ZUM TAUSCHEN =================
    KOMMT: Punkte der Karte „Was vielleicht noch kommt“ im Reiter „Resonanz“, je Punkt ein Text in Anführungszeichen, getrennt mit Komma,
    z. B. const KOMMT=['Erster Punkt','Zweiter Punkt']. Solange die Liste leer ist, ist die ganze Karte unsichtbar.
