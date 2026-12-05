@@ -1607,6 +1607,12 @@ img.bfly{width:auto;flex:none;display:block}
 .msvals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 .msv{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:0;padding:10px 12px;margin:0;border:0;border-left:1px solid var(--line);border-radius:0;background:none;font:inherit;color:inherit;text-align:left}
 .msv:nth-child(4n+1){border-left:0;padding-left:0}
+/* Rekorde: fünf Kacheln in einer Reihe ab 821 px; schmaler 2 + 2 + 1 („Bester Monat“ allein in der dritten Reihe) wie die Serien darunter */
+@media(min-width:821px){.msvals.msrek{grid-template-columns:repeat(5,minmax(0,1fr))}.msrek>.msv:nth-child(4n+1){border-left:1px solid var(--line);padding-left:12px}.msrek>.msv:nth-child(5n+1){border-left:0;padding-left:0}}
+/* Zeilen mit Einsatz („4,11 aus 20,00 USD“): in einer Zeile, bis einsFit als letzten Schritt den Umbruch erlaubt (umb) */
+.einfit:not(.umb){white-space:nowrap!important}
+/* In den Kacheln des Rückblicks macht die Zeile ihre Kachel nicht breiter (Breite 0, mindestens die ganze Kachel): einsFit misst an der Kachel */
+.jrk>.einfit{width:0;min-width:100%}
 @media(max-width:820px){.msvals{grid-template-columns:repeat(2,minmax(0,1fr))}.msv{padding:9px 10px}.msv:nth-child(4n+1){padding-left:10px}.msv:nth-child(2n+1){border-left:0;padding-left:0}.msv:nth-child(n+3){border-top:1px solid var(--line)}}
 .msv>.k{font-size:var(--fs-xs);color:var(--ink2);overflow-wrap:anywhere}.msv>.v{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1.25}
 .msv>.v.none{font-size:var(--fs-s);font-weight:400;color:var(--muted);white-space:normal}.msv>.s{font-size:var(--fs-xs);color:var(--ink2);font-variant-numeric:tabular-nums}
@@ -4609,6 +4615,9 @@ function positions(rows,scope){
     p.cB=miss?null:c;p.bMiss=miss||!(c>0);p.bI=p.bMiss?null:p.u/c;p.bX=p.bMiss?null:p.uX/c}
   return [...m.values()];
 }
+// Einsatz eines Trades: Investition aller beteiligten Konten zum Zeitpunkt des Trades, in USD (wie cB) oder in Euro ('eur').
+// null, wenn bei einem beteiligten Konto die Investition fehlt.
+const tradeEinsatz=(p,w)=>p.bMiss?null:w==='usd'?p.cB:invSumme(Object.keys(p.acc),p.t,w);
 
 /* ---------------- Zusatz-Auswertung: PF auf Trades verteilen, Fee der laufenden Woche schätzen, Rendite je Trade ----------------
    Nur für die Auswertung. Steuer, Excel und Druck rechnen weiter mit enrich() und agg(), ohne Schätzung. */
@@ -5426,8 +5435,14 @@ function msCalc(rows,sel,o){
   const rOf=r=>{const x=trRet(r,'sel',true);return x==null?0:x};
   // ---- Bester Trade (nur Gewinn-Trades nach dem Vorzeichen vor PF, wie „Größter“ in „Hochs und Tiefs“)
   MK.at=(p,v,b,y)=>
-    add(y?'jt':'at',(y?y+'|':'')+pk(p),p.d,Object.assign({r:v,a:p.exE,y,sym:p.sym,j:['t',pk(p)],o:pk(p),tr:p.t},pv(b,b=>({r:b.v,a:b.x.exE,d:b.x.d,dk:'d'}))));
+    add(y?'jt':'at',(y?y+'|':'')+pk(p),p.d,Object.assign({r:v,a:p.exE,ein:tradeEinsatz(p,cur),y,sym:p.sym,j:['t',pk(p)],o:pk(p),tr:p.t},pv(b,b=>({r:b.v,a:b.x.exE,d:b.x.d,dk:'d'}))));
   if(!miss)rec(P.filter(p=>gvVz(p)>0),p=>p.bMiss?null:p.bX,p=>p.d,p=>p.d.slice(0,4),MK.at);
+  // ---- Wertvollster Trade (dieselben Gewinn-Trades): gewählt nach dem Gewinn in USD nach PF (wie „Größter“ bei „Betrag“, Auswahl in USD),
+  // gezeigt die Rendite auf die Investition aller gezählten Konten (p.rX), wie Handelstag, Woche und Monat daneben. v ist hier der USD-Betrag
+  // und steht nicht im Eintrag.
+  MK.av=(p,v,b,y)=>
+    add(y?'jv':'av',(y?y+'|':'')+pk(p),p.d,Object.assign({r:p.rX,a:p.exE,y,sym:p.sym,j:['t',pk(p)],o:pk(p),tr:p.t},pv(b,b=>({r:b.x.rX,a:b.x.exE,d:b.x.d,dk:'d'}))));
+  if(!miss)rec(P.filter(p=>gvVz(p)>0),p=>p.uX,p=>p.d,p=>p.d.slice(0,4),MK.av);
   // ---- Tage mit Trades: Betrag und Rendite nach PF
   // aus den Elementen der Serien (BS.se.D): dieselben Tage und Beträge wie dort
   const D=BS.se.D.map(x=>({d:x.d,rr:x.rr,a:x.aX,r:miss?null:retSum(x.rr,'sel',true).v}));
@@ -5458,10 +5473,11 @@ function msCalc(rows,sel,o){
   // Monat (auch ohne Trades), für den Text ohne Wert („noch kein Monat im Plus“ bzw. „noch kein ganzer Monat“, msOhne).
   res.mGanz={};if(!miss)for(const p of MOP)if(p.full)res.mGanz[p.key.slice(0,4)]=true;
   if(!miss){const Pm=new Map(P.map(p=>[pk(p),p])),Dm=new Map(D.map(x=>[x.d,x])),Wm=new Map(WK.map(p=>[p.key,p])),Mm=new Map(MOP.map(p=>[p.key,p]));
-    const zu={at:o=>Pm.get(pk(o)),ad:o=>Dm.get(o.d),aw:o=>Wm.get(o.w),am:o=>Mm.get(o.m)},wert=N=>({at:N.bigW.r,ad:N.bestD.r,aw:N.bestW.r,am:N.bestM.r});
-    const W0=wert(msGesamt(BS).G.N);for(const k of ['at','ad','aw','am']){const o=W0[k],x=o&&zu[k](o.o);if(x&&o.v>0)res.best[k]={v:o.v,x}}
-    for(const k of ['at','ad','aw','am'])res.yb[k]={};
-    for(const y of JY){const Wy=wert(msJahr(BS,y).G.N);for(const k of ['at','ad','aw','am']){const o=Wy[k],x=o&&zu[k](o.o);if(x)res.yb[k][y]={v:o.v,x}}}}
+    // av: der Trade mit dem größten Gewinn in USD nach PF (bigW.a, gewählt in USD); v ist sein Betrag, gezeigt wird die Rendite aus dem Eintrag
+    const zu={at:o=>Pm.get(pk(o)),av:o=>Pm.get(pk(o)),ad:o=>Dm.get(o.d),aw:o=>Wm.get(o.w),am:o=>Mm.get(o.m)},wert=N=>({at:N.bigW.r,av:N.bigW.a,ad:N.bestD.r,aw:N.bestW.r,am:N.bestM.r});
+    const W0=wert(msGesamt(BS).G.N);for(const k of MS_REK){const o=W0[k],x=o&&zu[k](o.o);if(x&&o.v>0)res.best[k]={v:o.v,x}}
+    for(const k of MS_REK)res.yb[k]={};
+    for(const y of JY){const Wy=wert(msJahr(BS,y).G.N);for(const k of MS_REK){const o=Wy[k],x=o&&zu[k](o.o);if(x)res.yb[k][y]={v:o.v,x}}}}
   // ---- Stufen von Netto-Gewinn (USD) und Rendite: je Stufe einmal beim ersten Erreichen. Auch im Ausgangsstand als Eintrag (vor:
   // kein Schmetterling); ebenso die Zahl der Gewinn-Trades. Sofort, auch in der laufenden Woche mit der geschätzten PF
   // (wie bester Trade und bester Handelstag); fällt die Summe bis zur Abrechnung wieder unter die Stufe, gibt es den Eintrag nicht mehr, er
@@ -5555,7 +5571,7 @@ function msCalc(rows,sel,o){
   // ---- Werte der Karte. val.G = Gesamt (heutiger Bestwert), val.Y[Jahr] = bester Wert des Jahres; je Art der Eintrag mit Blatt
   // (null: noch kein Wert). Hat ein Jahreswert keinen Eintrag (Ausgangsstand des Jahres), entsteht ein Blatt aus dem Wert (px).
   {const byId=new Map(list.map(e=>[e.id,e])),G={},Y={},ys=res.ys=[...new Set(P.map(p=>p.d.slice(0,4)))].sort().reverse();
-   const KEY={at:x=>pk(x),ad:x=>x.d,aw:x=>x.key,am:x=>x.key,mw:x=>x.w,rg:c=>c.s.key,rd:c=>c.s.key,rw:c=>c.s.key};
+   const KEY={at:x=>pk(x),av:x=>pk(x),ad:x=>x.d,aw:x=>x.key,am:x=>x.key,mw:x=>x.w,rg:c=>c.s.key,rd:c=>c.s.key,rw:c=>c.s.key};
    const val=(k,o)=>!o?null:MS_SERK.includes(k)?(o.n>0?o:null):k==='mw'?(o.c>0?o:null):(o.v>0?o:null);
    const pick=(k,o,y)=>{const x=k==='mw'||MS_SERK.includes(k)?o:o.x,key=KEY[k](x),jk=k==='mw'?'jmw':k.length===2&&k[0]==='a'?'j'+k[1]:'j'+k;
      // Der Allzeit-Eintrag einer Woche passt zum Wert eines Jahres nur, wenn er dieselbe Zahl zeigt (die Woche um Neujahr zählt im
@@ -5563,7 +5579,7 @@ function msCalc(rows,sel,o){
      // Jahreswechsel steht im Jahr mit ihrem Stand am 31.12., bei „Gesamt“ mit voller Länge). Sonst entsteht ein Blatt aus dem Wert.
      const e0=(y&&byId.get(jk+'|'+y+'|'+key))||byId.get(k+'|'+key),e=e0&&y&&(k==='mw'?e0.n!==x.c||e0.of!==x.n:MS_SERK.includes(k)&&(e0.n!==x.n||!!e0.mehr!==!!x.weiter))?null:e0;if(e)return e;
      PX=true;try{return MS_SERK.includes(k)?MK[k](x,0,null,y):k==='mw'?MK.mw(x,null,y):MK[k](x,o.v,null,y)}finally{PX=false}};
-   for(const k of ['at','ad','aw','am','rg','rd','rw','mw']){const b=res.best[k],o=b?(MS_SERK.includes(k)?b.c:k==='mw'?WW.find(w=>w.w===b.w):b):null;G[k]=val(k,o)?pick(k,o,null):null;
+   for(const k of [...MS_REK,...MS_SER]){const b=res.best[k],o=b?(MS_SERK.includes(k)?b.c:k==='mw'?WW.find(w=>w.w===b.w):b):null;G[k]=val(k,o)?pick(k,o,null):null;
      for(const y of ys){const z=val(k,(res.yb[k]||{})[y]);(Y[y]||(Y[y]={}))[k]=z?pick(k,z,y):null}}
    res.val={G,Y}}
   res.netU=sumTrades(T,true,true).v;
@@ -5626,7 +5642,8 @@ function jrCalc(rows,sel,y,o){
   // und „Meiste Gewinn-Trades in einer Woche“ kommen aus msJahr, also aus derselben Rechnung wie die Auswertung mit dem Zeitraum des Jahres
   // (nach dem Kalender).
   const J=msJahr(BS,y),AK=J.AK,GJ=J.G,WK=AK.week.ps,MO=AK.month.ps;
-  const tOf=p=>p&&{r:pr(p),a:p.exE,d:p.d};
+  // ein = Einsatz des Trades in der Währung des Rückblicks (tradeEinsatz), für „4,11 aus 20,00 USD“
+  const tOf=p=>p&&{r:pr(p),a:p.exE,d:p.d,ein:tradeEinsatz(p,cur)};
   // Beste und schwächste Woche und Monat nur aus Wochen und Monaten mit Trades. Eine Woche oder ein Monat ohne
   // Trades ist leer, nicht schwach und im Verlustjahr auch nicht die beste.
   const WKT=WK.filter(p=>p.n),MOT=MO.filter(p=>p.n);
@@ -5666,10 +5683,12 @@ function jrCalc(rows,sel,y,o){
   // aus derselben Rechnung wie die Grafik „Nach Wochentag“ (Durchschnitt, Rendite nach PF; wdZahl, weekdayPoints) mit dem
   // Fenster des Jahres (msJahr), dazu der erste höchste Wert (extErst).
   if(!miss){const b=extErst(weekdayPoints(R,'pct',true,true,wdZahl(J.win,new Set(DM.keys()),true)),p=>p.v,1);res.wd=b?{i:WDL.indexOf(b.o.label),v:b.v}:null}else res.wd=null;
-  // ---- Verhältnis wie die Tabelle in „Hochs und Tiefs“ (nach PF, Rendite): Summen, größter Trade in Handelstagen (geteilt durch Ø pro
-  // Handelstag), Profit-Faktor aus den Renditen
-  if(!miss){const N=GJ.N,dA=res.avg.d,h=(o,sg)=>htgWert(o,dA,sg);
-    res.vh={sumW:N.sumW.r,sumL:N.sumL.r,pf:N.pf,htgW:h(N.htW,1),htgL:h(N.htL,-1)}}else res.vh=null;
+  // ---- Verhältnis wie die Tabelle in „Hochs und Tiefs“ (nach PF): Summen und Profit-Faktor aus den Renditen (ohne Investition „–“, miss).
+  // „Wertvollster Trade“ und „Teuerster Trade“ wie „Größter“ bei „Betrag“: gewählt nach dem Betrag in USD (bigW.a, bigL.a aus glKz),
+  // geteilt durch den Ø Betrag pro Handelstag in der Währung des Rückblicks (avgKz, alle Handelstage), über htgWert. Auch ohne Investition.
+  // wv, tv = Datum und Betrag dieser Trades.
+  {const N=GJ.N,dA=AK.day.k?AK.day.aX:null,h=(o,sg)=>htgWert(o,dA,sg),z=o=>o?{d:o.o.d,a:o.v}:null;
+    res.vh={miss,sumW:rN(N.sumW.r),sumL:rN(N.sumL.r),pf:miss?null:N.pf,htgW:h(N.bigW.a,1),htgL:h(N.bigL.a,-1),wv:z(N.bigW.a),tv:z(N.bigL.a)}}
   // ---- Geld des Jahres aus den Tag-Daten (in Euro nur, wenn jeder Kurs da ist)
   // aus geldZeilen und geldSumme mit dem Jahr als Zeitraum, wie „Dein echtes Geld“
   {const z=geldSumme(geldZeilen(o.tags),y+'-01-01',y+'-12-31');
@@ -5844,6 +5863,21 @@ function msGesehen(e){const ms=msSync();if(!e||!ms.neu.includes(e.id))return;ms.
    (msAuto). „Schließen“, × und Esc: angesehen, das Herz im Reiter „Resonanz“ pulsiert einmal. „Ausblenden“: dazu verschwinden alle
    Schmetterlinge, bis ein neuer Anlass kommt. */
 const msMon=(v,c)=>c==='eur'?fE.format(v):usd(v);
+// Betrag eines Trades mit seinem Einsatz (tradeEinsatz): „4,11 aus 20,00 USD“ bzw. „3,65 aus 17,41 €“, die Einheit einmal am Ende und fest
+// an der Zahl davor. Ohne Einsatz nur der Betrag. Eine Wurzel für Rückblick, Feier-Fenster, Bild und Verlauf.
+const einsTxt=(a,e,c)=>e==null?msMon(a,c):fN.format(a)+' aus '+fN.format(e)+(c==='eur'?'\u00a0€':'\u00a0USD');
+// Kurzform: der Einsatz ohne Nachkommastellen (gerundet wie die Kurzform der Kacheln), aus dem fertigen Text, auch mit „+“ davor
+const einsKurz=t=>t.replace(/( aus -?[\d.]+),\d+/,'$1');
+// HTML einer Zeile mit Einsatz für einsFit (Element mit der Klasse einfit)
+const einsH=t=>`<span class="vi" data-f="${esc(t)}" data-s="${esc(einsKurz(t))}">${esc(t)}</span>`;
+// Zeilen mit Einsatz (.einfit) in ihre Breite: zuerst der Einsatz ohne Nachkommastellen, dann kleinere Schrift (bis 10 px), erst zuletzt
+// ein Umbruch (umb). Nur im Fenster und in der Karte, nie im Bild.
+function einsFit(root){if(!root)return;for(const v of root.querySelectorAll('.einfit')){v.classList.remove('umb');if(!fitVal(v,'',10))v.classList.add('umb')}}
+// Werte der Kacheln in der Karte „Meilensteine“ (Prozent und Anzahlen) wie die Kacheln der Auswertung: zuerst ohne Nachkommastellen, dann
+// kleinere Schrift; gemessen wird nur der Text (.vi), nicht der Schmetterling daneben. Dazu die Zeilen mit Einsatz im Verlauf.
+function msFit(){const L=$('ms-list');if(!L||!L.offsetParent)return;
+  for(const v of L.querySelectorAll('.msv>.v')){const i=v.querySelector('.vi');if(i)fitVal(v,'',8,i)}
+  einsFit(L)}
 // Euro-Betrag einer Summen-Stufe („1.000 USD Netto-Gewinn“), nur bei Euro: die
 // Stufe zum EZB-Kurs des Tages, an dem sie erreicht wurde, über eurCent wie eine Buchung (ändert sich danach nicht mehr und passt zum Datum daneben).
 // Eine Stelle für „Erreicht“ und „Verlauf“ der Karte und das Blatt im Feier-Fenster (dort und im Bild mit „Betrag zeigen“); nicht in den Plaketten des
@@ -5905,8 +5939,8 @@ function jrKarteH(M,y){const X=MS_TXT.jr;
 // Knopf, der den Rückblick ebenso öffnet.
 function jrAnsehenH(M,y){const e=M.list.find(x=>x.k==='jr'&&x.y===y);if(!e)return '';
   return `<h3 class="msvh jrah"><button type="button" class="zlink jrka" data-jr="${esc(y)}">${esc(MS_TXT.jr.ansehen)}</button></h3>`}
-const MS_REK=['at','ad','aw','am'],MS_SER=['rg','rd','rw','mw'],MS_STU=['sn','sr','sg'];
-const msIsSer=k=>/^j?r[gdw]$/.test(k),msIsMw=k=>/^j?mw$/.test(k),msIsRek=k=>/^[aj][tdwm]$/.test(k);
+const MS_REK=['at','av','ad','aw','am'],MS_SER=['rg','rd','rw','mw'],MS_STU=['sn','sr','sg'];
+const msIsSer=k=>/^j?r[gdw]$/.test(k),msIsMw=k=>/^j?mw$/.test(k),msIsRek=k=>/^[aj][tvdwm]$/.test(k);
 // Kategorie eines Eintrags im Verlauf
 function msKat(e){const K=MS_TXT.kat;return msIsSer(e.k)?K.ser:msIsRek(e.k)||msIsMw(e.k)?K.rek:MS_STU.includes(e.k)?K.stu:e.k==='ea'||e.k==='ee'||e.k==='ex'?K.aus:e.k==='ja'?K.ja:K.jr}
 const msById=id=>MS&&(MS.list.find(e=>e.id===id)||(MS.px||[]).find(e=>e.id===id))||null;
@@ -5923,13 +5957,15 @@ function msOhne(M,k,y){const O=MS_TXT.ohne,yb=k==='am'?(M.mGanz||{}):M.yb[k]||{}
 // Fläche (öffnet das Blatt), Datum und Begriff liegen darüber. Mit der Tastatur sind Kachel und Datum je ein eigener Halt. Ohne Sprungziel (z. B.
 // „Bester Monat“) bleibt die Kachel ein Knopf und das Datum Text. Keine größere Tippfläche.
 // Begriff an „Plus-Wochen in Folge“ auf einem Jahr mit dem Satz zu Neujahr (plusw), bei „Gesamt“ ohne (plusw0)
-function msValH(M,k,g,y,nl){const e=y?(M.val.Y[y]||{})[k]:M.val.G[k],T=k==='rw'?(y?gl('plusw',esc(MS_TXT.kachel[k])):gl('plusw0',esc(MS_TXT.kachel[k]))):esc(MS_TXT.kachel[k]);
+// Begriffe an „Bester Trade“ (bestt) und „Wertvollster Trade“ (wertv). Ein Wert in Prozent steht in .vi mit Kurzform ohne Nachkommastellen (msFit).
+function msValH(M,k,g,y,nl){const X=MS_TXT.kachel,T=k==='rw'?(y?gl('plusw',esc(X[k])):gl('plusw0',esc(X[k]))):k==='at'?gl('bestt',esc(X.at)):k==='av'?gl('wertv',esc(X.av)):esc(X[k]),e=y?(M.val.Y[y]||{})[k]:M.val.G[k];
   if(!e)return `<div class="msv"><span class="k">${T}</span><span class="v none">${esc(msOhne(M,k,y))}</span></div>`;
   const bf=nl.has(e.id)?`<span class="bfw bf-k${MS_FLASH.includes(e.id)?' fl':''} noprint">${bflyH(BF_H.k)}</span>`:'';
   const w=e.r!=null?fR.format(e.r):fI.format(e.n),d=msDate(e,true),m=e.mehr?msMehr(e):'';
-  if(k==='rw'||e.j){const dH=e.j?`<a href="#" class="jl" data-msj="${esc(e.id)}">${esc(d)}</a>`:esc(d);
-    return `<div class="msv msvb${k!=='rw'?' msvj':''}${bf?' hasbf':''}"><button type="button" class="msvbtn" data-ms="${esc(e.id)}" data-msg="${g}" aria-label="${esc([MS_TXT.kachel[k],w,d,m].filter(Boolean).join(' '))}"></button><span class="k">${T}</span><span class="v">${esc(w)}${bf}</span><span class="s">${dH}</span>${m?`<span class="s">${esc(m)}</span>`:''}</div>`}
-  return `<button type="button" class="msv${bf?' hasbf':''}" data-ms="${esc(e.id)}" data-msg="${g}"><span class="k">${T}</span><span class="v">${esc(w)}${bf}</span><span class="s">${esc(d)}</span>${m?`<span class="s">${esc(m)}</span>`:''}</button>`}
+  const wH=e.r!=null?`<span class="vi" data-f="${esc(w)}" data-s="${esc(fmtDec(e.r*100,0)+' %')}">${esc(w)}</span>`:esc(w);
+  if(k==='rw'||e.j||k==='at'||k==='av'){const dH=e.j?`<a href="#" class="jl" data-msj="${esc(e.id)}">${esc(d)}</a>`:esc(d);
+    return `<div class="msv msvb${k!=='rw'?' msvj':''}${bf?' hasbf':''}"><button type="button" class="msvbtn" data-ms="${esc(e.id)}" data-msg="${g}" aria-label="${esc([MS_TXT.kachel[k],w,d,m].filter(Boolean).join(' '))}"></button><span class="k">${T}</span><span class="v">${wH}${bf}</span><span class="s">${dH}</span>${m?`<span class="s">${esc(m)}</span>`:''}</div>`}
+  return `<button type="button" class="msv${bf?' hasbf':''}" data-ms="${esc(e.id)}" data-msg="${g}"><span class="k">${T}</span><span class="v">${wH}${bf}</span><span class="s">${esc(d)}</span>${m?`<span class="s">${esc(m)}</span>`:''}</button>`}
 // „Erreicht“: je Art die höchste Stufe (bei einem Jahr die höchste in diesem Jahr); Auszahlungen: „Ausgezahlt wie eingezahlt“ vor „Erste Auszahlung“
 function msErrH(M,L,nl){const K=MS_TXT.marke,top=k=>L.filter(e=>e.k===k).sort((a,b)=>(b.n||0)-(a.n||0)||(a.d<b.d?1:-1))[0];
   // bei den Auszahlungen die höchste: 200 % und mehr (ex) vor 100 % (ee) vor „Erste Auszahlung“
@@ -5942,7 +5978,7 @@ function msErrH(M,L,nl){const K=MS_TXT.marke,top=k=>L.filter(e=>e.k===k).sort((a
 function msVerlaufZ(e,cur){const U=MS_TXT.unter,R=MS_TXT.reihe;let t,w='',sub='';
   // Plus-Wochen auf einer Stufe ab 52 Wochen mit dem Titel „1 Jahr im Plus“, „1½ Jahre im Plus“ … (msPlusJahre), der Wert bleibt in Wochen
   if(msIsSer(e.k)||msIsMw(e.k)){const J=msPlusJahre(e);t=(J?MS_TXT.jahre.im.replace('{z}',J.gross):U[e.k.replace(/^j(?=r|mw)/,'')])+(e.y?' '+e.y:'');w=fI.format(e.n);sub=msDate(e)}
-  else if(msIsRek(e.k)){t=msTitle(e);w=fR.format(e.r);sub=e.a!=null?msMon(e.a,e.ac||cur):''}
+  else if(msIsRek(e.k)){t=msTitle(e);w=fR.format(e.r);sub=e.a==null?'':/^[aj]t$/.test(e.k)?einsTxt(e.a,e.ein,e.ac||cur):msMon(e.a,e.ac||cur)}
   else if(MS_STU.includes(e.k)){t=R[e.k];w=fI.format(e.n)+(e.k==='sn'?' USD':e.k==='sr'?' %':'');const eu=msStufeEur(e,cur);if(eu!=null)sub=fE.format(eu)}
   else if(e.k==='ea'){t=msTitle(e);w=e.a!=null?msMon(e.a,e.ac||cur):''}
   else if(e.k==='ee'||e.k==='ex'){t=msTitle(e);w=e.k==='ex'?fI.format(e.n)+' %':'100 %';sub=e.a!=null?msMon(e.a,e.ac||cur):''}
@@ -5952,7 +5988,7 @@ function msVerlaufZ(e,cur){const U=MS_TXT.unter,R=MS_TXT.reihe;let t,w='',sub=''
 // Mit Sprungziel (e.j) ist das Datum ein Link (a.jl, data-msj, msJump), auch „läuft noch“ (Sprung zum
 // Anfang). Titel und Zeile öffnen das Feier-Fenster.
 function msEntryH(e,cur){const z=msVerlaufZ(e,cur),dt=e.lauf?MS_TXT.lauf:e.k==='jr'?e.y:e.dk==='m'?fM(e.m):fD(e.d);
-  return `<div class="mse${e.lauf?' lauf':''}" data-ms="${esc(e.id)}" data-msg="v"><span class="msed">${e.j?`<a href="#" class="jl" data-msj="${esc(e.id)}">${esc(dt)}</a>`:esc(dt)}</span><span class="msek">${esc(msKat(e))}</span><span class="mset"><button type="button" class="zlink msn">${esc(z.t)}</button>${z.sub?`<span class="small">${esc(z.sub)}</span>`:''}</span><span class="msew">${esc(z.w)}</span></div>`}
+  return `<div class="mse${e.lauf?' lauf':''}" data-ms="${esc(e.id)}" data-msg="v"><span class="msed">${e.j?`<a href="#" class="jl" data-msj="${esc(e.id)}">${esc(dt)}</a>`:esc(dt)}</span><span class="msek">${esc(msKat(e))}</span><span class="mset"><button type="button" class="zlink msn">${esc(z.t)}</button>${z.sub?/^[aj]t$/.test(e.k)?`<span class="small einfit">${einsH(z.sub)}</span>`:`<span class="small">${esc(z.sub)}</span>`:''}</span><span class="msew">${esc(z.w)}</span></div>`}
 // Jahre im Zeitraum-Menü: nur Jahre mit Trades der gezählten Konten, absteigend; ein Jahr, das es nicht mehr gibt, wird wieder „Gesamt“
 const msYearOk=M=>{if(MS_Y&&!(M.ys||[]).includes(MS_Y))MS_Y='';return MS_Y};
 /* Zeile ganz oben im Inhalt der Karte „Meilensteine“, über „Rekorde“, klein und grau: „Die Filterzeile oben wirkt
@@ -5997,7 +6033,7 @@ function msRender(){const M=MS;if(!M)return;
   const eY=e=>e.y||e.d.slice(0,4);
   const inY=e=>!y||eY(e)===y||(e.lauf&&e.ab&&e.ab.slice(0,4)<=y),LY=L.filter(e=>!y||eY(e)===y);
   let h=y?jrKarteH(M,y):'';
-  if(M.first){h+=`<h3 class="msh3">${esc(yt(T.rek))}</h3>`+(M.miss?`<p class="small msmiss">${msMissTxt(M.missAcc)}</p>`:`<div class="msvals">${MS_REK.map(k=>msValH(M,k,'r',y,nl)).join('')}</div>`);
+  if(M.first){h+=`<h3 class="msh3">${esc(yt(T.rek))}</h3>`+(M.miss?`<p class="small msmiss">${msMissTxt(M.missAcc)}</p>`:`<div class="msvals msrek">${MS_REK.map(k=>msValH(M,k,'r',y,nl)).join('')}</div>`);
     h+=`<h3 class="msh3">${esc(yt(T.ser))}</h3><div class="msvals">${MS_SER.map(k=>msValH(M,k,'s',y,nl)).join('')}</div>`;
     if(M.miss&&!y)h+='';}
   const er=msErrH(M,LY,nl);if(er)h+=`<h3 class="msh3">${esc(yt(T.err))}</h3><div class="msmks">${er}</div>`;
@@ -6007,7 +6043,7 @@ function msRender(){const M=MS;if(!M)return;
   if(V.length){h+=`<h3 class="msvh"><button type="button" class="zlink msvt" data-msmore aria-expanded="${MS_ALL}">${esc(yt(T.verlauf))} (${fI.format(V.length)})</button></h3>`;
     if(MS_ALL){const lauf=V.filter(e=>e.lauf),rest=V.filter(e=>!e.lauf),ys=[...new Set(rest.map(eY))];
       h+=`<div class="msvl">${lauf.length?`<div class="msl">${lauf.map(e=>msEntryH(e,M.cur)).join('')}</div>`:''}${ys.map(z=>`${y?'':`<h4>${z}</h4>`}<div class="msl">${rest.filter(e=>eY(e)===z).map(e=>msEntryH(e,M.cur)).join('')}</div>`).join('')}</div>`}}
-  $('ms-list').innerHTML=h}
+  $('ms-list').innerHTML=h;msFit()}
 // Einträge eines Teils der Karte in der Reihenfolge, in der sie dort stehen (für die Pfeile im Feier-Fenster)
 // ohne Jahresrückblick (eigenes Fenster)
 function msSect(g){if(!MS)return [];return [...$('ms-list').querySelectorAll(`[data-ms][data-msg="${g}"]`)].map(b=>msById(b.dataset.ms)).filter(e=>e&&e.k!=='jr')}
@@ -6052,6 +6088,10 @@ function msZeilen(L,d,now){const ok=msLeiseOk(d,now),ein=donTag(d,now)>=FB_TAG,l
 // „… überschritten“ bzw. bei Gewinn-Trades „… erreicht“. Auszahlung: groß der Betrag, darunter „Deine erste Auszahlung“ (ohne Betrag rückt der Satz
 // an die Stelle der großen Zahl: statt); „So viel ausgezahlt wie eingezahlt“: groß „100 %“, darunter „deines Einsatzes ausgezahlt“, der Betrag
 // klein (betragK), dazu der Satz (satz). Jahrestag: groß die Zahl der Jahre.
+// Bester und wertvollster Trade desselben Trades (gleiche Art: beide gesamt oder beide im selben Jahr): {A: bester, V: wertvollster} oder null.
+// Beide stehen dann auf einem Blatt, auch aus der Karte und dem Verlauf, und im Bild.
+function msPaar(e){if(!e||!MS||!/^[aj][tv]$/.test(e.k))return null;const t=e.k[1]==='t',k2=e.k[0]+(t?'v':'t');
+  const p=MS.list.find(x=>x.k===k2&&x.o===e.o&&(x.y||'')===(e.y||''));return p?(t?{A:e,V:p}:{A:p,V:e}):null}
 function msBlatt(e,amt,cur){const B=MS_TXT.blatt,U=MS_TXT.unter,yj=t=>t.replace('{j}',e.y||''),o={kat:'',gross:null,statt:null,unter:null,betrag:null,betragK:null,satz:null};
   const isY=!!e.y&&/^j/.test(e.k);
   // Plus-Wochen auf einer Stufe ab 52 Wochen groß in Jahren, darunter „Plus-Wochen in Folge (52 Wochen)“ (msPlusJahre)
@@ -6062,7 +6102,13 @@ function msBlatt(e,amt,cur){const B=MS_TXT.blatt,U=MS_TXT.unter,yj=t=>t.replace(
   else if(e.k==='ea'){o.kat=B.aus;if(amt&&e.a!=null){o.gross=msMon(e.a,e.ac||cur);o.unter=MS_TXT.titel.ea}else o.statt=MS_TXT.titel.ea}
   else if(e.k==='ee'){o.kat=B.aus;o.gross='100 %';o.unter=U.ee;if(amt&&e.a!=null)o.betragK=msMon(e.a,e.ac||cur)}
   else if(e.k==='ex'){o.kat=B.aus;o.gross=fI.format(e.n)+' %';o.unter=U.ee;if(amt&&e.a!=null)o.betragK=msMon(e.a,e.ac||cur)}
-  else{o.kat=isY?yj(B.jrekord):B.rekord;if(e.r!=null)o.gross=fR.format(e.r);o.unter=MS_TXT.titel[isY?'a'+e.k.slice(1):e.k].replace(' {j}','');if(amt&&e.a!=null)o.betrag=msMon(e.a,e.ac||cur)}
+  else{o.kat=isY?yj(B.jrekord):B.rekord;
+    // Bester und wertvollster Trade desselben Trades auf einem Blatt (msPaar): zuerst der beste. Gleiche Prozent: eine große Zahl mit
+    // beiden Titeln (unter2), sonst zwei Blöcke (gross2, unter2). Der Betrag steht einmal, beim besten Trade mit seinem Einsatz (einsTxt).
+    const P=msPaar(e),A=P?P.A:e,tit=x=>MS_TXT.titel[isY?'a'+x.k.slice(1):x.k].replace(' {j}','');
+    if(A.r!=null)o.gross=fR.format(A.r);o.unter=tit(A);
+    if(amt&&A.a!=null)o.betrag=/^[aj]t$/.test(A.k)?einsTxt(A.a,A.ein,A.ac||cur):msMon(A.a,A.ac||cur);
+    if(P){const g2=P.V.r!=null?fR.format(P.V.r):null;if(g2!==o.gross)o.gross2=g2;o.unter2=tit(P.V)}}
   // Feier-Satz (msSatz)
   o.satz=msSatz(e);
   return o}
@@ -6091,20 +6137,29 @@ function msJahreSatz(j){const F=MS_TXT.feier,g=Math.floor(j),h=j>g;if(g>12)retur
 function msSheetH(e,cur){const amt=MS_AMT;let h=`<div id="ms-bf" class="msbfl">${bflyH(96,true)}</div>`;
   {const b=msBlatt(e,amt,cur),dt=msDate(e);
     h+=`<h2 id="ms-h" class="msh mskat"><span id="ms-t">${esc(b.kat)}</span></h2><div class="msgl"></div>`;
-    if(b.gross)h+=`<div class="msgr${b.gross.length>9?' lang':''}">${esc(b.gross)}</div>`;
+    const gr=g=>`<div class="msgr${g.length>9?' lang':''}">${esc(g)}</div>`;
+    if(b.gross)h+=gr(b.gross);
     if(b.statt)h+=`<div class="msst">${esc(b.statt)}</div>`;
     if(b.unter)h+=`<div class="msun">${esc(b.unter)}</div>`;
-    if(b.betrag)h+=`<div class="msbt">${esc(b.betrag)}</div>`;
+    if(b.unter2&&!b.gross2)h+=`<div class="msun">${esc(b.unter2)}</div>`;
+    // der Betrag des besten Trades mit Einsatz passt sich der Breite an (einsFit)
+    if(b.betrag)h+=/ aus /.test(b.betrag)?`<div class="msbt einfit">${einsH(b.betrag)}</div>`:`<div class="msbt">${esc(b.betrag)}</div>`;
     if(b.betragK)h+=`<div class="msbk">${esc(b.betragK)}</div>`;
+    if(b.gross2)h+=gr(b.gross2)+`<div class="msun">${esc(b.unter2)}</div>`;
     h+=`<p class="msi">${e.k==='ja'?esc(MS_TXT.erster.replace('{d}',fD(MS.first))):e.j?`<a href="#" class="jl" data-msj="${esc(e.id)}">${esc(dt)}</a>`:esc(dt)}${e.mehr?`<br><span class="msmehr">${esc(msMehr(e))}</span>`:''}</p>`;
-    const pv=msPrev(e);if(pv)h+=`<p class="small msp">${esc(pv)}</p>`;
+    // „vorher“ je Rekord; auf dem Blatt mit zwei Rekorden mit dem Namen der Kachel davor
+    const P=msPaar(e);if(P){for(const x of [P.A,P.V]){const pv=msPrev(x);if(pv)h+=`<p class="small msp">${esc(MS_TXT.kachel['a'+x.k.slice(1)]+' '+pv)}</p>`}}
+    else{const pv=msPrev(e);if(pv)h+=`<p class="small msp">${esc(pv)}</p>`}
     if(b.satz)h+=`<p class="msq">${esc(b.satz)}</p>`}
   return `<div class="mss" data-msa="${esc(e.id)}">${h}</div>`}
 // Öffnet das Feier-Fenster mit den Blättern L, zuerst das Blatt o.start (sonst das erste). o.auto: von selbst geöffnet (Jahrestag, Jahresrückblick):
 // schließt nicht mit einem Klick daneben. „Betrag zeigen“ wie gespeichert (S.ui.ms.b, beim ersten Mal an).
 const msAmtGet=()=>msGet().b!==false;
 function msShow(L,o){if(!MS||!L.length)return;o=o||{};msbHome();const d=donSync(),ms=msSync(),now=FEN_NOW();
-  MS_AMT=msAmtGet();MSP=null;MS_L=L.slice();MS_I=Math.max(0,o.start?MS_L.findIndex(e=>e.id===o.start):0);
+  MS_AMT=msAmtGet();MSP=null;
+  // Bester und wertvollster Trade desselben Trades: ein Blatt (msPaar), es bleibt das zuerst genannte
+  MS_L=L.filter((e,i)=>{const P=msPaar(e);if(!P)return true;const q=P.A===e?P.V:P.A;return !L.slice(0,i).includes(q)});
+  if(o.start&&!MS_L.some(e=>e.id===o.start)){const P=msPaar(msById(o.start));if(P)o.start=(MS_L.includes(P.A)?P.A:P.V).id}MS_I=Math.max(0,o.start?MS_L.findIndex(e=>e.id===o.start):0);
   MS_Z=msZeilen(MS_L,d,now);
   if(o.auto){d.fe=now.toISOString();ms.v=(ms.v|0)+1;save()}
   MS_CUR=null;openModal('ms-modal');MS_CUR={ids:MS_L.map(e=>e.id),auto:!!o.auto};msPage(MS_I)}
@@ -6116,12 +6171,12 @@ function msPage(i){const n=MS_L.length;if(!n||!MS)return;MS_I=Math.max(0,Math.mi
   $('ms-pos').textContent=n>1?MS_TXT.pos.replace('{i}',MS_I+1).replace('{n}',n):'';
   const pv=$('ms-prev'),nx=$('ms-next');pv.hidden=nx.hidden=n<2;pv.disabled=MS_I===0;nx.disabled=MS_I===n-1;
   $('ms-dots').innerHTML=n>1&&n<8?MS_L.map((x,j)=>`<span${j===MS_I?' class="on"':''}></span>`).join(''):'';
-  $('ms-img').innerHTML=msImgBtn(e.id);$('ms-amt').checked=MS_AMT;msGesehen(e);
+  $('ms-img').innerHTML=msImgBtn(e.id);$('ms-amt').checked=MS_AMT;msGesehen(e);{const P=msPaar(e);if(P)msGesehen(P.A===e?P.V:P.A)}
   // Die leise Zeile führt zur goldenen Karte, die Einladung am Jahrestag (z.fb, zählt als Feedback-Frage) nach oben
   const z=MS_Z&&MS_Z.zeile(e);$('ms-lines').innerHTML=z?`<p class="msline">${msLinkH(/💚/.test(z.t)?z.t:'💚 '+z.t,!z.fb)}</p>`:'';
   if(z&&(z.lz||z.fb)){const d=donGet(),iso=FEN_NOW().toISOString();if(z.lz&&!MS_Z.lz){d.lz=iso;MS_Z.lz=true}if(z.lzk)d.lzk=z.lzk;if(z.fb&&!MS_Z.fb){d.fb=iso;MS_Z.fb=true}save()}
   const bx=$('ms-modal').querySelector('.box');if(bx)bx.scrollTop=0;msNavPos();msGlSync()}
-function msSheet(){const e=MS_L[MS_I];if(e)$('ms-body').innerHTML=msSheetH(e,MS.cur)}
+function msSheet(){const e=MS_L[MS_I];if(e){$('ms-body').innerHTML=msSheetH(e,MS.cur);einsFit($('ms-body'))}}
 // Pfeile senkrecht in der Mitte der sichtbaren Fläche zwischen Kopf und fester Fußleiste (sticky, bleiben beim Scrollen stehen)
 function msNavPos(){const bx=$('ms-modal').querySelector('.box'),f=bx&&bx.querySelector('.mft'),nv=$('ms-nav');if(!bx||!f||!nv)return;
   nv.style.top=Math.max(40,Math.round((bx.clientHeight-f.offsetHeight)/2-18))+'px'}
@@ -6183,7 +6238,7 @@ const MS_BILD={hoch:[1080,1350]};
 // ---- Bild „Rekord-Karte“ (PNG 1080 × 1350, immer hell, Farben fest im Bild, offline). Inhalt: Schmetterling, Titel, Rendite, Datum, Fußzeile.
 // Der Betrag steht nur mit dem Häkchen „Betrag zeigen“ im Bild. Kein Risiko-Satz, kein alter Rekord, keine Kontonamen.
 // msCardSpec beschreibt das Bild (für die Tests ohne Zeichenfläche), msPng zeichnet es.
-const MS_FN={at:'Bester-Trade',ad:'Bester-Handelstag',aw:'Beste-Woche',am:'Bester-Monat',jt:'Bester-Trade-{j}',jd:'Bester-Handelstag-{j}',jw:'Beste-Woche-{j}',
+const MS_FN={at:'Bester-Trade',av:'Wertvollster-Trade',ad:'Bester-Handelstag',aw:'Beste-Woche',am:'Bester-Monat',jt:'Bester-Trade-{j}',jv:'Wertvollster-Trade-{j}',jd:'Bester-Handelstag-{j}',jw:'Beste-Woche-{j}',
   sn:'Netto-Gewinn-{n}-USD',sr:'Rendite-{n}-Prozent',sg:'Gewinn-Trades-{n}',rg:'Gewinn-Trades-am-Stueck-{n}',rd:'Tage-im-Plus-{n}',rw:'Plus-Wochen-{n}',mw:'Gewinn-Trades-in-einer-Woche-{n}',
   ja:'Jahrestag-{n}',ea:'Erste-Auszahlung',ee:'Ausgezahlt-wie-eingezahlt',ex:'Ausgezahlt-{n}-Prozent',jr:'Trading-Jahr-{j}',
   jm:'Bester-Monat-{j}',jrg:'Gewinn-Trades-am-Stueck-{n}-{j}',jrd:'Tage-im-Plus-{n}-{j}',jrw:'Plus-Wochen-{n}-{j}',jmw:'Gewinn-Trades-in-einer-Woche-{n}-{j}'};
@@ -6191,7 +6246,7 @@ const msFile=e=>`Trading-Bilanz_${MS_FN[e.k].replace('{n}',e.n||0).replace('{j}'
 // ohne den Jahresrückblick (eigene Bilder, jrBild)
 function msCardSpec(e,amt,cur){const o={titel:msTitle(e),gross:null,unter:null,betrag:null,datum:msDate(e),zeilen:[],fuss:MS_TXT.fuss};
   // wie das Blatt (msBlatt): Kategorie klein, große Zahl, Zeile darunter, Betrag nur mit Häkchen, Datum; ohne „vorher“
-  const b=msBlatt(e,amt,cur);o.titel=null;o.kat=b.kat;o.gross=b.gross;o.statt=b.statt;o.unter=b.unter;o.betrag=b.betrag;o.betragK=b.betragK;o.satz=b.satz;
+  const b=msBlatt(e,amt,cur);o.titel=null;o.kat=b.kat;o.gross=b.gross;o.statt=b.statt;o.unter=b.unter;o.betrag=b.betrag;o.betragK=b.betragK;o.satz=b.satz;o.gross2=b.gross2||null;o.unter2=b.unter2||null;
   if(e.k==='ja')o.datum=MS_TXT.erster.replace('{d}',fD(MS.first));
   // Zusatz einer Serie, die nach ihrem Zeitraum weiterlief, in einer eigenen Zeile unter dem Datum (wie das Blatt)
   o.mehr=msMehr(e)||null;
@@ -6213,7 +6268,9 @@ function msPng(e,amt){const Sp=msCardSpec(e,amt,MS.cur),[W,H]=MS_BILD.hoch,ff=ge
         // Im Hochformat 1080 × 1350, Größen dafür.
         const R=[[Sp.kat.toUpperCase(),78,40,700,C.goldInk]];
         if(Sp.gross)R.push([Sp.gross,176,150,700,C.ink]);else if(Sp.statt)R.push([Sp.statt,124,80,700,C.ink]);
-        if(Sp.unter)R.push([Sp.unter,80,46,600,C.ink2]);if(Sp.betrag)R.push([Sp.betrag,76,54,600,C.ink2]);if(Sp.betragK)R.push([Sp.betragK,60,38,400,C.ink2]);
+        if(Sp.unter)R.push([Sp.unter,80,46,600,C.ink2]);if(Sp.unter2&&!Sp.gross2)R.push([Sp.unter2,64,46,600,C.ink2]);
+        if(Sp.betrag)R.push([Sp.betrag,76,54,600,C.ink2]);if(Sp.betragK)R.push([Sp.betragK,60,38,400,C.ink2]);
+        if(Sp.gross2)R.push([Sp.gross2,176,150,700,C.ink],[Sp.unter2,80,46,600,C.ink2]);
         if(Sp.datum)R.push([Sp.datum,68,42,400,C.muted]);if(Sp.mehr)R.push([Sp.mehr,56,42,400,C.muted]);if(Sp.satz)R.push([Sp.satz,74,40,600,C.ink]);
         const bh=R.length>=6?240:R.length===5?270:300,bw=bh*BFLY_WH[0]/BFLY_WH[1],tot=bh+R.reduce((s,r)=>s+r[1],0)+30;
         let y=Math.max(70,Math.round(70+(H-70-170-tot)/2));c.drawImage(img,(W-bw)/2,y,bw,bh);y+=bh;
@@ -6278,7 +6335,9 @@ function jrModel(st,o){const X=MS_TXT.jr,K=X.k,Sx=X.s,O=X.ohne,cur=st.cur,amt=!!
   // Bestwerte und schwächste Werte: Datum, mit „Betrag zeigen“ der Betrag in einer eigenen kleinen Zeile (nie in der Kurzfassung)
   const dat={t:b=>T(fD(b.d)),d:b=>T(fD(b.d)),w:b=>T(Sx.woche.replace('{d}',fD(b.w))),m:b=>T(fM(b.m))};
   // gt = Begriff an der Kachel „Trade“ (bester bzw. schlechtester Trade)
-  const four=(B,ks,gt)=>ks.map(x=>Object.assign(lbl(ext(B[x],st.has[x],O[x],b=>[dat[x](b),amt&&b.a!=null?M2(b.a):null]),{t:K.trade,d:K.tag,w:K.woche,m:K.monat}[x]),x==='d'?{g:['tag']}:x==='t'?{g:[gt]}:null));
+  // Beim Trade steht der Betrag mit seinem Einsatz („4,11 aus 20,00 USD“, einsTxt; ein: passt sich im Fenster der Breite an)
+  const E2=b=>({t:einsTxt(b.a,b.ein,cur),s:true,ein:b.ein!=null});
+  const four=(B,ks,gt)=>ks.map(x=>Object.assign(lbl(ext(B[x],st.has[x],O[x],b=>[dat[x](b),amt&&b.a!=null?(x==='t'?E2(b):M2(b.a)):null]),{t:K.trade,d:K.tag,w:K.woche,m:K.monat}[x]),x==='d'?{g:['tag']}:x==='t'?{g:[gt]}:null));
   G.push({id:'best',h:X.gr.best,reihen:[four(st.best,['t','d','w','m'],'bestt')]});
   // Durchschnitt
   {const a=st.avg,nv=(v,has,none)=>v!=null?R(v):has?T('–'):N(none);
@@ -6293,13 +6352,14 @@ function jrModel(st,o){const X=MS_TXT.jr,K=X.k,Sx=X.s,O=X.ohne,cur=st.cur,amt=!!
     G.push({id:'bst',h:X.gr.bst,reihen:[[wp,ser('rg',S2.rg),ser('rd',S2.rd)],[ser('rw',S2.rw),mw,wd]]});
     // Verhältnis wie die Tabelle in „Hochs und Tiefs“
     const v=st.vh,htg=x=>x===false?N(O.htg):x==null?T('–'):T(fmtDec(x,1));
-    // „Größter Gewinn-Trade“ bzw. „Größter Verlust-Trade“, „in Handelstagen“ klein unter dem Wert (nur bei einer
-    // Zahl), im Fenster und im Bild „Alle Werte“. mo: Am Handy steht der Profit-Faktor nach den beiden (2 + 2 + 1); am PC und im Bild bleibt
-    // die Reihenfolge.
-    // Begriffe an „Summe der Gewinne“, „Summe der Verluste“, „Profit-Faktor“ und an der kleinen Zeile „in Handelstagen“
-    const hs=x=>typeof x==='number'?[Object.assign(T(Sx.htg),{g:['htage']})]:[],mo=t=>Object.assign(t,{mo:1});
-    G.push({id:'vh',h:X.gr.vh,reihen:v?[[tile(K.sumW,R(v.sumW),null,['summe']),tile(K.sumL,R(v.sumL),null,['summe']),mo(tile(K.pf,v.pf==null?N(O.pf):T(Sx.pf.replace('{v}',fmtDec(v.pf,1))),null,['pfaktor']))],[tile(K.htgW,htg(v.htgW),hs(v.htgW)),tile(K.htgL,htg(v.htgL),hs(v.htgL))]]
-      :[[tile(K.sumW,T('–'),null,['summe']),tile(K.sumL,T('–'),null,['summe']),mo(tile(K.pf,T('–'),null,['pfaktor']))],[tile(K.htgW,T('–')),tile(K.htgL,T('–'))]]})}
+    // „Wertvollster Trade“ bzw. „Teuerster Trade“ in Handelstagen, darunter klein „in Handelstagen“, das Datum und mit „Betrag zeigen“
+    // der Betrag (alle drei nur bei einer Zahl), im Fenster und im Bild „Alle Werte“. mo: Am Handy steht der Profit-Faktor nach den beiden (2 + 2 + 1);
+    // am PC und im Bild bleibt die Reihenfolge.
+    // Begriffe an „Summe der Gewinne“, „Summe der Verluste“, „Profit-Faktor“, „Wertvollster Trade“ (wertvJr) und „Teuerster Trade“ (teuerJr)
+    const hs=(x,z)=>typeof x==='number'?[T(Sx.htg),z?T(fD(z.d)):null,amt&&z&&z.a!=null?M2(z.a):null]:[],mo=t=>Object.assign(t,{mo:1});
+    const oh=v&&v.miss;
+    G.push({id:'vh',h:X.gr.vh,reihen:v?[[tile(K.sumW,oh?T('–'):R(v.sumW),null,['summe']),tile(K.sumL,oh?T('–'):R(v.sumL),null,['summe']),mo(tile(K.pf,oh?T('–'):v.pf==null?N(O.pf):T(Sx.pf.replace('{v}',fmtDec(v.pf,1))),null,['pfaktor']))],[tile(K.htgW,htg(v.htgW),hs(v.htgW,v.wv),['wertvJr']),tile(K.htgL,htg(v.htgL),hs(v.htgL,v.tv),['teuerJr'])]]
+      :[[tile(K.sumW,T('–'),null,['summe']),tile(K.sumL,T('–'),null,['summe']),mo(tile(K.pf,T('–'),null,['pfaktor']))],[tile(K.htgW,T('–'),null,['wertvJr']),tile(K.htgL,T('–'),null,['teuerJr'])]]})}
   if(o.weak){const W=four(st.worst,['t','d','w','m'],'schlt'),dd=st.dd?tile(K.dd,R(st.dd.v),[st.dd.v<0&&st.dd.d?T(Sx.dd.replace('{d}',fD(st.dd.d))):null],['dd']):tile(K.dd,T('–'),null,['dd']);
     const vs=st.vs?tile(K.vs,T(`${fI.format(st.vs.n)} ${st.vs.n===1?'Trade':'Trades'}`),jrSpan(st.vs).map(T)):tile(K.vs,N(O.vs));
     G.push({id:'weak',h:X.gr.weak,reihen:art==='kurz'?[[W[0],W[1],W[2],dd]]:[[W[0],W[1],W[2]],[W[3],dd,vs]]})}
@@ -6347,7 +6407,7 @@ const jrAlleHt=()=>S.ui.flt&&S.ui.flt.zeroDays===false?MS_TXT.jr.alleHt:'';
 function jrGl(t,g){const L=esc(t);if(!g)return L;if(!g[1])return gl(g[0],L);const W=esc(g[1]);return L.replace(W,gl(g[0],W))}
 function jrGrpH(g){if(g.pl)return `<div class="jrgrp"><h3>${esc(g.h)}</h3><div class="jrpl">${g.pl.map(t=>`<span class="msmk">${esc(t)}</span>`).join('')}</div></div>`;
   // gestrichelte Begriffe an Beschriftungen, Überschrift „Durchschnitt“, „in Handelstagen“ und „mit allen Handelstagen“ (jrGl)
-  const tH=(t,i)=>`<div class="jrk${i===0?' jrf':''}"${t.mo?` data-mo="${t.mo}"`:''}><span class="k">${jrGl(t.k,t.g)}</span><span class="v${t.v.none?' none':''}">${esc(t.v.t)}</span>${t.s.map(x=>`<span class="s">${jrGl(x.t,x.g)}</span>`).join('')}</div>`;
+  const tH=(t,i)=>`<div class="jrk${i===0?' jrf':''}"${t.mo?` data-mo="${t.mo}"`:''}><span class="k">${jrGl(t.k,t.g)}</span><span class="v${t.v.none?' none':''}">${esc(t.v.t)}</span>${t.s.map(x=>x.ein?`<span class="s einfit">${einsH(x.t)}</span>`:`<span class="s">${jrGl(x.t,x.g)}</span>`).join('')}</div>`;
   return `<div class="jrgrp"><h3>${jrGl(g.h,g.gh&&[g.gh])}${g.hz?`<span class="jrhz">${gl('alleht',esc(g.hz))}</span>`:''}</h3><div class="jrbody${g.id==='bst'||g.id==='vh'?' jrum':''}">${g.reihen.map(r=>`<div class="jrreihe" style="--n:${r.length}">${r.map(tH).join('')}</div>`).join('')}</div></div>`}
 // Einleitung (JR.el: null = noch nicht gewählt, wird beim ersten Zeichnen von Seite 2 gewählt und gemerkt; false = dieser Rückblick hatte
 // sie schon bei einem früheren Öffnen; Text = in diesem Öffnen gezeigt), Neujahrswunsch und Kasten (jrKasten). JR.kz: der Kasten zeigt eine
@@ -6453,7 +6513,7 @@ function jrAnpassen(){if(!JR)return;const bx=$('jr-modal').querySelector('.box')
   // zuerst die volle Größe (Faktor 1); Seite 2 und „Wertschätzung teilen“ bleiben immer bei 1
   bx.style.setProperty('--jrf','1');
   bx.classList.toggle('jrs1v',JR.v===1&&JR_SB>0);
-  jrFuss();jrZk();if(JR.v===2)jrFit();if(JR.v!==1)return;jrZwFit();jrFaktor(bx);
+  jrFuss();jrZk();if(JR.v===2){jrFit();einsFit($('jr-body'))}if(JR.v!==1)return;jrZwFit();jrFaktor(bx);
   if(JR_SB>0&&bx.scrollHeight>bx.clientHeight+1){bx.classList.remove('jrs1v');jrFuss();bx.style.setProperty('--jrf','1');jrZwFit();jrFaktor(bx)}
   const bf=$('jr-bf'),h=bf&&bf.offsetHeight;if(h)bf.style.setProperty('--jrk',(h/96).toFixed(3))}
 // Faktor --jrf für Seite 1 am PC (CSS „Seite 1 am PC als ein Bild“). Gemessen wird Seite 1 mit allen Abständen an
@@ -17091,6 +17151,11 @@ ${ECB_CITE}`},
   offen:{t:'offen',h:'Tag hat die Performance Fee für diese Woche noch nicht abgebucht, meist passiert das am Samstag. Das Tool rechnet sie bei „PF verteilt“ bis dahin aus.'},
   nichtkz:{t:'nicht in den Kennzahlen',h:'Du hast im Zeitraum-Menü „Laufende Woche weglassen“ gewählt. Die Woche steht hier zur Ansicht, zählt aber in keiner Kennzahl, Grafik oder Summe mit, nur in „Summe mit allen Wochen“.'},
   renditeW:{t:'Rendite',h:'Rendite ist dein Gewinn geteilt durch deine Investition.\nIn den Zeilen für Woche, Tag und Trade zählt die Investition aller Konten, die du oben gewählt hast. So ergeben die Trades zusammen genau die Rendite der Woche.\nIn der Zeile eines Kontos zählt nur die Investition dieses Kontos.\nBeispiel: 4 USD Gewinn auf einem Konto mit 20 USD Investition sind in seiner Zeile 20 %. Hast du insgesamt 20.000 USD investiert, steht beim Trade 0,02 %.'},
+  // Karte „Meilensteine“: „Wertvollster Trade“ (Wortlaut fest)
+  wertv:{t:'Wertvollster Trade',h:'Der Trade, der dir am meisten Geld gebracht hat, über alle gewählten Konten zusammen. Die Prozent zeigen, wie viel das von deiner ganzen Investition war.'},
+  // Jahresrückblick, Gruppe „Verhältnis“ (Wortlaut fest)
+  wertvJr:{t:'Wertvollster Trade',h:'Der Trade, der dir am meisten Geld gebracht hat, über alle gewählten Konten zusammen, verglichen mit einem durchschnittlichen Handelstag.'},
+  teuerJr:{t:'Teuerster Trade',h:'Der Trade, der dich am meisten Geld gekostet hat, über alle gewählten Konten zusammen, verglichen mit einem durchschnittlichen Handelstag.'},
   bestt:{t:'Bester Trade',h:'Der Trade, der auf das eingesetzte Geld am meisten gebracht hat: Gewinn geteilt durch die Investition der Konten, die diesen Trade gemacht haben. In „Pro Woche“ findest du diese Zahl in der Zeile des Kontos unter dem Trade.'},
   schlt:{t:'Schlechtester Trade',h:'Der Trade, der auf das eingesetzte Geld am wenigsten gebracht hat: Gewinn geteilt durch die Investition der Konten, die diesen Trade gemacht haben. In „Pro Woche“ findest du diese Zahl in der Zeile des Kontos unter dem Trade.'},
   groesst:{t:'Größter',h:'Der Trade mit dem größten Gewinn bzw. Verlust auf das eingesetzte Geld: Ergebnis geteilt durch die Investition der Konten, die diesen Trade gemacht haben.'},
@@ -17098,11 +17163,9 @@ ${ECB_CITE}`},
   meiste:{t:'Meiste pro Woche',h:'Zählt alle Wochen mit Trades, auch angefangene am Rand des Zeitraums.'},
   // summe, htage, pfaktor: bei „Betrag“ hängt glOpen den Absatz aus betrag an (amt)
   // htage: ren steht nur in der Einheit Rendite am Ende des Textes; bei „Betrag“ zeigt „in Handelstagen“ immer denselben Trade wie „Größter“.
-  // Im Jahresrückblick steht „in Handelstagen“ immer auf Rendite, dort renJr (verweist auf die Kachel „Trade“, die es dort gibt).
   summe:{t:'Summe',amt:1,h:'Alle Gewinn-Trades zusammen und alle Verlust-Trades zusammen. Beide zusammen ergeben deine Rendite bzw. deinen Gewinn im Zeitraum, geteilt ergeben sie den Profit-Faktor.'},
   htage:{t:'Größter Trade in Handelstagen',amt:1,h:'Der größte Trade, verglichen mit einem durchschnittlichen Handelstag. 3,2 heißt: Der beste Trade hat so viel gebracht wie gut drei normale Handelstage. 0,9 heißt: Der schlechteste hat etwas weniger gekostet, als ein normaler Handelstag bringt.',
-    ren:'Gemessen wird an allen gewählten Konten zusammen. Darum kann hier ein anderer Trade stehen als bei „Größter“: Dort zählt jeder Trade nur mit dem Geld der Konten, die ihn gemacht haben.',
-    renJr:'Gemessen wird an allen gewählten Konten zusammen. Darum kann hier ein anderer Trade stehen als bei „Trade“.'},
+    ren:'Gemessen wird an allen gewählten Konten zusammen. Darum kann hier ein anderer Trade stehen als bei „Größter“: Dort zählt jeder Trade nur mit dem Geld der Konten, die ihn gemacht haben.'},
   pfaktor:{t:'Profit-Faktor',amt:1,h:'Summe aller Gewinne geteilt durch Summe aller Verluste. 13,1 zu 1 heißt: Auf jeden verlorenen Euro oder Dollar kommen 13,10 gewonnene. Über 1 ist eine Strategie im Plus, Werte um 1,5 bis 2 gelten auf Plattformen wie Myfxbook schon als gut. Sehr hohe Werte entstehen, wenn es bisher nur wenige und kleine Verluste gab. Bei „Betrag“ gerechnet wie im MT5-Report, bei „Rendite“ aus den Renditen, deshalb weichen die beiden leicht voneinander ab.'},
   wr:{t:'Wochen-Rendite',h:'Die Rendite pro Woche nach PF, aus deinen ganzen Wochen im gewählten Zeitraum.'},
   vorsichtig:{t:'Vorsichtig',h:'In einem Viertel deiner Wochen war die Rendite niedriger als dieser Wert.'},
@@ -17140,7 +17203,7 @@ GL.avg.jr={weg:' Liegen Durchschnitt und Median nah beieinander, war das Ergebni
 GL.pfaktor.jr={weg:'Bei „Betrag“ gerechnet wie im MT5-Report, bei „Rendite“ aus den Renditen, deshalb weichen die beiden leicht voneinander ab.',dazu:'Im Rückblick aus den Renditen gerechnet.'};
 // Text eines Begriffs: Land (de), im Jahresrückblick die Einstellung jr, sonst bei „Betrag“ der Absatz zum Betrag (amt)
 // Text je Land und Weg: Deutschland de, ohne Land o, auf Weg 3 und bei „Ohne Steuer“ nb (Deutschland nbde, sonst nb, wenn es kein de gibt)
-function glText(x,jr){const L=landSicht(),NB=nurBestand();let h=NB&&L==='DE'&&x.nbde!=null?x.nbde:L==='DE'&&x.de?x.de:NB&&x.nb!=null?x.nb:!L&&x.o!=null?x.o:x.h;if(jr&&x.jr)h=h.replace(x.jr.weg,x.jr.dazu).replace(/\s+$/,'');const ren=jr?x.renJr||x.ren:S.ui.unit!=='amt'&&x.ren;return h+(ren?' '+ren:'')+(!jr&&x.amt&&S.ui.unit==='amt'?'\n'+GL.betrag.h:'')}
+function glText(x,jr){const L=landSicht(),NB=nurBestand();let h=NB&&L==='DE'&&x.nbde!=null?x.nbde:L==='DE'&&x.de?x.de:NB&&x.nb!=null?x.nb:!L&&x.o!=null?x.o:x.h;if(jr&&x.jr)h=h.replace(x.jr.weg,x.jr.dazu).replace(/\s+$/,'');const ren=!jr&&S.ui.unit!=='amt'&&x.ren;return h+(ren?' '+ren:'')+(!jr&&x.amt&&S.ui.unit==='amt'?'\n'+GL.betrag.h:'')}
 // (i) von „Andere Adressen“ und je Gruppe (Texte in ADDR_O).
 GL['k-tok']={t:'Token',h:'WUSD ist das Guthaben deiner Krypto-Karte. Das Tool zählt es fest wie USDC.\nDarunter stehen unbekannte Token, über die du beim Einlesen entschieden hast. „Zählt als USDC“ heißt: Das Tool rechnet sie wie USDC. Mit × nimmst du die Entscheidung zurück, mit „Wieder einschalten“ zählt ein ignorierter Token wieder.'};
 GL['k-wlo']={t:'Andere Adressen',h:'Adressen, die nicht zu deinen Wallets gehören, nach Gruppen. Ein Klick auf eine Adresse oder auf „zuordnen“ zeigt sie ganz, unter „Gehört zu:“ wählst du, wem sie gehört. Namen von Personen, Händlern und Diensten änderst du direkt in der Zeile. ✎ zeigt die Adresse in „Alle Vorgänge“ oder entfernt sie aus dem Adressbuch.\nNur zum Zuordnen. Wenn du Geld sendest, kopiere die Adresse immer aus der Quelle.'};
@@ -17295,26 +17358,23 @@ function tileFull(v){const i=v.querySelector('.vi');return i?v.textContent.repla
 // (nur Beträge). Passt er dann immer noch nicht, nur bei diesem Wert die Schrift so weit verkleinern, dass er passt.
 function fitTileVals(){
   const vfs=$('tiles').dataset.vfs;
-  for(const v of $('tiles').querySelectorAll('.tile>.v')){
-    v.style.fontSize=vfs?vfs+'px':'';const i=v.querySelector('.vi');if(i)i.textContent=i.dataset.f;
-    const av=v.clientWidth;if(!av)continue;
-    const rg=document.createRange();const w=()=>{rg.selectNodeContents(v);return rg.getBoundingClientRect().width};
-    if(w()<=av+0.5)continue;
-    if(i&&i.dataset.s!==i.dataset.f){i.textContent=i.dataset.s;if(w()<=av+0.5)continue}
-    let fs=parseFloat(getComputedStyle(v).fontSize);
-    for(let k=0;k<30&&fs>8&&w()>av+0.5;k++){let nf=Math.floor(fs*av/w()*2)/2;if(nf>=fs)nf=fs-0.5;fs=Math.max(8,nf);v.style.fontSize=fs+'px'}
-  }
+  for(const v of $('tiles').querySelectorAll('.tile>.v'))fitVal(v,vfs?vfs+'px':'');
   // Werte der Leiste „Diese Woche“ genauso (nur wenn sie nicht passen: ohne Nachkommastellen, dann kleiner); auch „Investition jetzt“
-  for(const v of $('tiles').querySelectorAll('.cwbar .v')){
-    v.style.fontSize='';const i=v.querySelector('.vi');if(i)i.textContent=i.dataset.f;
-    const av=v.clientWidth;if(!av)continue;
-    const rg=document.createRange();const w=()=>{rg.selectNodeContents(v);return rg.getBoundingClientRect().width};
-    if(w()<=av+0.5)continue;
-    if(i&&i.dataset.s!==i.dataset.f){i.textContent=i.dataset.s;if(w()<=av+0.5)continue}
-    let fs=parseFloat(getComputedStyle(v).fontSize);
-    for(let k=0;k<30&&fs>8&&w()>av+0.5;k++){let nf=Math.floor(fs*av/w()*2)/2;if(nf>=fs)nf=fs-0.5;fs=Math.max(8,nf);v.style.fontSize=fs+'px'}
-  }
+  for(const v of $('tiles').querySelectorAll('.cwbar .v'))fitVal(v,'');
 }
+// Ein Wert in seine Breite (ein Baustein für Kacheln, Karte „Meilensteine“ und Zeilen mit Einsatz): Schrift fs0 (leer = aus dem CSS),
+// passt er nicht, zuerst die Kurzform (.vi mit data-f = voll, data-s = ohne Nachkommastellen), dann kleinere Schrift bis min (Vorgabe 8 px).
+// m = gemessenes Element (Vorgabe v selbst; ein Element, das Absolutes wie einen Schmetterling enthält, misst nur seinen Text).
+// Rückgabe: true, wenn der Wert danach passt.
+function fitVal(v,fs0,min,m){
+  v.style.fontSize=fs0||'';const i=v.querySelector('.vi');if(i)i.textContent=i.dataset.f;
+  const av=v.clientWidth;if(!av)return true;min=min||8;
+  const rg=document.createRange();const w=()=>{rg.selectNodeContents(m||v);return rg.getBoundingClientRect().width};
+  if(w()<=av+0.5)return true;
+  if(i&&i.dataset.s!==i.dataset.f){i.textContent=i.dataset.s;if(w()<=av+0.5)return true}
+  let fs=parseFloat(getComputedStyle(v).fontSize);
+  for(let k=0;k<30&&fs>min&&w()>av+0.5;k++){let nf=Math.floor(fs*av/w()*2)/2;if(nf>=fs)nf=fs-0.5;fs=Math.max(min,nf);v.style.fontSize=fs+'px'}
+  return w()<=av+0.5}
 
 // Datum des Reports eines Kontos als 'YYYY-MM-DD' oder ''
 function repDay(a){const rd=String((S.accounts[a]||{}).repDate||'').slice(0,10).replace(/\./g,'-');return /^\d{4}-\d\d-\d\d$/.test(rd)?rd:''}
@@ -17564,7 +17624,7 @@ function renderStats(rows){
   // Schmetterling an der Kachel, wenn sie gerade den neuen Meilenstein zeigt: „Beste Woche“ und „Bester Trade“ dieselbe Woche bzw.
   // denselben Trade (in der gewählten Einheit und PF-Stellung), Stufen an „Netto-Gewinn“ (nur bei „PF verteilt“) und „Rendite“
   const bwS=pct?(AK.miss?null:GW.bestW.r):GW.bestW.a,btS=pct?(AK.miss?null:eo(GW.bestT.r)):eo(GW.bestT.a);
-  const tbf=[ex?msBf('k:sn',['sn']):'',msBf('k:sr',['sr']),'','',bwS?msBf('k:aw',['aw','jw'],bwS.o.w):'','',btS?msBf('k:at',['at','jt'],btS.k):''];
+  const tbf=[ex?msBf('k:sn',['sn']):'',msBf('k:sr',['sr']),'','',bwS?msBf('k:aw',['aw','jw'],bwS.o.w):'','',btS?msBf('k:at',['at','jt','av','jv'],btS.k):''];
   // Leiste „Diese Woche“. Stand: die Zahl der Handelstage dieser Woche bis zum gezählten Ende der Daten („3 Handelstage“, „1 Handelstag“;
   // htListe über Montag bis Sonntag: Montag bis Freitag außer dem 25.12. und dem 01.01., dazu jeder Tag mit Trade, der Datenstand zählt
   // nur mit Trade). Werte wie die erste Kachel (PF verteilt: Netto-Gewinn, PF laut MT5: Ergebnis vor PF) und die Rendite nach PF-Schalter.
@@ -19084,7 +19144,7 @@ document.addEventListener('keydown',e=>{if(!MODAL||MODAL.id!=='ms-modal'||MS_L.l
   bx.addEventListener('touchstart',e=>{p=e.touches.length===1?{x:e.touches[0].clientX,y:e.touches[0].clientY}:null},{passive:true});
   bx.addEventListener('touchend',e=>{if(!p||MS_L.length<2)return;const t=e.changedTouches[0],dx=t.clientX-p.x,dy=t.clientY-p.y;p=null;
     if(Math.abs(dx)>=40&&Math.abs(dx)>Math.abs(dy)*1.5)msPage(MS_I+(dx<0?1:-1))},{passive:true});
-  window.addEventListener('resize',()=>{if(MODAL&&MODAL.id==='ms-modal')msNavPos()})}
+  window.addEventListener('resize',()=>{if(MODAL&&MODAL.id==='ms-modal'){msNavPos();einsFit($('ms-body'))}})}
 // Schalter Rendite/Betrag in „Überblick“, „Hochs und Tiefs“ und „Pro Konto“. Klicks auf Knopf und Menü klappen die Karte nicht zu.
 for(const u of UNIT_DD){
   $('fdd-'+u).addEventListener('click',e=>{e.stopPropagation();if(e.target.closest('#fb-'+u)){if(FP_OPEN===u)closeFpanel();else openFpanel(u)}});
@@ -19354,7 +19414,7 @@ $('btn-boot-wipe').onclick=()=>$('btn-wipe').onclick();
 // Ein Klick daneben schließt die Rückfrage wie „Abbrechen“, auch aus dem Hinweis beim Start.
 $('btn-wipe').onclick=async()=>{if(!(await askBox({title:'Alles löschen',text:'Wirklich alle Daten aus diesem Browser löschen?',ok:'Alles löschen',danger:true,more:ASK_BK})))return;BOOT_BAD=false;S=blank();steuerAusNeu(S);S.ui.tab='reports';save(true);try{sessionStorage.setItem(KEY+'-wiped','1')}catch(e){}location.reload()};
 // Version und Datum: bei der Weitergabe auf 1.0 und den Tag der Weitergabe setzen
-const VERSION='0.245',VDATE='05.12.2026',DL_URL='https://trading-bilanz.github.io';
+const VERSION='0.246',VDATE='05.12.2026',DL_URL='https://trading-bilanz.github.io';
 /* ================= TEXTE ZUM TAUSCHEN =================
    KOMMT: Punkte der Karte „Was vielleicht noch kommt“ im Reiter „Resonanz“, je Punkt ein Text in Anführungszeichen, getrennt mit Komma,
    z. B. const KOMMT=['Erster Punkt','Zweiter Punkt']. Solange die Liste leer ist, ist die ganze Karte unsichtbar.
@@ -19403,8 +19463,8 @@ const FENSTER=[
      jr           alle Texte des Jahresrückblicks (Fenster, Karte, Bilder).
                   {c} = Währung („USD“ oder „€“), {k} = Kontonummer. */
 const MS_TXT={
-  titel:{at:'Dein bester Trade',ad:'Dein bester Handelstag',aw:'Deine beste Woche',am:'Dein bester Monat',
-    jt:'Dein bester Trade {j}',jd:'Dein bester Handelstag {j}',jw:'Deine beste Woche {j}',
+  titel:{at:'Dein bester Trade',av:'Dein wertvollster Trade',ad:'Dein bester Handelstag',aw:'Deine beste Woche',am:'Dein bester Monat',
+    jt:'Dein bester Trade {j}',jv:'Dein wertvollster Trade {j}',jd:'Dein bester Handelstag {j}',jw:'Deine beste Woche {j}',
     sn:'{n} USD Netto-Gewinn',sr:'{n} % Rendite',sg:'{n} Gewinn-Trades',
     rg:'{n} Gewinn-Trades am Stück',rd:'{n} Tage am Stück im Plus',rw:'{n} Plus-Wochen in Folge',mw:'{n} Gewinn-Trades in einer Woche',
     ja1:'1 Jahr seit deinem ersten Trade',ja:'{n} Jahre seit deinem ersten Trade',
@@ -19440,9 +19500,9 @@ const MS_TXT={
   // Umbruch nicht allein steht
   mehr:{bis:'lief weiter bis\u00a0{n}',jetzt:'läuft noch, jetzt\u00a0{n}'},
   // Wert ohne Wert (aw2, am2, mw2: es gibt ganze Wochen bzw. Monate, aber keine im Plus bzw. ohne Gewinn-Trade)
-  ohne:{at:'noch kein Gewinn-Trade',ad:'noch kein Tag im Plus',aw:'noch keine ganze Woche',aw2:'noch keine Plus-Woche',am:'noch kein ganzer Monat',am2:'noch kein Monat im Plus',
+  ohne:{at:'noch kein Gewinn-Trade',av:'noch kein Gewinn-Trade',ad:'noch kein Tag im Plus',aw:'noch keine ganze Woche',aw2:'noch keine Plus-Woche',am:'noch kein ganzer Monat',am2:'noch kein Monat im Plus',
     rg:'noch kein Gewinn-Trade',rd:'noch kein Tag im Plus',rw:'noch keine Plus-Woche',mw:'noch keine ganze Woche',mw2:'noch kein Gewinn-Trade'},
-  kachel:{at:'Bester Trade',ad:'Bester Handelstag',aw:'Beste Woche',am:'Bester Monat',rg:'Gewinn-Trades am Stück',rd:'Tage am Stück im Plus',rw:'Plus-Wochen in Folge',mw:'Meiste Gewinn-Trades in einer Woche'},
+  kachel:{at:'Bester Trade',av:'Wertvollster Trade',ad:'Bester Handelstag',aw:'Beste Woche',am:'Bester Monat',rg:'Gewinn-Trades am Stück',rd:'Tage am Stück im Plus',rw:'Plus-Wochen in Folge',mw:'Meiste Gewinn-Trades in einer Woche'},
   reihe:{sn:'Netto-Gewinn',sr:'Rendite',sg:'Gewinn-Trades',aus:'Auszahlungen',ja:'Jahrestage'},
   // „100 % ausgezahlt“, dazu „200 % ausgezahlt“ usw.; in „Erreicht“ und auf den Plaketten
   marke:{sn:'{n} USD Netto-Gewinn',sr:'{n} % Rendite',sg:'{n} Gewinn-Trades',ea:'Erste Auszahlung',ee:'100 % ausgezahlt',ex:'{n} % ausgezahlt',ja:'{n}. Jahrestag'},
@@ -19497,7 +19557,7 @@ const MS_TXT={
     k:{rendite:'Rendite',hit:'Trefferquote',trades:'Trades',netto:'Netto-Gewinn ({c})',trade:'Trade',tag:'Handelstag',woche:'Woche',monat:'Monat',
       pTrade:'pro Trade',pTag:'pro Handelstag',pWoche:'pro Woche',pMonat:'pro Monat',wPlus:'Wochen im Plus',rg:'Gewinn-Trades am Stück',rd:'Tage am Stück im Plus',
       rw:'Plus-Wochen in Folge',mw:'Meiste Gewinn-Trades',wd:'Stärkster Wochentag',sumW:'Summe der Gewinne',sumL:'Summe der Verluste',pf:'Profit-Faktor',
-      htgW:'Größter Gewinn-Trade',htgL:'Größter Verlust-Trade',dd:'Max. Drawdown',vs:'Längste Verlustserie',
+      htgW:'Wertvollster Trade',htgL:'Teuerster Trade',dd:'Max. Drawdown',vs:'Längste Verlustserie',
       ein:'Eingezahlt ({c})',aus:'Ausgezahlt ({c})',einsatz:'Netto-Einsatz ({c})'},
     // Zeile unter „Trades“ „an 85 Tagen“ bzw. „an 1 Tag“ (Tage mit Trades; „Handelstag“
     // meint überall Montag bis Freitag)
@@ -20471,6 +20531,8 @@ window.addEventListener('resize',()=>{if(window.innerWidth===lastW)return;lastW=
 // Im nächsten Frame, nicht im Rückruf selbst, sonst meldet WebKit „ResizeObserver loop“
 if(window.ResizeObserver){let tw=0,q=0;new ResizeObserver(()=>{if(!q)q=requestAnimationFrame(()=>{q=0;const w=$('tiles').clientWidth;if(w&&w!==tw){tw=w;layoutTiles()}})}).observe($('tiles'))}
 // „Hochs und Tiefs“: nebeneinander oder untereinander neu prüfen, wenn sich die Breite der Karte ändert (auch beim Aufklappen)
+// Karte „Meilensteine“: Werte und Zeilen mit Einsatz neu einpassen, wenn sich ihre Breite ändert (msFit)
+if(window.ResizeObserver){let mw=0,q=0;new ResizeObserver(()=>{if(!q)q=requestAnimationFrame(()=>{q=0;const w=$('ms-list').clientWidth;if(!w){mw=0;return}if(w!==mw){mw=w;msFit()}})}).observe($('ms-list'))}
 if(window.ResizeObserver){let hw=0,q=0;new ResizeObserver(()=>{if(!q)q=requestAnimationFrame(()=>{q=0;const w=$('hlw').clientWidth;if(!w){hw=0;return}if(w!==hw){hw=w;fitHL()}})}).observe($('hlw'))}
 // „Was wäre wenn“ („Durchschnitt“ über HC_CARDS): Abstand nach Regel A neu wählen, wenn sich die Breite der Karte ändert (im nächsten Frame)
 if(window.ResizeObserver){let q=0;const ww=new Map();{const ro=new ResizeObserver(es=>{for(const e of es){const w=e.target.clientWidth;if(w&&w!==ww.get(e.target)){ww.set(e.target,w);if(!q)q=requestAnimationFrame(()=>{q=0;tpSimple()})}}});ro.observe($('st-calc'))}}
