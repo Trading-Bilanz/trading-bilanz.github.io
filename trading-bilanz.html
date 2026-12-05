@@ -1608,12 +1608,17 @@ img.bfly{width:auto;flex:none;display:block}
 .msv{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:0;padding:10px 12px;margin:0;border:0;border-left:1px solid var(--line);border-radius:0;background:none;font:inherit;color:inherit;text-align:left}
 .msv:nth-child(4n+1){border-left:0;padding-left:0}
 /* Rekorde: fünf Kacheln in einer Reihe ab 821 px; schmaler 2 + 2 + 1 („Bester Monat“ allein in der dritten Reihe) wie die Serien darunter */
+/* Karte „Durchschnitt“ direkt über „Meilensteine“: Ihre Tabelle (mit stehendem Kopf) ist nie der Anker, an dem der Browser beim Scrollen festhält.
+   Sonst wählt er sie, wenn die Karte zum Teil hinter der Filterzeile liegt, und die Karten darunter rutschen, wenn sich darüber eine Höhe ändert. */
+#st-avg>.tscroll{overflow-anchor:none}
+/* Bis 820 px zwei Spalten: Jede Kachel außerhalb der letzten Reihe zeichnet die Linie unter sich. So geht die Linie unter einer vollen Reihe
+   über die ganze Breite, auch wenn darunter nur eine Kachel steht; den Abschluss unten zeichnet das Raster. */
 @media(min-width:821px){.msvals.msrek{grid-template-columns:repeat(5,minmax(0,1fr))}.msrek>.msv:nth-child(4n+1){border-left:1px solid var(--line);padding-left:12px}.msrek>.msv:nth-child(5n+1){border-left:0;padding-left:0}}
 /* Zeilen mit Einsatz („4,11 aus 20,00 USD“): in einer Zeile, bis einsFit als letzten Schritt den Umbruch erlaubt (umb) */
 .einfit:not(.umb){white-space:nowrap!important}
 /* In den Kacheln des Rückblicks macht die Zeile ihre Kachel nicht breiter (Breite 0, mindestens die ganze Kachel): einsFit misst an der Kachel */
 .jrk>.einfit{width:0;min-width:100%}
-@media(max-width:820px){.msvals{grid-template-columns:repeat(2,minmax(0,1fr))}.msv{padding:9px 10px}.msv:nth-child(4n+1){padding-left:10px}.msv:nth-child(2n+1){border-left:0;padding-left:0}.msv:nth-child(n+3){border-top:1px solid var(--line)}}
+@media(max-width:820px){.msvals{grid-template-columns:repeat(2,minmax(0,1fr))}.msv{padding:9px 10px}.msv:nth-child(4n+1){padding-left:10px}.msv:nth-child(2n+1){border-left:0;padding-left:0}.msvals>.msv:not(:last-child):not(:nth-last-child(2):nth-child(odd)){border-bottom:1px solid var(--line)}}
 .msv>.k{font-size:var(--fs-xs);color:var(--ink2);overflow-wrap:anywhere}.msv>.v{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1.25}
 .msv>.v.none{font-size:var(--fs-s);font-weight:400;color:var(--muted);white-space:normal}.msv>.s{font-size:var(--fs-xs);color:var(--ink2);font-variant-numeric:tabular-nums}
 /* der Schmetterling steht frei rechts neben der großen Zahl */
@@ -2568,6 +2573,11 @@ tr.wk.open .wl{display:block;height:0;overflow:hidden;visibility:hidden}
       <div class="sthd"><h2 class="hx">Hochs und Tiefs <button type="button" class="ib" data-gl="k-hl" aria-expanded="false" aria-controls="glpop" aria-label="Über diese Karte: Hochs und Tiefs">i</button><span class="fdd wdd udd noprint" id="fdd-u2"><button type="button" class="btn h2btn" id="fb-u2" aria-expanded="false" aria-controls="fp-u2">Rendite ▾</button><div class="fpan" id="fp-u2" role="dialog" aria-label="Rendite oder Betrag"></div></span></h2></div>
       <div class="hlw" id="hlw"><div class="hlb"><h3>Trades</h3><div class="tscroll"><table id="t-hl1"></table></div></div><div class="hlb"><h3>Tage und Wochen</h3><div class="tscroll"><table id="t-hl2"></table></div></div><div class="hlb"><h3>Verhältnis</h3><div class="tscroll"><table id="t-hl3"></table></div></div></div>
     </div>
+    <div class="card fold stk" data-fold="st-avg" id="st-avg">
+      <div class="sthd"><h2>Durchschnitt <button type="button" class="ib" data-gl="k-avg" aria-expanded="false" aria-controls="glpop" aria-label="Über diese Karte: Durchschnitt">i</button></h2><div class="hclip"><table class="hcopy"></table></div><div class="hbar"><div></div></div></div>
+      <div class="tscroll"><table id="t-avg"></table></div>
+      <p class="small noprint" style="margin:10px 0 0"><span id="avg-zd"></span> · <button type="button" class="zlink">ändern</button></p>
+    </div>
     <!-- Karte „Meilensteine“ (msRender): Rekorde, Stufen und Serien aus den Trades. Beim ersten Mal offen wie
          alle Karten der Auswertung; ein gespeicherter Zuklapp-Zustand bleibt. Der Filter oben wirkt nicht,
          die Konten wählt das Menü im Titel. Nicht im Druck, nicht in Excel, CSV, Steuer und Zusammenfassung. -->
@@ -2575,11 +2585,6 @@ tr.wk.open .wl{display:block;height:0;overflow:hidden;visibility:hidden}
       <div class="sthd"><h2 class="hx">Meilensteine <button type="button" class="ib" data-gl="k-ms" aria-expanded="false" aria-controls="glpop" aria-label="Über diese Karte: Meilensteine">i</button><span class="msmenus noprint"><span class="fdd wdd noprint" id="fdd-msz"><button type="button" class="btn h2btn" id="fb-msz" aria-expanded="false" aria-controls="fp-msz">Gesamt ▾</button><div class="fpan" id="fp-msz" role="dialog" aria-label="Zeitraum für Meilensteine"></div></span><span class="fdd wdd noprint" id="fdd-msk"><button type="button" class="btn h2btn" id="fb-msk" aria-expanded="false" aria-controls="fp-msk">Konten: alle ▾</button><div class="fpan" id="fp-msk" role="dialog" aria-label="Konten für Meilensteine"></div></span></span></h2></div>
       <div id="ms-note"></div>
       <div id="ms-list"></div>
-    </div>
-    <div class="card fold stk" data-fold="st-avg" id="st-avg">
-      <div class="sthd"><h2>Durchschnitt <button type="button" class="ib" data-gl="k-avg" aria-expanded="false" aria-controls="glpop" aria-label="Über diese Karte: Durchschnitt">i</button></h2><div class="hclip"><table class="hcopy"></table></div><div class="hbar"><div></div></div></div>
-      <div class="tscroll"><table id="t-avg"></table></div>
-      <p class="small noprint" style="margin:10px 0 0"><span id="avg-zd"></span> · <button type="button" class="zlink">ändern</button></p>
     </div>
     <div class="card fold stk" data-fold="st-week" id="st-week">
       <div class="sthd"><h2>Pro Woche <button type="button" class="ib" data-gl="k-week" aria-expanded="false" aria-controls="glpop" aria-label="Über diese Karte: Pro Woche">i</button><span class="tbtns noprint"><button type="button" class="btn h2btn hsort" id="wk-sort"></button><span class="fdd wdd noprint" id="fdd-wk"><button type="button" class="btn h2btn" id="fb-wk" aria-expanded="false" aria-controls="fp-wk">Aufklappen ▾</button><div class="fpan" id="fp-wk" role="dialog" aria-label="Aufklappen"></div></span></span></h2><div class="hclip"><table class="hcopy"></table></div><div class="hbar"><div></div></div></div>
@@ -16569,7 +16574,7 @@ function cardTitle(c){const h=c.querySelector('.sthd>h2,h2').cloneNode(true);h.q
 // Sprung zu einer Karte: klappt sie auf, falls sie zu ist (gespeichert wie beim Titel), und setzt ihren Titel direkt unter die Filterzeile
 function tocJump(id){const c=$(id);if(!c||!c.getClientRects().length)return;unfold(c);updateNavH();scrollUnder(c)}
 // drei Gruppen im Menü (ohne Überschriften, mit Linien). Eine Karte, die hier fehlt, kommt in eine letzte Gruppe.
-const TOC_GRP=[['st-ov','st-graf','st-hl','st-ms','st-avg'],['st-week','st-month','st-acc','st-matrix'],['real-card','st-calc']];
+const TOC_GRP=[['st-ov','st-graf','st-hl','st-avg','st-ms'],['st-week','st-month','st-acc','st-matrix'],['real-card','st-calc']];
 // „Du bist hier“: die Karte, die direkt unter der Filterzeile beginnt oder dort gerade durchläuft, also die erste sichtbare Karte, deren
 // Unterkante unter der Linie liegt (sichtbare Unterkante der Filterzeile, am Handy auch bei ausgeblendeten Reitern). Liegt die Linie in der
 // Lücke zwischen zwei Karten, gilt die nächste darunter; ganz oben auf der Seite „Überblick“. Neu bestimmt beim Öffnen und beim Scrollen (fpFit).
@@ -19417,7 +19422,7 @@ $('btn-boot-wipe').onclick=()=>$('btn-wipe').onclick();
 // Ein Klick daneben schließt die Rückfrage wie „Abbrechen“, auch aus dem Hinweis beim Start.
 $('btn-wipe').onclick=async()=>{if(!(await askBox({title:'Alles löschen',text:'Wirklich alle Daten aus diesem Browser löschen?',ok:'Alles löschen',danger:true,more:ASK_BK})))return;BOOT_BAD=false;S=blank();steuerAusNeu(S);S.ui.tab='reports';save(true);try{sessionStorage.setItem(KEY+'-wiped','1')}catch(e){}location.reload()};
 // Version und Datum: bei der Weitergabe auf 1.0 und den Tag der Weitergabe setzen
-const VERSION='0.250',VDATE='05.12.2026',DL_URL='https://trading-bilanz.github.io';
+const VERSION='0.251',VDATE='05.12.2026',DL_URL='https://trading-bilanz.github.io';
 /* ================= TEXTE ZUM TAUSCHEN =================
    KOMMT: Punkte der Karte „Was vielleicht noch kommt“ im Reiter „Resonanz“, je Punkt ein Text in Anführungszeichen, getrennt mit Komma,
    z. B. const KOMMT=['Erster Punkt','Zweiter Punkt']. Solange die Liste leer ist, ist die ganze Karte unsichtbar.
