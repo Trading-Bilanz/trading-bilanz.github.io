@@ -4777,6 +4777,8 @@ function addAnalysis(rows){
   // INV[a]: 'ok', 'nofac' (Trading Benefit fehlt), 'gap' (Lücke in der Kette, auch ausgeblendet: eine fehlende Einzahlung machte die Rendite
   // zu hoch, die Notlösung hilft nicht), 'nostart' (Anfang fehlt, keine Notlösung), 'bad' (Notlösung passt nicht, Start negativ)
   CHAIN=chainCheck();INV={};
+  // Eröffnungen vor dem Kontobeginn (Wurzel kontoStart) markieren: isTrade lässt sie weg
+  {const KS=kontoStart(rows);for(const r of rows)r.vorB=r.cat==='open'&&!!KS[r.a]&&r.x.t<KS[r.a].t}
   const ev={};
   for(const a of Object.keys(S.accounts)){
     // daneben dieselbe Summe in Euro (cumE): jede Ein- und Auszahlung zum EZB-Kurs ihres Tages (r.eur, ohne Kurs an dem Tag der
@@ -4931,7 +4933,8 @@ function invAt(sel,day){return invSum(sel,day.replace(/-/g,'.')+' 00:00:00')}
 // einem Konto die Investition fehlt.
 function invSumme(accs,tm,w){const f=w==='usd'?CAP:w==='eur'?CAPE:capCur;let s=0;for(const a of accs){const c=f(a,tm);if(c==null)return null;s+=c}return s}
 function invSum(sel,tm){return invSumme(sel,tm)}
-// Investition am Anfang einer Periode: beim ersten Trade der Periode (r.cS, die Zeilen sind zeitlich sortiert).
+// Investition am Anfang einer Periode: beim ersten Trade der Periode (r.cS, die Zeilen sind zeitlich sortiert), ohne die Eröffnungen vor dem
+// Kontobeginn (isTrade).
 // Periode ohne Trade: am sichtbaren Beginn day (Anfang der Periode bzw. des Zeitraums, wenn er die Periode anschneidet).
 function invStart(rows,sel,day){const f=rows.find(isTrade);return f?(CUR_EFF==='usd'?f.cS:invSum(sel,f.x.t)):invAt(sel,day)}
 // Summe der Trade-Renditen. ex = nach PF.
@@ -5115,15 +5118,27 @@ function fltWirk(rg,RA,sel,cw,f){
   if(G[0]>win.s){o.from=G[0];o.ganz=true}
   const so=addDays(G[G.length-1],6);if(so<win.e){o.to=so;o.ganz=true}
   return o}
-/* Kontobeginn (eine Wurzel). Ein Konto gibt es ab dem Tag seiner ersten Buchung im MT5-Report
-   (alle Arten, meist die erste Einzahlung), egal welcher Zeitraum und welche Konten gewählt sind. kontoBeginn(rows) gibt je Konto diesen Tag
-   ('YYYY-MM-DD'); rows = Buchungen (enrich), mindestens alle Buchungen der gefragten Konten.
+/* Kontobeginn (eine Wurzel). Ein Konto beginnt mit seiner ersten Einzahlung. Eröffnungen, die vor ihr stehen, zählen als Trades
+   (Positionen, Eröffnungszeit, Haltedauer), aber nicht für den Beginn des Kontos: Tag trägt auf Folgekonten Eröffnung und Schließung erst
+   beim Schließen ein, mit der ursprünglichen Eröffnungszeit, so stehen im Report Eröffnungen vor der ersten Einzahlung.
+   kontoStart(rows) gibt je Konto den Zeitpunkt des Beginns {t: 'YYYY.MM.DD HH:MM:SS', d: 'YYYY-MM-DD'}: die erste Buchung ohne die Eröffnungen
+   vor der ersten Einzahlung. Fehlt der Anfang des Reports (chainCheck meldet einen Kontostand vor der ersten Buchung) oder hat das Konto keine
+   Einzahlung, ist es die erste Buchung. rows = Buchungen (enrich), mindestens alle Buchungen der gefragten Konten; CHAIN aus addAnalysis.
+   kontoBeginn(rows) gibt je Konto den Tag davon ('YYYY-MM-DD').
    Stellen: „Netto pro Konto und Monat“ (in Monaten vor dem Beginn „–“, renderStats) und Reiter Reports, „Deine Konten“: Anfang der Spalte
-   „Zeitraum“ (renderAccounts) und „Buchungen vom … bis …“ in der Rückfrage zum Entfernen eines Kontos (accDelTxt).
-   Nicht dasselbe: „Fehlt der Anfang?“ (chainCheck: erste Buchung nach
-   der Deal-Nummer, für den Kontostand davor), die Notlösung der Investition in Euro (Kurs der ersten Buchung), das Einlesen eines Reports
-   (früheste Uhrzeit, für „Report mit kürzerem Zeitraum“) und der erste Trade (gezähltes Fenster). */
-function kontoBeginn(rows){const b={};for(const r of rows)if(!(r.a in b)||r.d<b[r.a])b[r.a]=r.d;return b}
+   „Zeitraum“ (renderAccounts); addAnalysis markiert damit die Eröffnungen vor dem Beginn (vorB). Sie machen keinen Tag, keinen Zeitraum und
+   kein gezähltes Fenster und zählen nicht für die Investition am Anfang (isTrade lässt sie weg).
+   Nicht dasselbe: „Buchungen vom … bis …“ in der Rückfrage zum Entfernen eines Kontos (die erste Buchung, accDelTxt: dort fallen auch die
+   Eröffnungen davor weg), „Fehlt der Anfang?“ (chainCheck: erste Buchung nach der Deal-Nummer, für den Kontostand davor), die Notlösung der
+   Investition in Euro (Kurs der ersten Buchung) und das Einlesen eines Reports (früheste Uhrzeit, für „Report mit kürzerem Zeitraum“). */
+function kontoStart(rows){const e={},o={};
+  for(const r of rows)if(r.cat==='einzahlung'&&(!(r.a in e)||r.x.t<e[r.a]))e[r.a]=r.x.t;
+  for(const r of rows){const a=r.a;
+    // Eröffnung vor der ersten Einzahlung, Anfang des Reports da: zählt nicht für den Beginn
+    if(r.cat==='open'&&a in e&&r.x.t<e[a]&&!(CHAIN[a]&&CHAIN[a].start))continue;
+    if(!(a in o)||r.x.t<o[a].t)o[a]={t:r.x.t,d:r.d}}
+  return o}
+function kontoBeginn(rows){const s=kontoStart(rows),b={};for(const a in s)b[a]=s[a].d;return b}
 // Erster und letzter Handelstag (nach dem Kalender) eines Monats 'YYYY-MM'
 function mWdays(ym){let f=ym+'-01',l=monthEnd(ym);while(!htKal(f))f=addDays(f,1);while(!htKal(l))l=addDays(l,-1);return [f,l]}
 // Tage (Handelstage im Fenster: htListe, Tage mit Trade sind immer dabei), Wochen oder Monate, die das Fenster schneiden. Je Periode: Trades, Zahl der Positionen,
@@ -15189,7 +15204,7 @@ function exportXlsx(){
 // Schließungen, wenn vorher zwei Eröffnungen offen waren (mehrere Positionen gleichzeitig) oder nach einer Eröffnung zwei Schließungen
 // kommen (Teilschließung). Gibt eine Map 'Konto|Schließzeit|Symbol' → Eröffnungszeit oder null zurück.
 function holdOpens(rows){
-  const g=new Map();for(const r of rows){if(!isTrade(r))continue;const k=r.a+'|'+r.x.sym;if(!g.has(k))g.set(k,[]);g.get(k).push(r)}
+  const g=new Map();for(const r of rows){if(!tradeZeile(r))continue;const k=r.a+'|'+r.x.sym;if(!g.has(k))g.set(k,[]);g.get(k).push(r)}
   const out=new Map();
   for(const l of g.values()){
     l.sort((p,q)=>p.x.t<q.x.t?-1:p.x.t>q.x.t?1:(+p.x.id||0)-(+q.x.id||0));
@@ -15944,8 +15959,8 @@ function renderTabs(st){
 }
 // Rückfrage zu × am Konto nennt die Buchungen mit Zeitraum und deine Angaben, die mit dem Konto wegfallen. Name, Trading
 // Benefit und „Invested“ stehen nur im Tool, ein neu geladener Report bringt sie nicht zurück (Antworten zur Prüfung der Kontostände fallen auch weg).
-// „vom …“ aus der Wurzel kontoBeginn
-function accDelTxt(a){const A=S.accounts[a]||{},rs=(window.__rows||[]).filter(r=>r.a===a),n=rs.length,kb=kontoBeginn(rs)[a];
+// „vom …“ ist die erste Buchung, die wegfällt (auch eine Eröffnung vor dem Kontobeginn), nicht der Kontobeginn
+function accDelTxt(a){const A=S.accounts[a]||{},rs=(window.__rows||[]).filter(r=>r.a===a),n=rs.length,kb=rs.reduce((m,r)=>!m||r.d<m?r.d:m,'');
   const own=[A.name?'der Name':'',A.factor?'der Trading Benefit':'',A.invNow!=null?'der Wert für „Invested“':''].filter(Boolean),and=L=>L.length>1?L.slice(0,-1).join(', ')+' und '+L[L.length-1]:L[0]||'';
   return `Konto ${a}${A.name?` „${A.name}“`:''} entfernen?\n\n`+[n?`Dabei ${n===1?`fällt 1 Buchung vom ${fD(kb)}`:`fallen ${fI.format(n)} Buchungen vom ${fD(kb)} bis ${fD(rs[n-1].d)}`} weg.`:'',
     own.length?`Auch ${and(own)}, ${own.length===1?'den':'die'} du eingetragen hast, ${own.length===1?'fällt':'fallen'} weg.`:'','Auswertung und Steuer rechnen danach ohne dieses Konto.',
@@ -17490,7 +17505,7 @@ function renderStats(rows){
   // MW = diese Wochen (Montag)
   const XR=!rg.bad&&(FW.cw||FW.ganz)?RA.filter(r=>inRg0(r)&&(FW.leer||!inRg(r))):[],MW=new Set(XR.map(r=>r.wk));
   // Investition der gewählten Konten zum Zeitpunkt jedes Trades (Scope 'sel')
-  for(const r of [...R,...XR]){if(!isTrade(r))continue;r.cS=invSumme(sel,r.x.t,'usd')}
+  for(const r of [...R,...XR]){if(!tradeZeile(r))continue;r.cS=invSumme(sel,r.x.t,'usd')}
   // was die Auswertung zählt (zaehlSig), für die Zeile oben in der Karte „Meilensteine“ (msNote); Fenster wie unten (cntWin)
   // Datenstand und Fenster der gewählten Konten aus dem Baustein zaehlFenster
   const ZF=zaehlFenster(RA,sel,rg.from,rg.to);
@@ -17701,8 +17716,8 @@ function renderStats(rows){
   // Matrix
   let xh=`<tr><th>Konto${SM0}</th>${yms.map(m=>{const x=mSpan(m);return `<th>${m.slice(5)}/${m.slice(2,4)}${x?smx(gl('rand',x)):SM0}</th>`}).join('')}<th>Summe${SM0}</th></tr>`;
   const mx=z=>sw(mon(z.nV),mon(z.nN));
-  // In Monaten vor dem Kontobeginn (Wurzel kontoBeginn, erste Buchung im MT5-Report) steht „–“ statt „0,00“,
-  // in beiden PF-Stellungen, wie andere Stellen der Auswertung ohne Wert (normaler Strich). Ab dem Monat der ersten Buchung eine Zahl, auch 0,00.
+  // In Monaten vor dem Kontobeginn (Wurzel kontoBeginn, erste Einzahlung) steht „–“ statt „0,00“,
+  // in beiden PF-Stellungen, wie andere Stellen der Auswertung ohne Wert (normaler Strich). Ab dem Monat des Kontobeginns eine Zahl, auch 0,00.
   // Nur der Anfang zählt; Monate nach der letzten Buchung bleiben, wie sie waren. Zeile und Spalte „Summe“ unverändert.
   const KB=kontoBeginn(rows);
   for(const a of sel){const km=(KB[a]||'').slice(0,7);xh+=`<tr><td class="acc">${accCell(a)}</td>${yms.map(m=>`<td>${km&&m<km?sw('–','–'):mx(pfz(R.filter(r=>r.a===a&&r.ym===m)))}</td>`).join('')}<td><b>${mx(pfz(R.filter(r=>r.a===a)))}</b></td></tr>`}
@@ -18037,7 +18052,10 @@ function shortLabel(k,res,withYear){
   if(res==='day'){const [,m,d]=k.split('-');return `${d}.${m}.`+(withYear?yy:'')}
   return `KW ${isoWeek(k)}`+(withYear?` ’${yy}`:'');
 }
-const isTrade=r=>r.cat==='close'||r.cat==='open';
+// Trade-Zeile für Tage, Zeiträume, gezähltes Fenster und Investition am Anfang: Schließung oder Eröffnung, ohne die Eröffnungen vor dem
+// Kontobeginn (vorB, aus addAnalysis). tradeZeile nimmt alle Eröffnungen (Investition je Trade, Haltedauer).
+const isTrade=r=>(r.cat==='close'||r.cat==='open')&&!r.vorB;
+const tradeZeile=r=>r.cat==='close'||r.cat==='open';
 // Trades nach Tag, Woche oder Monat gruppieren. In den Grafiken kommen nur Zeiträume vor, in denen mindestens ein Trade liegt.
 function byBucket(rows,res){const m=new Map();for(const r of rows){if(!isTrade(r))continue;const k=bucketKey(r,res);if(!m.has(k))m.set(k,[]);m.get(k).push(r)}return m}
 // Wert einer Gruppe von Trades: Betrag = Gewinn in der Währung des Schalters, % = Summe der Trade-Renditen auf die Investition der gewählten Konten.
