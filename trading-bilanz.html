@@ -15391,9 +15391,12 @@ function xlsxAll(rows,o){
   // „Hochs und Tiefs“. Die laufende Woche ist damit auch hier nie ganz, ein Monat mit ihren Trades auch nicht.
   const fullOf=res=>new Map(periods(rows,win,res,'all',cw).map(p=>[p.key,p.full]));
   const fullW=fullOf('week'),fullM=fullOf('month');
-  const wochen=xlWochen(rows,{keys:[...new Set([...rows.map(r=>r.wk),...winKeys(win,'week')])].sort(),z:pfz,nach:{h:XPF,v:z=>z.tax},pw:true,mehr:newCols('ganze Woche'),
+  // Eröffnungen vor dem Kontobeginn (r.vorB) bringen keine eigene Woche und keinen eigenen Monat, wie die Listen der Auswertung und das
+  // Blatt „Tage“; eine Woche oder ein Monat nur mit einer Ein- oder Auszahlung bleibt. Die Summe zählt weiter alle Buchungen.
+  const zeitBuch=rows.filter(r=>!r.vorB);
+  const wochen=xlWochen(rows,{keys:[...new Set([...zeitBuch.map(r=>r.wk),...winKeys(win,'week')])].sort(),z:pfz,nach:{h:XPF,v:z=>z.tax},pw:true,mehr:newCols('ganze Woche'),
     item:(w,rr)=>({zu:pfz(u(rr)),end:addDays(w,6),td:htListe(w,addDays(w,6),win,byD).length,full:!!fullW.get(w)}),fertig:cum});
-  const monate=xlMonate(rows,{keys:[...new Set([...rows.map(r=>r.ym),...winKeys(win,'month')])].sort(),z:pfz,nach:{h:XPF,v:z=>z.tax},pw:true,mehr:newCols('ganzer Monat'),
+  const monate=xlMonate(rows,{keys:[...new Set([...zeitBuch.map(r=>r.ym),...winKeys(win,'month')])].sort(),z:pfz,nach:{h:XPF,v:z=>z.tax},pw:true,mehr:newCols('ganzer Monat'),
     item:(m,rr)=>({zu:pfz(u(rr)),end:monthEnd(m),td:htListe(m+'-01',monthEnd(m),win,byD).length,full:!!fullM.get(m)}),fertig:cum,
     ...(o.cxOn!==false?{krypto:m=>C.byM[m]||0,kryptoSumme:(k=>k.gain+k.loss)(kxSumme(C,null))}:{}),
     summeMehr:T=>{const TU=pfz(RU);return ['','','','',X.EB(T.nN),ret(rows,false),ret(rows,true),'',dd(rows,false),dd(rows,true),X.N(TU.res),X.N(TU.fee),X.N(TU.pw),X.N(TU.nN),'']}});
@@ -19414,7 +19417,7 @@ $('btn-boot-wipe').onclick=()=>$('btn-wipe').onclick();
 // Ein Klick daneben schließt die Rückfrage wie „Abbrechen“, auch aus dem Hinweis beim Start.
 $('btn-wipe').onclick=async()=>{if(!(await askBox({title:'Alles löschen',text:'Wirklich alle Daten aus diesem Browser löschen?',ok:'Alles löschen',danger:true,more:ASK_BK})))return;BOOT_BAD=false;S=blank();steuerAusNeu(S);S.ui.tab='reports';save(true);try{sessionStorage.setItem(KEY+'-wiped','1')}catch(e){}location.reload()};
 // Version und Datum: bei der Weitergabe auf 1.0 und den Tag der Weitergabe setzen
-const VERSION='0.247',VDATE='05.12.2026',DL_URL='https://trading-bilanz.github.io';
+const VERSION='0.250',VDATE='05.12.2026',DL_URL='https://trading-bilanz.github.io';
 /* ================= TEXTE ZUM TAUSCHEN =================
    KOMMT: Punkte der Karte „Was vielleicht noch kommt“ im Reiter „Resonanz“, je Punkt ein Text in Anführungszeichen, getrennt mit Komma,
    z. B. const KOMMT=['Erster Punkt','Zweiter Punkt']. Solange die Liste leer ist, ist die ganze Karte unsichtbar.
