@@ -3890,6 +3890,8 @@ async function loadFiles(files){
   // ein übernommener Tagesbericht vom Handy zählt wie neue Buchungen (grüne Meldung, fehlende Kurse laden)
   const hyN=hy.reduce((s,m)=>s+(m.ok?m.n:0),0);
   msg('loadmsg',added||dup||hyN?'ok':'warn',out.join('<br>'));
+  // Ein neuer Report löscht den Platz, den die Auswertung bei einer Auswahl ohne Trades gemerkt hat (fltRender)
+  if(added||upd||hyN)leerMerkWeg();
   render();
   if(added||hyN) autoRates();
   return {n:nOk,added,dup,upd,curBad,hy,nw:nw.filter(a=>S.accounts[a]&&!(S.accounts[a].factor>0))};
@@ -16467,13 +16469,15 @@ function cardTitle(c){const h=c.querySelector('.sthd>h2,h2').cloneNode(true);h.q
 function tocJump(id){const c=$(id);if(!c||!c.getClientRects().length)return;unfold(c);updateNavH();scrollUnder(c)}
 // drei Gruppen im Menü (ohne Überschriften, mit Linien). Eine Karte, die hier fehlt, kommt in eine letzte Gruppe.
 const TOC_GRP=[['st-ov','st-graf','st-hl','st-avg','st-ms'],['st-week','st-month','st-acc','st-matrix'],['real-card','st-calc']];
-// „Du bist hier“: die Karte, die direkt unter der Filterzeile beginnt oder dort gerade durchläuft, also die erste sichtbare Karte, deren
-// Unterkante unter der Linie liegt (sichtbare Unterkante der Filterzeile, am Handy auch bei ausgeblendeten Reitern). Liegt die Linie in der
-// Lücke zwischen zwei Karten, gilt die nächste darunter; ganz oben auf der Seite „Überblick“. Neu bestimmt beim Öffnen und beim Scrollen (fpFit).
-function tocHere(){const y=navBottom()+0.5,c=tocCards().find(c=>c.getBoundingClientRect().bottom>y);return c?c.id:null}
+// „Du bist hier“: die Karte aus stelleHier (Wurzel für „die Karte, bei der man ist“). Neu bestimmt beim Öffnen und beim Scrollen (fpFit).
+function tocHere(){const a=stelleHier();return a?a.el.id:null}
 function tocMark(){const id=tocHere();for(const b of $('fp-toc').querySelectorAll('[data-toc]')){if(b.dataset.toc===id)b.setAttribute('aria-current','location');else b.removeAttribute('aria-current')}}
 // „Alle zuklappen“ und „Alle aufklappen“: Aktionen wie in „Aufklappen ▾“, der Zustand jeder Karte wird gespeichert
-function tocAll(zu){S.ui.fold=S.ui.fold||{};for(const c of tocCards()){c.classList.toggle('closed',zu);S.ui.fold[c.dataset.fold]=zu}save();updateNavH();hbFit();if(!zu)hcAll()}
+// Die Karte, bei der man ist (stelleHier), bleibt an ihrer Stelle (keepAnchor). Klappt sie selbst zu, während man mitten in ihr ist, bleibt ihr
+// Titel genau dort stehen, wo der stehende Titel war; die Karten darunter rücken nach.
+function tocAll(zu){const a=stelleHier(),h=a&&a.el.querySelector('.sthd'),ht=h&&a.top<navBottom()?h.getBoundingClientRect().top:null;
+  S.ui.fold=S.ui.fold||{};for(const c of tocCards()){c.classList.toggle('closed',zu);S.ui.fold[c.dataset.fold]=zu}save();updateNavH();hbFit();if(!zu)hcAll();
+  if(a&&ht!=null&&a.el.classList.contains('closed'))titelHalten(h,ht);else keepAnchor(a)}
 /* ---------------- Ein Baustein für beide Konten-Auswahlen ----------------
    Konten der Filterzeile (fp-acc, S.ui.flt.off) und Konten für Meilensteine (fp-msk, S.ui.ms.off) kommen aus denselben Funktionen, damit jede
    Änderung beide trifft: oben „Alle“, je Konto ein Häkchen und „nur dieses“ (wird es eng, „nur“,
@@ -16489,10 +16493,12 @@ function accPickUpd(w){const K=ACC_PICK[w],p=$('fp-'+w),all=Object.keys(S.accoun
   p.querySelectorAll(`[data-${K.d.acc}]`).forEach(i=>{i.checked=sel.includes(i.getAttribute('data-'+K.d.acc));i.disabled=i.checked&&sel.length===1});
   const b=p.querySelector(`[data-${K.d.all}]`);if(b)b.disabled=sel.length===all.length}
 // Klick auf „Alle“ oder „nur dieses“ in einem der beiden Menüs; true, wenn der Klick dorthin gehörte
+// Neu zeichnen nach einer Wahl: die Konten der Filterzeile halten die Stelle (fltRender), die Konten der Karte „Meilensteine“ nicht
+function accPickRender(K){if(K===ACC_PICK.acc)fltRender();else render()}
 function accPickClick(e){const p=e.target.closest&&e.target.closest('#fp-acc,#fp-msk');if(!p)return false;const K=ACC_PICK[p.id.slice(3)];
   if(e.target.closest('[data-accgo]')){e.preventDefault();accGo();return true}
-  if(e.target.closest(`[data-${K.d.all}]`)){K.set(Object.keys(S.accounts));render();return true}
-  const o=e.target.closest(`[data-${K.d.only}]`);if(o){K.set([o.getAttribute('data-'+K.d.only)]);render();return true}
+  if(e.target.closest(`[data-${K.d.all}]`)){K.set(Object.keys(S.accounts));accPickRender(K);return true}
+  const o=e.target.closest(`[data-${K.d.only}]`);if(o){K.set([o.getAttribute('data-'+K.d.only)]);accPickRender(K);return true}
   return false}
 // Link „Reports“ im Satz „Namen vergibst du unter Reports.“: Menü zu, Reiter Reports, Karte „Deine Konten“
 // aufgeklappt direkt unter den Reitern (wie ein Sprung aus dem Menü „Inhalt“, scrollUnder), dann leuchtet sie auf
@@ -16501,7 +16507,7 @@ function accGo(){const c=$('acc-card');glClose();closeFpanel();S.ui.tab='reports
   aufleuchten(c)}
 // Häkchen: gerechnet von den gezählten Konten aus (so geht es auch nach einer leeren Auswahl richtig weiter)
 function accPickChange(e){const t=e.target,p=t.closest&&t.closest('#fp-acc,#fp-msk');if(!p)return false;const K=ACC_PICK[p.id.slice(3)],a=t.getAttribute('data-'+K.d.acc);if(!a)return false;
-  const on=K.sel().filter(x=>x!==a);if(t.checked)on.push(a);K.set(on);render();return true}
+  const on=K.sel().filter(x=>x!==a);if(t.checked)on.push(a);K.set(on);accPickRender(K);return true}
 /* Zeitraum-Menü (ein Baustein für die Auswertung und den Reiter Wallet). Die Wahlen kommen aus der Liste des Orts (ZR_WAHL), je Gruppe ein
    Block mit dünner Linie dazwischen. Die Jahre mit Daten (ys) stehen in einer Zeile „Jahr:“ als Knöpfe, die bei Platzmangel umbricht. Jeder
    Knopf ist ein Optionsfeld derselben Gruppe nm (frange bzw. wrange), nur als Knopf gezeichnet: Pfeiltasten und Vorlesetext („Jahr 2026“)
@@ -17370,7 +17376,7 @@ function stSortBtns(){for(const [id,k,c] of [['wk-sort','wkSort','st-week'],['mo
   b.textContent=hbSortT(hbOf(c).t,nw);b.setAttribute('aria-label','Sortierung: '+(nw?'neueste oben, umschalten':'älteste oben, umschalten'))}}
 function renderStats(rows){
   stSortBtns();
-  const ok=guard('stats-guard');$('stats-body').style.display=ok?'':'none';if(!ok){CW=null;CW_IN=false;ZW_CUT={cw:false,ganz:false};OV_X=OV_B=null;renderFbar(false);return}
+  const ok=guard('stats-guard');$('stats-body').style.display=ok?'':'none';if(!ok){AW_LEER=false;CW=null;CW_IN=false;ZW_CUT={cw:false,ganz:false};OV_X=OV_B=null;renderFbar(false);return}
   const all=Object.keys(S.accounts).sort();const sel=fltAccs();const selSet=new Set(sel);const allSel=sel.length===all.length;MISS_SEL=sel;
   // PF-Schalter: ex = PF verteilt (PF anteilig bei den Trades, in der laufenden Woche ausgerechnet), sonst PF laut MT5
   const ex=S.ui.flt.pf==='ex',mode=ex?'nach PF':'vor PF',key=ex?'exE':'eur';
@@ -17446,7 +17452,7 @@ function renderStats(rows){
     <tr><td>${gl('echt','Rendite seit Start')}</td><td>${RM.ein?fP.format((allTax.resUsd+allTax.feeUsd)/RM.ein):'–'}</td></tr>
     ${RM.fremd?`<tr><td class="small">${gl('fremd','nicht mitgezählt')}</td><td class="small">${m(RM.fremd,RM.fremdE)}</td></tr>`:''}`}
   // Keine Trades im Zeitraum: ein Satz statt Kacheln und Tabellen
-  const empty=rg.bad||!R.some(isTrade);
+  const empty=rg.bad||!R.some(isTrade);AW_LEER=empty;
   $('stats-empty').innerHTML=rg.bad?`<div class="msg warn">${fltBadMsg()}</div>`:empty?'<div class="card"><p style="margin:0">In diesem Zeitraum gibt es bei den gewählten Konten keine Trades.</p></div>':'';
   for(const id of ['st-ov','st-avg','st-graf','st-hl','st-acc','st-month','st-week','st-matrix','st-calc'])$(id).style.display=empty?'none':'';
   if(empty){grafRedraw=null;OV_X=OV_B=null;return}
@@ -17674,7 +17680,7 @@ function renderHL(G,AK,h){
   // Die Serie zählt ab ihrem echten Beginn. Liegt er vor dem Zeitraum (r.vor), steht das Datum als
   // Text ohne Link (die Zeile in „Pro Woche“ gibt es dann nicht). Lief sie nach dem Zeitraum weiter, steht der Zusatz als zweite kleine Zeile.
   const runAb=(r,k,key)=>r.vor?'ab '+dS(r.s.d):jlink(k,key,'ab '+dS(r.s.d)),runZ=r=>r.weiter?sm(esc(serMehr(r.voll,r.lauf))):'';
-  const runT=(r,bf)=>r?String(r.n)+sm(runAb(r,'t',r.s.key)+(bf?bf(r):''))+runZ(r):'–';
+  const runT=(r,none,bf)=>r?String(r.n)+sm(runAb(r,'t',r.s.key)+(bf?bf(r):''))+runZ(r):none;
   const runD=(r,t,none,bf)=>r?`${r.n} ${t}`+sm(runAb(r,'d',r.s.d)+(bf?bf(r):''))+runZ(r):none;
   const most=(m,none,bf)=>m?mostTxt(m)+sm(jlink('w',m.first.w,wkSub(m.first.w))+(bf?bf(m):'')):none;
   const noW='–<span class="sm hlno">noch keine ganze Woche</span>';
@@ -17684,8 +17690,8 @@ function renderHL(G,AK,h){
     `<tr><td>Anzahl</td><td>${share(G.nW)}</td><td>${share(G.nL)}</td></tr>`+
     `<tr><td>Ø${pfS}</td>${cellU((s,u)=>Fu(u)(s.avgW[u]))}${cellU((s,u)=>Fu(u)(s.avgL[u]))}</tr>`+
     `<tr><td>${pct?gl('groesst','Größter'):'Größter'}${pfS}</td>${cellU((s,u)=>ext(s.bigW[u],lT,u))}${cellU((s,u)=>ext(s.bigL[u],lT,u))}</tr>`+
-    `<tr><td>Am Stück</td><td>${runT(G.runW,r=>msBf('h:rg',['rg','jrg'],r.s.key))}</td><td>${runT(G.runL)}</td></tr>`+
-    `<tr><td>${gl('meiste','Meiste pro Woche')}</td><td>${most(G.mostW,'kein Gewinn-Trade',m=>msBf('h:mw',['mw','jmw'],m.first.w))}</td><td>${most(G.mostL,'kein Verlust-Trade')}</td></tr>`;
+    `<tr><td>Am Stück</td><td>${runT(G.runW,HL_OHNE.g,r=>msBf('h:rg',['rg','jrg'],r.s.key))}</td><td>${runT(G.runL,HL_OHNE.v)}</td></tr>`+
+    `<tr><td>${gl('meiste','Meiste pro Woche')}</td><td>${most(G.mostW,HL_OHNE.g,m=>msBf('h:mw',['mw','jmw'],m.first.w))}</td><td>${most(G.mostL,HL_OHNE.v)}</td></tr>`;
   $('t-hl2').innerHTML=`<tr><th></th><th>Beste</th><th>Schwächste</th></tr>`+
     `<tr><td>${gl('tag','Handels&shy;tag')}${pfS}</td>${cellU((s,u)=>ext(s.bestD[u],lD,u,act(s,u)?x=>msBf('h:ad',['ad','jd'],x.d):null))}${cellU((s,u)=>ext(s.worstD[u],lD,u))}</tr>`+
     `<tr><td>${gl('ganz','Woche')}${pfS}</td>${cellU((s,u)=>s.bestW[u]?ext(s.bestW[u],lW,u):noW)}${cellU((s,u)=>s.worstW[u]?ext(s.worstW[u],lW,u):noW)}</tr>`+
@@ -17750,6 +17756,9 @@ function fitHL(){
 // am Ende der kleinen Zeile .sm). Er nimmt an beiden Orten keinen Platz ein (.bf-h). Stünde er immer hinter dem
 // Datum, berührte er bei 360 px das Datum der Nachbarspalte.
 const HL_BF_LUFT=6;
+// „Hochs und Tiefs“ ohne Gewinn- bzw. Verlust-Trade: kurze Texte in „Am Stück“ und „Meiste pro Woche“. Die langen Texte des Jahresrückblicks
+// waren die breitesten Zellen und machten bei 360 px beide Spalten breiter (fitHL gibt ihnen dieselbe Breite). Der Jahresrückblick behält sie.
+const HL_OHNE={g:'kein Gewinn',v:'kein Verlust'};
 function hlBfLuft(img,tb){const b=img.getBoundingClientRect();let m=tb.getBoundingClientRect().right-b.right;
   const tw=document.createTreeWalker(tb,NodeFilter.SHOW_TEXT);let nd;
   while((nd=tw.nextNode())){const pe=nd.parentElement;if(!nd.textContent.trim()||pe.closest('.bfw')||!pe.getClientRects().length||getComputedStyle(pe).visibility==='hidden')continue;
@@ -18830,17 +18839,41 @@ function renderKeepFocus(){
     if(info){const ne=document.querySelector(info.sel);if(ne){ne.focus();if(info.st!=null&&typeof ne.setSelectionRange==='function')try{ne.setSelectionRange(info.st,info.en)}catch(e){}}}
   },0);
 }
-// Oberste sichtbare Karte im aktiven Abschnitt und ihr Abstand zum oberen Rand. Nach dem Neuzeichnen bleibt sie an derselben Stelle.
-function scrollAnchor(){
+// Wurzel für „die Karte, bei der man ist“ (Neuzeichnen, „Du bist hier“ im Menü „Inhalt“, Stelle halten bei der Filterzeile und bei „Alle
+// aufklappen“ / „Alle zuklappen“): im offenen Reiter die erste sichtbare Karte mit Kennung, deren Unterkante mehr als 0,5 px unter der Linie liegt
+// (sichtbare Unterkante der stehenden Leisten, am Handy auch bei ausgeblendeten Reitern). Liegt die Linie in der Lücke zwischen zwei Karten,
+// gilt die nächste darunter; ganz oben auf der Seite die erste Karte. Ergebnis: Reiter, Karte und ihre Oberkante.
+function stelleHier(){
   const sec=document.querySelector('main>section.on');if(!sec)return null;
-  const nh=navBottom();
-  for(const c of sec.querySelectorAll('.card[id]')){if(c.offsetParent===null)continue;const b=c.getBoundingClientRect();if(b.bottom>nh)return {tab:S.ui.tab,el:c,top:b.top}}
+  const y=navBottom()+0.5;
+  for(const c of sec.querySelectorAll('.card[id]')){if(!c.getClientRects().length)continue;const b=c.getBoundingClientRect();if(b.bottom>y)return {tab:S.ui.tab,el:c,top:b.top}}
   return null;
 }
 function keepAnchor(a){if(!a||a.tab!==S.ui.tab||a.el.offsetParent===null)return;const d=a.el.getBoundingClientRect().top-a.top;if(Math.abs(d)>0.5)window.scrollBy(0,d)}
+// Titel h wieder auf die Höhe y setzen. Zweimal gemessen, weil ein stehender Titel nach dem ersten Schritt seine Lage wechseln kann.
+function titelHalten(h,y){for(let i=0;i<2;i++){const d=h.getBoundingClientRect().top-y;if(Math.abs(d)<=0.5)break;window.scrollBy(0,d)}}
+/* Stelle halten bei einem Wechsel in der Filterzeile der Auswertung (Konten, Zeitraum mit Häkchen, PF, Währung). fltRender zeichnet mit render()
+   wie jede Änderung und hält danach die Stelle; render() selbst hält wie immer die Oberkante der Karte, bei der man ist (keepAnchor).
+   - Auswahl mit Trades vorher und nachher (und leer zu leer): Begann die Karte unter der Filterzeile, bleibt ihre Oberkante. War man mitten in ihr,
+     bleibt der Abstand in die Karte hinein, solange unter ihrem stehenden Titel noch etwas von ihr zu sehen ist; sonst steht ihr Titel unter der
+     Filterzeile (scrollUnder). Reicht die Seite nicht, steht er so weit oben wie möglich.
+   - Wechsel in eine Auswahl ohne Trades (AW_LEER aus renderStats): Das Tool merkt sich die Karte (LEER_MERK), sonst nichts. Bei weiteren leeren
+     Auswahlen bleibt der gemerkte Platz. Stand die erste Karte noch unter der Filterzeile (ganz oben), merkt es sich 'oben'.
+   - Wieder Trades: Der Titel der gemerkten Karte steht unter der Filterzeile; fehlt sie, die nächste sichtbare darunter, sonst ganz nach oben.
+     Bei 'oben' geht die Seite ganz nach oben. Danach ist nichts mehr gemerkt.
+   Nichts leuchtet auf. Ein neuer Report und „Sicherung laden“ löschen den gemerkten Platz (leerMerkWeg); andere Neuzeichnungen ändern ihn nicht. */
+let AW_LEER=false,LEER_MERK=null;
+function leerMerkWeg(){LEER_MERK=null}
+function fltRender(){const a=stelleHier(),warLeer=AW_LEER,oben=!a||(a.el===tocCards()[0]&&a.top>=navBottom());render();if(S.ui.tab!=='stats')return;
+  if(!warLeer&&AW_LEER){LEER_MERK=oben?'oben':a.el.id;return}
+  if(warLeer&&!AW_LEER&&LEER_MERK){const m=LEER_MERK;LEER_MERK=null;if(m==='oben'){window.scrollTo(0,0);return}
+    const L=[...$('s-stats').querySelectorAll('.card.fold')],i=L.findIndex(c=>c.id===m),c=L.slice(Math.max(0,i)).find(c=>c.getClientRects().length);
+    if(c)scrollUnder(c);else window.scrollTo(0,0);return}
+  if(!a||a.tab!=='stats'||!a.el.getClientRects().length||a.top>=navBottom())return;
+  const h=a.el.querySelector('.sthd'),b=a.el.getBoundingClientRect().bottom;if(b<=navBottom()+(h?h.getBoundingClientRect().height:0)+0.5)scrollUnder(a.el)}
 function render(){
   jumpLeave();   // Sprung-Link #resonanz (Begrüßung nachholen, Adresszeile aufräumen)
-  RV=null;const anc=scrollAnchor();
+  RV=null;const anc=stelleHier();
   // Die Buchungen entstehen vor den Reitern, weil der Reiter „Auswertung“ einen Schmetterling tragen kann (msCheck merkt, was neu ist)
   const rows=enrich();addAnalysis(rows);
   // zwei Listen aus der einen Wurzel enrich. rows = die Buchungen der MT5-Reports für alles außer
@@ -19098,7 +19131,7 @@ $('fbar').addEventListener('change',e=>{const t=e.target,f=S.ui.flt;if(accPickCh
   else if(t.id==='f-ganzw')f.ganzW=t.checked;
   else if(t.id==='f-zd')f.zeroDays=t.checked;
   else return;
-  save();render()});
+  save();fltRender()});
 $('fbar').addEventListener('click',e=>{const t=e.target;
   if(t.classList.contains('f-done')){closeFpanel();return}
   // „Wozu?“ und „Was heißt das?“ klappen nur die Erklärung auf und zu, das Häkchen bleibt, das Menü bleibt offen
@@ -19300,9 +19333,12 @@ async function bkLoad(f,o){o=o||{};
   catch(err){console.warn('Sicherung laden:',err);S=old;SAVE_OFF=false;SAVE_DUE=false;RV=null;try{foldsSetzen()}catch(e2){console.warn(e2)}try{render()}catch(e2){console.warn(e2)}
     bad(`Die Sicherung „${esc(f.name)}“ ließ sich nicht laden. Sie ist vielleicht beschädigt. Deine bisherigen Daten sind unverändert. Probiere eine andere Sicherung.`);return false}
   // Ein noch offener Toast („Rückgängig“) gehört zum alten Stand: schließen, sonst nähme „Rückgängig“ das Laden zurück
-  SAVE_OFF=false;SAVE_DUE=false;if(BOOT_BAD){BOOT_BAD=false;BOOT_RAW='';modalOn($('boot-modal'),false)}save(true);toastHide();rateGoneToast();
+  SAVE_OFF=false;SAVE_DUE=false;if(BOOT_BAD){BOOT_BAD=false;BOOT_RAW='';modalOn($('boot-modal'),false)}save(true);toastHide();rateGoneToast();leerMerkWeg();
   const nA=Object.keys(S.accounts).length,nD=Object.keys(S.deals).length;
-  msg('datamsg','ok',`Sicherung geladen: ${nA} ${nA===1?'Konto':'Konten'}, ${nD} ${nD===1?'Buchung':'Buchungen'}.`);return true}
+  msg('datamsg','ok',`Sicherung geladen: ${nA} ${nA===1?'Konto':'Konten'}, ${nD} ${nD===1?'Buchung':'Buchungen'}.`);
+  // Fehlende Kurse wie beim Start: mit dem Häkchen „Fehlende Kurse automatisch laden“, nur wenn Kurse fehlen. Die Liste der schon versuchten
+  // Lücken gilt für den alten Stand, deshalb versucht es das Tool für die geladene Sicherung neu.
+  AUTO_DONE.clear();autoRates();return true}
 $('restorefile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{await bkLoad(f)}finally{e.target.value=''}};
 // G-54: Hinweis beim Start, wenn sich der gespeicherte Stand nicht laden ließ. Die Knöpfe gehen dieselben Wege wie im Reiter „Sicherung“.
 // erster Satz nur „Lade eine Sicherung …“ (der Titel sagt schon, dass der Stand sich nicht laden ließ)
@@ -19316,7 +19352,7 @@ $('btn-boot-wipe').onclick=()=>$('btn-wipe').onclick();
 // Ein Klick daneben schließt die Rückfrage wie „Abbrechen“, auch aus dem Hinweis beim Start.
 $('btn-wipe').onclick=async()=>{if(!(await askBox({title:'Alles löschen',text:'Wirklich alle Daten aus diesem Browser löschen?',ok:'Alles löschen',danger:true,more:ASK_BK})))return;BOOT_BAD=false;S=blank();steuerAusNeu(S);S.ui.tab='reports';save(true);try{sessionStorage.setItem(KEY+'-wiped','1')}catch(e){}location.reload()};
 // Version und Datum: bei der Weitergabe auf 1.0 und den Tag der Weitergabe setzen
-const VERSION='0.254',VDATE='05.12.2026',DL_URL='https://trading-bilanz.github.io';
+const VERSION='0.256',VDATE='05.12.2026',DL_URL='https://trading-bilanz.github.io';
 /* ================= TEXTE ZUM TAUSCHEN =================
    KOMMT: Punkte der Karte „Was vielleicht noch kommt“ im Reiter „Resonanz“, je Punkt ein Text in Anführungszeichen, getrennt mit Komma,
    z. B. const KOMMT=['Erster Punkt','Zweiter Punkt']. Solange die Liste leer ist, ist die ganze Karte unsichtbar.
