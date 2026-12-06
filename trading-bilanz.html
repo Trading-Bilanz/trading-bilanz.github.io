@@ -504,7 +504,7 @@ button.zlink{border:0;background:none;padding:0;font:inherit;cursor:pointer}
    (ohne Komma), „11“ / klein „von 15“, „läuft noch,“ / „jetzt 14“, „lief weiter“ / „bis 10“. Ohne .hlu steht alles in einer Zeile. */
 #st-hl .hlw.hlu .hlz{display:block}
 #st-hl .hlw.hlu .hlk{display:block;font-size:var(--fs-xxs);color:var(--muted)}
-#st-hl .hlw.hlu .hlc{display:none}
+#st-hl .hlw.hlu .hlkom{display:none}
 @media (max-width:520px){#st-hl .tscroll th,#st-hl .tscroll td{padding-left:5px;padding-right:5px}#st-hl table{font-size:var(--fs-s)}#st-hl th{font-size:var(--fs-xs)}}
 /* „Dein echtes Geld“: Beschriftung darf umbrechen, Beträge nur vor „USD“ bzw. „€“ (erst bei sehr großer Schrift), so passt die Tabelle
    auch am Handy ohne seitliches Scrollen */
@@ -16322,7 +16322,7 @@ const ganzWOn=()=>ZW_CUT.ganz;
 // Zusatz zum Zeitraum für Druckzeile, Grafik und Vorlesetext: „nur ganze Wochen“, „ohne laufende Woche“ oder ''
 const fltZusatz=()=>ganzWOn()?'nur ganze Wochen':nocwOn()?'ohne laufende Woche':'';
 // Offenes Menü: 'range', 'acc', 'pf', 'cur' (Filterzeile), 'wk' (Aufklappen in „Pro Woche“), 'u1'/'u2'/'u3' (Rendite/Betrag),
-// im Reiter Wallet (WALLET_DD): 'vs'/'va'/'vw' (Filter von „Alle Vorgänge“), 'tf'/'cf'/'ff' (Kartenfilter), 'wr' (Zeitraum der Wallet-Seite), oder null
+// im Reiter Wallet (WALLET_DD): 'vs'/'va'/'vw' (Filter von „Alle Vorgänge“), 'wr' (Zeitraum der Wallet-Seite), oder null
 let FP_OPEN=null;
 // Die drei Knöpfe Rendite/Betrag (Überblick, „Hochs und Tiefs“, „Pro Konto“), alle schalten S.ui.unit
 const UNIT_DD=['u1','u2','u3'];
@@ -16340,18 +16340,14 @@ const VG_ST_OPTS=()=>{const rg=wRange(),U=new Set([...vgBuild(S).filter(v=>!v.d|
 // Filtermenüs im Reiter Wallet wie die Konto-Auswahl der Auswertung: oben „Alle“, je Eintrag ein Häkchen und rechts „nur diese“
 const fltAll=k=>`<div class="row" style="gap:6px;margin:0 0 6px"><button type="button" class="btn fall" data-cfall="${k}">Alle</button></div>`;
 const fltOpt=(k,v,l,cls,h)=>`<div class="facc${cls?' '+cls:''}"><label class="fopt"><input type="checkbox" data-cf="${k}" value="${esc(v)}"><span>${h||esc(l)}</span></label><button type="button" class="fonly" data-cfonly="${k}|${esc(v)}">nur diese</button></div>`;
-const CX_GRPN={zu:'Coins kamen dazu',weg:'Coins gingen weg',zw:'Zwischen deinen Wallets'};
+// Einträge der Filter von „Alle Vorgänge“ ('vs', 'va', 'vw'); für andere Menüs keine
 function cfGroups(w){const ws=S.wallets.map(x=>[x,x]);
   if(w==='vs')return [{k:'st',t:'Status',opts:VG_ST_OPTS()}];
   // nur Einträge mit mindestens einem Vorgang
   if(w==='va'){const U=new Set(vgBuild(S).flatMap(vgArtKs));return [{k:'art',t:'Art',opts:VG_ARTS.filter(a=>U.has(a[0])).map(([k,l])=>[k,l])}]}
   // nur Wallets mit mindestens einem Vorgang
   if(w==='vw'){const U=new Set(vgBuild(S).flatMap(vgWs));return [{k:'w',t:'Wallet',opts:ws.filter(([x])=>U.has(x))}]}
-  if(w==='tf')return [{k:'art',t:'Art',opts:[['ein','Einzahlung'],['aus','Auszahlung']]},{k:'w',t:'Wallet',opts:ws}];
-  if(w==='cf')return [{k:'grp',t:'Was',opts:Object.entries(CX_GRPN)},{k:'w',t:'Wallet',opts:ws}];
-  // Bewegungen aus der Wallet-Datei (verdächtige zählen als offen)
-  if(w==='wf')return [{k:'st',t:'Status',opts:[['open','offen'],['zu','zugeordnet'],['ign','ignoriert']]},{k:'w',t:'Wallet',opts:ws},{k:'net',t:'Netzwerk',opts:[...new Set(Object.values(S.wtx).map(m=>m.net))].map(n=>[n,wNet(n)])}];
-  return [{k:'w',t:'Wallet',opts:ws},{k:'c',t:'Coin',opts:[['USDC','USDC'],['USDT','USDT']]}]}
+  return []}
 const cfOff=(w,k,v)=>(S.ui.cf[CF_KEY[w]][k]||[]).includes(v);
 // Zeitraum der Wallet-Seite: Jahre aus Tag-Daten und eigenen Einträgen
 function walletYears(){return [...new Set([...Object.values(S.tag).map(t=>tagD(t).slice(0,4)),...S.cx.filter(c=>c.date).map(c=>c.date.slice(0,4)),...Object.values(S.wtx).map(m=>m.date.slice(0,4))])].sort()}
@@ -17705,7 +17701,7 @@ function renderHL(G,AK,h){
   const runT=(r,none,bf)=>r?String(r.n)+sm(runAb(r,'t',r.s.key)+(bf?bf(r):''))+runZ(r):none;
   const runD=(r,t,none,bf)=>r?`${r.n} ${t}`+sm(runAb(r,'d',r.s.d)+(bf?bf(r):''))+runZ(r):none;
   // „Meiste pro Woche“: derselbe Text wie mostTxt, mit der Stelle für den Umbruch („11“ / „von 15“, „2“ / „in 3 Wochen“ ohne Komma)
-  const mostH=m=>{const t=mostTxt(m),i=t.indexOf(m.weeks===1?' ':', ');return t.slice(0,i)+(m.weeks===1?'':'<span class="hlc">,</span>')+`<span class="hlk">${t.slice(i+(m.weeks===1?0:1))}</span>`};
+  const mostH=m=>{const t=mostTxt(m),i=t.indexOf(m.weeks===1?' ':', ');return t.slice(0,i)+(m.weeks===1?'':'<span class="hlkom">,</span>')+`<span class="hlk">${t.slice(i+(m.weeks===1?0:1))}</span>`};
   const most=(m,none,bf)=>m?mostH(m)+sm(jlink('w',m.first.w,wkSub(m.first.w))+(bf?bf(m):'')):none;
   const noW='–<span class="sm hlno">noch keine ganze Woche</span>';
   // „Meiste pro Woche“ zählt Trades, deshalb in der Tabelle „Trades“ (Gewinne: meiste Gewinn-Trades, Verluste: meiste Verlust-Trades)
@@ -17810,9 +17806,9 @@ function hlBfPlatz(w){
     // erstes sichtbares Textstück der Zelle außerhalb der kleinen Zeilen: die Zahl
     const tw=document.createTreeWalker(td,NodeFilter.SHOW_TEXT);let nd,zahl=null;
     while((nd=tw.nextNode())){const pe=nd.parentElement;if(nd.textContent.trim()&&!pe.closest('.sm')&&pe.getClientRects().length&&getComputedStyle(pe).visibility!=='hidden'){zahl=nd;break}}
-    // hinter den Rest der ersten Zeile: Teile für die festen Umbrüche (.hlc, .hlk, .hlz), solange sie nicht als eigene Zeile stehen
+    // hinter den Rest der ersten Zeile: Teile für die festen Umbrüche (.hlkom, .hlk, .hlz), solange sie nicht als eigene Zeile stehen
     let ref=zahl;
-    while(zahl&&ref.nextSibling&&ref.nextSibling.nodeType===1&&ref.nextSibling.matches('.hlc,.hlk,.hlz')&&getComputedStyle(ref.nextSibling).display!=='block')ref=ref.nextSibling;
+    while(zahl&&ref.nextSibling&&ref.nextSibling.nodeType===1&&ref.nextSibling.matches('.hlkom,.hlk,.hlz')&&getComputedStyle(ref.nextSibling).display!=='block')ref=ref.nextSibling;
     if(zahl){ref.parentNode.insertBefore(bw,ref.nextSibling);bw.classList.add('bfz')}
   }
 }
