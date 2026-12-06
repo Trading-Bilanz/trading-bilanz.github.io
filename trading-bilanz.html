@@ -487,7 +487,8 @@ button.zlink{border:0;background:none;padding:0;font:inherit;cursor:pointer}
 .hlb{min-width:0}
 .hlw:not(.side)>.hlb+.hlb{margin-top:10px}
 #st-hl h3{margin:6px 0 6px}
-/* Werte, Zahlen und Datumszeilen brechen nie um, nur die Beschriftung (erste Spalte) und der Hinweis „noch keine ganze Woche“ */
+/* Werte, Zahlen und Datumszeilen brechen nie frei um, nur die Beschriftung (erste Spalte) und der Hinweis „noch keine ganze Woche“;
+   feste Umbrüche an fünf Stellen am Handy mit .hlu (unten) */
 #st-hl td{white-space:nowrap}
 #st-hl td:first-child{white-space:normal}
 #st-hl td .sm{white-space:nowrap}
@@ -500,6 +501,11 @@ button.zlink{border:0;background:none;padding:0;font:inherit;cursor:pointer}
 .har{font-size:10px;margin-right:3px;vertical-align:1px}
 .har.up{color:var(--pos)} .har.dn{color:var(--neg)}
 @media (max-width:700px){#st-hl .tscroll th,#st-hl .tscroll td{padding-left:6px;padding-right:6px}}
+/* Feste Umbrüche, nur wenn die Tabellen sonst am Handy nicht passen (fitHL setzt .hlu): „kein Tag“ / „im Minus“, „2“ / klein „in 3 Wochen“
+   (ohne Komma), „11“ / klein „von 15“, „läuft noch,“ / „jetzt 14“, „lief weiter“ / „bis 10“. Ohne .hlu steht alles in einer Zeile. */
+#st-hl .hlw.hlu .hlz{display:block}
+#st-hl .hlw.hlu .hlk{display:block;font-size:var(--fs-xxs);color:var(--muted)}
+#st-hl .hlw.hlu .hlkom{display:none}
 @media (max-width:520px){#st-hl .tscroll th,#st-hl .tscroll td{padding-left:5px;padding-right:5px}#st-hl table{font-size:var(--fs-s)}#st-hl th{font-size:var(--fs-xs)}}
 /* „Dein echtes Geld“: Beschriftung darf umbrechen, Beträge nur vor „USD“ bzw. „€“ (erst bei sehr großer Schrift), so passt die Tabelle
    auch am Handy ohne seitliches Scrollen */
@@ -10257,10 +10263,6 @@ const wlDelAd=w=>Object.keys(S.addr).filter(a=>{const x=S.addr[a];return x&&!x.t
 const wbalTxt=w=>{const L=Object.entries(S.wbal||{}).filter(([k])=>k.slice(0,k.lastIndexOf('|'))===w).map(([k,v])=>fmtNum(v)+' '+k.slice(k.lastIndexOf('|')+1));
   return !L.length?'':L.length===1?`Der eingetragene Kontostand (${L[0]}) fällt dabei weg.`:`Die eingetragenen Kontostände (${L.join(', ')}) fallen dabei weg.`};
 // Offene Zeilen und Dateien einer Börse zählen wie Einträge. Die Meldung sagt, was zu tun ist ('' = nichts hängt daran).
-function wlBxMsg(w){const F=(S.bxF||[]).filter(f=>f.w===w),no=Object.values(S.bxOpen||{}).filter(o=>o&&o.w===w).length;if(!F.length&&!no)return '';
-  const nm=F.map(f=>`„${esc(f.name)}“`).join(', '),zl=`${fI.format(no)} ${no===1?'offene Zeile':'offene Zeilen'}`,one=F.length===1;
-  if(!F.length)return `An dieser Wallet ${no===1?'hängt':'hängen'} noch ${zl} einer Börse. Ordne sie zuerst in „Noch offen“ zu.`;
-  return `An dieser Wallet ${no?`${no===1?'hängt':'hängen'} noch ${zl} ${one?'der Börsen-Datei':'der Börsen-Dateien'} ${nm}`:`${one?'hängt noch die Börsen-Datei':'hängen noch die Börsen-Dateien'} ${nm}`}. Entferne zuerst ${one?'die Börsen-Datei':'die Börsen-Dateien'} unter „＋ Daten“ → „Eingelesene Dateien“.`}
 // Was am Namen einer entfernten Wallet hängt, fällt mit weg: eingetragener Kontostand, Art und Merker Kartenguthaben, Kartengebühr
 // (Altdaten), vorläufige Datei, gemerkte Auszahlungen einer Börse ohne Datei, die Wallet im Filter „Wallet“. Gespeicherte Antworten: naAfterDrop.
 function wlDrop(w){for(const k of Object.keys(S.wbal||{}))if(k.slice(0,k.lastIndexOf('|'))===w)delete S.wbal[k];
@@ -10270,14 +10272,17 @@ function wlDrop(w){for(const k of Object.keys(S.wbal||{}))if(k.slice(0,k.lastInd
   for(const g of Object.values(S.ui.cf||{}))if(g&&Array.isArray(g.w))g.w=g.w.filter(x=>x!==w)}
 // Wallet entfernen. Nennt sie nur noch das Adressbuch: Adressen mitlöschen oder einer anderen Wallet zuordnen.
 // Jede Wallet ohne Vorgänge lässt sich löschen, auch die erste. Tag-Zeilen ohne eigene Wallet (Geschenk, weiß ich noch nicht, Euro) zählen nicht.
-function wlDel(i){const w=S.wallets[i],nt=Object.values(S.tag).filter(t=>t.wallet===w&&!t.wq&&!t.fiat).length,nc=S.cx.filter(c=>c.wallet===w||c.to===w).length,ad=wlDelAd(w);
+function wlDel(i){const w=S.wallets[i],ad=wlDelAd(w);
   const pl=(n,a,b)=>`${fI.format(n)}\u00a0${n===1?a:b}`;
-  // Statt „wird noch verwendet“ eine Rückfrage mit „Umhängen auf …“ und „Mitlöschen“ (wlDelUse), auch für Börsen-Dateien und offene Zeilen
-  if(nt||nc||wlBxMsg(w)){wlDelUse(i);return}
+  // Statt „wird noch verwendet“ eine Rückfrage mit „Umhängen auf …“ und „Mitlöschen“ (wlDelUse), auch für Börsen-Dateien und offene Zeilen.
+  // Dieselbe Rechnung wie die Rückfrage (wlDelPlan): Dateien von DFX.swiss zählen nicht, auch wenn eine eigene Wallet „DFX.swiss“ heißt.
+  const P=wlDelPlan(w);if(P.E.length||P.tag.length||P.bx.length||P.open.length){wlDelUse(i);return}
+  // Dateien von DFX.swiss tragen den Namen des Dienstes; heißt die Wallet genauso, bleiben sie und die Rückfrage sagt das
+  const dx=w===DX_NAME&&(S.bxF||[]).some(f=>f.w===w)?' Die eingelesenen Dateien von DFX.swiss bleiben. Sie gehören zum Dienst DFX.swiss, nicht zu dieser Wallet.':'';
   if(ad.length){const others=S.wallets.filter(x=>x!==w);
     $('walletmsg').innerHTML=`<div class="msg warn">„${esc(w)}“ steht nur noch im Adressbuch (${pl(ad.length,'Adresse','Adressen')}).<div class="row"><button type="button" class="btn" data-wdx="${i}">${ad.length===1?'Adresse auch entfernen':'Adressen auch entfernen'}</button><span>oder zuordnen zu</span><select data-wdt aria-label="Andere Wallet">${others.map(x=>`<option>${esc(x)}</option>`).join('')}</select><button type="button" class="btn" data-wdm="${i}">Zuordnen und Wallet löschen</button></div></div>`;return}
   // Rückfrage mit „Sicherung speichern“
-  askBox({title:'Wallet löschen',text:`Wallet „${w}“ löschen?\n\nSie hat keine Vorgänge und keine Adressen.${wbalTxt(w)?' '+wbalTxt(w):''}`,ok:'Löschen',danger:true,more:ASK_BK}).then(v=>{if(!v||S.wallets[i]!==w)return;
+  askBox({title:'Wallet löschen',text:`Wallet „${w}“ löschen?\n\nSie hat keine Vorgänge und keine Adressen.${wbalTxt(w)?' '+wbalTxt(w):''}${dx}`,ok:'Löschen',danger:true,more:ASK_BK}).then(v=>{if(!v||S.wallets[i]!==w)return;
     for(const t of Object.values(S.tag))if(t.wallet===w&&(t.wq||t.fiat))t.wallet='';if(S.w0===w)S.w0='';
     {const act=keepActive();S.wallets.splice(i,1);naAfterDrop({w},act)}wlDrop(w);msg('walletmsg','','');save();render()})}
 // Wallet, Börse oder Karte mit Einträgen löschen. Was daran hängt: Einträge (Wallet oder „nach Wallet“), Tag-Zeilen, Börsen-Dateien
@@ -10300,7 +10305,7 @@ function wlDelApply(i,how,to){const w=S.wallets[i],P=wlDelPlan(w);if(!w||(how===
 function wlDelUse(i){const w=S.wallets[i],P=wlDelPlan(w),pl=(n,a,b)=>`${fI.format(n)}\u00a0${n===1?a:b}`,others=S.wallets.filter(x=>x!==w&&!wProv(x));
   const what=[P.E.length?pl(P.E.length,'Eintrag','Einträge'):'',P.tag.length?pl(P.tag.length,'Tag-Zeile','Tag-Zeilen'):'',P.bx.length?pl(P.bx.length,'Börsen-Datei','Börsen-Dateien'):'',P.open.length?pl(P.open.length,'offene Zeile einer Börse','offene Zeilen einer Börse'):''].filter(Boolean);
   const n=P.E.length+P.tag.length+P.bx.length+P.open.length,li=P.E.slice(0,8).map(c=>`<li>${esc(kindL(c)||c.kind)} ${fmtNum(c.qty)}&nbsp;${esc(c.coin)} (${dm(c.date)})</li>`).join('')+(P.E.length>8?`<li>… und ${fI.format(P.E.length-8)} weitere</li>`:'');
-  const html=`<p>An „${esc(w)}“ ${n===1?'hängt':'hängen'} ${what.length>1?what.slice(0,-1).join(', ')+' und '+what[what.length-1]:what[0]}.</p>${li?`<ul class="small">${li}</ul>`:''}`+
+  const html=`<p>An „${esc(w)}“ ${n===1?'hängt':'hängen'} ${undL(what)}.</p>${li?`<ul class="small">${li}</ul>`:''}`+
     (others.length?`<p><label>Umhängen auf <select id="ask-wlto" aria-label="Wallet, an die alles geht">${others.map(x=>`<option>${esc(x)}</option>`).join('')}</select></label></p>`:'')+
     `<p class="small">„Mitlöschen“ löscht ${P.E.length===1?'den Eintrag':'die Einträge'}${P.mv.length?`. ${P.mv.length===1?'Die Bewegung aus '+mvDatei(P.mv.map(k=>S.wtx[k]),'Wallet-Datei')+' ist':pl(P.mv.length,'Bewegung','Bewegungen')+' aus '+mvDatei(P.mv.map(k=>S.wtx[k]),'Wallet-Datei','Wallet-Dateien')+' sind'} danach wieder offen`:''}${P.tag.length?'. Tag-Zeilen verlieren nur die Wallet':''}${P.bx.length?`. ${P.bx.length===1?'Die Börsen-Datei fällt':'Die Börsen-Dateien fallen'} weg`:''}${P.ad.length?`. ${P.ad.length===1?'Die Adresse wird':pl(P.ad.length,'Adresse','Adressen')+' werden'} entfernt`:''}.${wbalTxt(w)?' '+wbalTxt(w):''}</p>`;
   askBox({title:'Wallet löschen',html,ok:'Mitlöschen',alt:others.length?'Umhängen':'',danger:true,more:ASK_BK}).then(v=>{if(!v||S.wallets[i]!==w)return;
@@ -16318,7 +16323,7 @@ const ganzWOn=()=>ZW_CUT.ganz;
 // Zusatz zum Zeitraum für Druckzeile, Grafik und Vorlesetext: „nur ganze Wochen“, „ohne laufende Woche“ oder ''
 const fltZusatz=()=>ganzWOn()?'nur ganze Wochen':nocwOn()?'ohne laufende Woche':'';
 // Offenes Menü: 'range', 'acc', 'pf', 'cur' (Filterzeile), 'wk' (Aufklappen in „Pro Woche“), 'u1'/'u2'/'u3' (Rendite/Betrag),
-// im Reiter Wallet (WALLET_DD): 'vs'/'va'/'vw' (Filter von „Alle Vorgänge“), 'tf'/'cf'/'ff' (Kartenfilter), 'wr' (Zeitraum der Wallet-Seite), oder null
+// im Reiter Wallet (WALLET_DD): 'vs'/'va'/'vw' (Filter von „Alle Vorgänge“), 'wr' (Zeitraum der Wallet-Seite), oder null
 let FP_OPEN=null;
 // Die drei Knöpfe Rendite/Betrag (Überblick, „Hochs und Tiefs“, „Pro Konto“), alle schalten S.ui.unit
 const UNIT_DD=['u1','u2','u3'];
@@ -16336,18 +16341,14 @@ const VG_ST_OPTS=()=>{const rg=wRange(),U=new Set([...vgBuild(S).filter(v=>!v.d|
 // Filtermenüs im Reiter Wallet wie die Konto-Auswahl der Auswertung: oben „Alle“, je Eintrag ein Häkchen und rechts „nur diese“
 const fltAll=k=>`<div class="row" style="gap:6px;margin:0 0 6px"><button type="button" class="btn fall" data-cfall="${k}">Alle</button></div>`;
 const fltOpt=(k,v,l,cls,h)=>`<div class="facc${cls?' '+cls:''}"><label class="fopt"><input type="checkbox" data-cf="${k}" value="${esc(v)}"><span>${h||esc(l)}</span></label><button type="button" class="fonly" data-cfonly="${k}|${esc(v)}">nur diese</button></div>`;
-const CX_GRPN={zu:'Coins kamen dazu',weg:'Coins gingen weg',zw:'Zwischen deinen Wallets'};
+// Einträge der Filter von „Alle Vorgänge“ ('vs', 'va', 'vw'); für andere Menüs keine
 function cfGroups(w){const ws=S.wallets.map(x=>[x,x]);
   if(w==='vs')return [{k:'st',t:'Status',opts:VG_ST_OPTS()}];
   // nur Einträge mit mindestens einem Vorgang
   if(w==='va'){const U=new Set(vgBuild(S).flatMap(vgArtKs));return [{k:'art',t:'Art',opts:VG_ARTS.filter(a=>U.has(a[0])).map(([k,l])=>[k,l])}]}
   // nur Wallets mit mindestens einem Vorgang
   if(w==='vw'){const U=new Set(vgBuild(S).flatMap(vgWs));return [{k:'w',t:'Wallet',opts:ws.filter(([x])=>U.has(x))}]}
-  if(w==='tf')return [{k:'art',t:'Art',opts:[['ein','Einzahlung'],['aus','Auszahlung']]},{k:'w',t:'Wallet',opts:ws}];
-  if(w==='cf')return [{k:'grp',t:'Was',opts:Object.entries(CX_GRPN)},{k:'w',t:'Wallet',opts:ws}];
-  // Bewegungen aus der Wallet-Datei (verdächtige zählen als offen)
-  if(w==='wf')return [{k:'st',t:'Status',opts:[['open','offen'],['zu','zugeordnet'],['ign','ignoriert']]},{k:'w',t:'Wallet',opts:ws},{k:'net',t:'Netzwerk',opts:[...new Set(Object.values(S.wtx).map(m=>m.net))].map(n=>[n,wNet(n)])}];
-  return [{k:'w',t:'Wallet',opts:ws},{k:'c',t:'Coin',opts:[['USDC','USDC'],['USDT','USDT']]}]}
+  return []}
 const cfOff=(w,k,v)=>(S.ui.cf[CF_KEY[w]][k]||[]).includes(v);
 // Zeitraum der Wallet-Seite: Jahre aus Tag-Daten und eigenen Einträgen
 function walletYears(){return [...new Set([...Object.values(S.tag).map(t=>tagD(t).slice(0,4)),...S.cx.filter(c=>c.date).map(c=>c.date.slice(0,4)),...Object.values(S.wtx).map(m=>m.date.slice(0,4))])].sort()}
@@ -17468,7 +17469,7 @@ function renderStats(rows){
     ${RM.fremd?`<tr><td class="small">${gl('fremd','nicht mitgezählt')}</td><td class="small">${m(RM.fremd,RM.fremdE)}</td></tr>`:''}`}
   // Keine Trades im Zeitraum: ein Satz statt Kacheln und Tabellen
   const empty=rg.bad||!R.some(isTrade);AW_LEER=empty;
-  $('stats-empty').innerHTML=rg.bad?`<div class="msg warn">${fltBadMsg()}</div>`:empty?'<div class="card"><p style="margin:0">In diesem Zeitraum gibt es bei den gewählten Konten keine Trades.</p></div>':'';
+  $('stats-empty').innerHTML=rg.bad?`<div class="msg warn">${fltBadMsg()}</div>`:empty?'<div class="card" id="st-leer"><p style="margin:0">In diesem Zeitraum gibt es bei den gewählten Konten keine Trades.</p></div>':'';
   for(const id of ['st-ov','st-avg','st-graf','st-hl','st-acc','st-month','st-week','st-matrix','st-calc'])$(id).style.display=empty?'none':'';
   if(empty){grafRedraw=null;OV_X=OV_B=null;return}
   // Gezähltes Fenster (cntWin): Handelstage (Block „Handelstag“) ab dem ersten Trade der gewählten Konten bzw. ab dem Anfang des Zeitraums,
@@ -17694,10 +17695,15 @@ function renderHL(G,AK,h){
   // „am Stück“: Zahl, darunter der Link „ab …“ zum ersten Trade bzw. Tag der Folge
   // Die Serie zählt ab ihrem echten Beginn. Liegt er vor dem Zeitraum (r.vor), steht das Datum als
   // Text ohne Link (die Zeile in „Pro Woche“ gibt es dann nicht). Lief sie nach dem Zeitraum weiter, steht der Zusatz als zweite kleine Zeile.
-  const runAb=(r,k,key)=>r.vor?'ab '+dS(r.s.d):jlink(k,key,'ab '+dS(r.s.d)),runZ=r=>r.weiter?sm(esc(serMehr(r.voll,r.lauf))):'';
+  // Stellen für die festen Umbrüche (CSS .hlu): hlZ(a,b) = „a b“, b als eigene Zeile; der Zusatz „lief weiter bis 10“ bzw. „läuft noch, jetzt 14“
+  // bricht vor seinem letzten Teil um (vor „bis“ bzw. „jetzt“, die mit ihrer Zahl fest verbunden sind)
+  const hlZ=(a,b)=>`${a}<span class="hlz"> ${b}</span>`,zMehr=t=>{const i=t.lastIndexOf(' ');return i<0?t:hlZ(t.slice(0,i),t.slice(i+1))};
+  const runAb=(r,k,key)=>r.vor?'ab '+dS(r.s.d):jlink(k,key,'ab '+dS(r.s.d)),runZ=r=>r.weiter?sm(zMehr(esc(serMehr(r.voll,r.lauf)))):'';
   const runT=(r,none,bf)=>r?String(r.n)+sm(runAb(r,'t',r.s.key)+(bf?bf(r):''))+runZ(r):none;
   const runD=(r,t,none,bf)=>r?`${r.n} ${t}`+sm(runAb(r,'d',r.s.d)+(bf?bf(r):''))+runZ(r):none;
-  const most=(m,none,bf)=>m?mostTxt(m)+sm(jlink('w',m.first.w,wkSub(m.first.w))+(bf?bf(m):'')):none;
+  // „Meiste pro Woche“: derselbe Text wie mostTxt, mit der Stelle für den Umbruch („11“ / „von 15“, „2“ / „in 3 Wochen“ ohne Komma)
+  const mostH=m=>{const t=mostTxt(m),i=t.indexOf(m.weeks===1?' ':', ');return t.slice(0,i)+(m.weeks===1?'':'<span class="hlkom">,</span>')+`<span class="hlk">${t.slice(i+(m.weeks===1?0:1))}</span>`};
+  const most=(m,none,bf)=>m?mostH(m)+sm(jlink('w',m.first.w,wkSub(m.first.w))+(bf?bf(m):'')):none;
   const noW='–<span class="sm hlno">noch keine ganze Woche</span>';
   // „Meiste pro Woche“ zählt Trades, deshalb in der Tabelle „Trades“ (Gewinne: meiste Gewinn-Trades, Verluste: meiste Verlust-Trades)
   // Zeichen und Wort bleiben zusammen
@@ -17710,7 +17716,7 @@ function renderHL(G,AK,h){
   $('t-hl2').innerHTML=`<tr><th></th><th>Beste</th><th>Schwächste</th></tr>`+
     `<tr><td>${gl('tag','Handels&shy;tag')}${pfS}</td>${cellU((s,u)=>ext(s.bestD[u],lD,u,act(s,u)?x=>msBf('h:ad',['ad','jd'],x.d):null))}${cellU((s,u)=>ext(s.worstD[u],lD,u))}</tr>`+
     `<tr><td>${gl('ganz','Woche')}${pfS}</td>${cellU((s,u)=>s.bestW[u]?ext(s.bestW[u],lW,u):noW)}${cellU((s,u)=>s.worstW[u]?ext(s.worstW[u],lW,u):noW)}</tr>`+
-    `<tr><td>Tage am Stück${pfS}</td>${cell(s=>runD(s.dayP,'im Plus','kein Tag im Plus',act(s)?r=>msBf('h:rd',['rd','jrd'],r.s.d):null))}${cell(s=>runD(s.dayN,'im Minus','kein Tag im Minus'))}</tr>`;
+    `<tr><td>Tage am Stück${pfS}</td>${cell(s=>runD(s.dayP,'im Plus',hlZ('kein Tag','im Plus'),act(s)?r=>msBf('h:rd',['rd','jrd'],r.s.d):null))}${cell(s=>runD(s.dayN,'im Minus',hlZ('kein Tag','im Minus')))}</tr>`;
   // „Verhältnis“: Summen, Größter Trade in Handelstagen (Betrag: dieselben Trades wie „Größter“ oben; Rendite: der größte Trade gemessen an
   // allen gewählten Konten zusammen, htW und htL aus glKz; geteilt durch Ø pro Handelstag derselben Einheit und PF-Stellung), Profit-Faktor als „13,1 zu 1“ (Rendite: aus den Renditen, Betrag: aus den Beträgen)
   const day=(s,u)=>{if(!AK.day.k)return null;const V=s===G.V;return u==='r'?(V?AK.day.rI:AK.day.rX):(V?AK.day.aI:AK.day.aX)};
@@ -17732,7 +17738,11 @@ function renderHL(G,AK,h){
 // 2 = alle drei nebeneinander, Beschriftung bricht um (Lm+2Vm passt); 3 = alle untereinander. Die Tabelle steht links bündig.
 // Breiten aus getBoundingClientRect, abgerundet: clientWidth ist gerundet und kann einen halben Pixel größer sein als der Platz, dann
 // wäre die Tabelle um Bruchteile zu breit und am Handy (hohe Pixeldichte) erschiene ein Scrollbalken ohne echten Überlauf.
-const HL_MAX=520,HL_VGAP=20;
+// Am Handy (bis 700 px, nicht tpPC) in Stufen, jede nur, wenn die vorige nicht reicht: erst HL_VGAP, dann die kleineren Abstände aus
+// HL_VGAP_ENG; dann feste Umbrüche in den Wertezellen (.hlu, CSS bei #st-hl), wieder mit HL_VGAP und den kleineren Abständen; passt es auch
+// so nicht, scrollt die Tabelle seitlich. Was mit HL_VGAP passt, bleibt wie es ist. Der gewählte Abstand steht in data-vg, die Stufe mit
+// festen Umbrüchen als Klasse hlu an #hlw.
+const HL_MAX=520,HL_VGAP=20,HL_VGAP_ENG=[16,12];
 // Innenabstand links und rechts in den Tabellen der Auswertung am PC (über 700 px, nur Bildschirm).
 // Erst 10 px; passt die Tabelle nicht in ihren Bereich (fits() falsch), 8 px; passt sie auch so nicht, 6 px. Es bleibt
 // bei 6 px, auch wenn die Tabelle damit nicht ganz passt (sie scrollt dann, aber so wenig wie möglich).
@@ -17753,9 +17763,16 @@ function fitHL(){
   const w=$('hlw');if(!w||!w.offsetWidth)return;
   const ts=[...w.querySelectorAll('table')];
   // Abstand (tpFit), eine Entscheidung für alle drei Tabellen (sie haben dieselben Spaltenbreiten). Passt = Lm+2Vm ≤ A.
+  w.classList.remove('hlu');
   let R=null;
   tpFit(w,()=>(R=hlMeasure(w,ts)).fit);
   if(!R||R.p!==w.style.getPropertyValue('--tp'))R=hlMeasure(w,ts);
+  if(!R.fit&&!tpPC())hlEng:for(const u of [0,1]){
+    if(u){w.classList.add('hlu');R=hlMeasure(w,ts);if(R.fit)break}
+    for(const g of HL_VGAP_ENG){const E=hlMeasure(w,ts,g);if(E.fit){R=E;break hlEng}}
+    if(u)R=hlMeasure(w,ts,HL_VGAP_ENG[HL_VGAP_ENG.length-1]);
+  }
+  w.dataset.vg=R.g;
   const {st,L,v1,v2,T}=R;
   w.classList.toggle('side',st<3);w.dataset.st=st;
   for(const t of ts){
@@ -17790,10 +17807,13 @@ function hlBfPlatz(w){
     // erstes sichtbares Textstück der Zelle außerhalb der kleinen Zeilen: die Zahl
     const tw=document.createTreeWalker(td,NodeFilter.SHOW_TEXT);let nd,zahl=null;
     while((nd=tw.nextNode())){const pe=nd.parentElement;if(nd.textContent.trim()&&!pe.closest('.sm')&&pe.getClientRects().length&&getComputedStyle(pe).visibility!=='hidden'){zahl=nd;break}}
-    if(zahl){zahl.parentNode.insertBefore(bw,zahl.nextSibling);bw.classList.add('bfz')}
+    // hinter den Rest der ersten Zeile: Teile für die festen Umbrüche (.hlkom, .hlk, .hlz), solange sie nicht als eigene Zeile stehen
+    let ref=zahl;
+    while(zahl&&ref.nextSibling&&ref.nextSibling.nodeType===1&&ref.nextSibling.matches('.hlkom,.hlk,.hlz')&&getComputedStyle(ref.nextSibling).display!=='block')ref=ref.nextSibling;
+    if(zahl){ref.parentNode.insertBefore(bw,ref.nextSibling);bw.classList.add('bfz')}
   }
 }
-function hlMeasure(w,ts){
+function hlMeasure(w,ts,g=HL_VGAP){
   w.classList.remove('side');
   for(const t of ts){const g=t.querySelector('colgroup');if(g)g.remove();t.style.tableLayout='auto';t.style.width='1px'}
   const lab=()=>{let m=0;for(const t of ts)for(const r of t.rows)m=Math.max(m,r.cells[0].getBoundingClientRect().width);return Math.ceil(m)};
@@ -17802,13 +17822,13 @@ function hlMeasure(w,ts){
   for(const t of ts)for(const r of t.rows)for(let i=1;i<r.cells.length;i++){const c=r.cells[i],x=c.getBoundingClientRect().width;
     if(x>V){V=x;const s=getComputedStyle(c);pad=parseFloat(s.paddingLeft)+parseFloat(s.paddingRight)}}
   w.classList.remove('hlm');const Lm=lab();
-  const Vm=Math.ceil(Math.max(V,V-pad+HL_VGAP)),gap=parseFloat(getComputedStyle(w).getPropertyValue('--hlgap'))||16;
+  const Vm=Math.ceil(Math.max(V,V-pad+g)),gap=parseFloat(getComputedStyle(w).getPropertyValue('--hlgap'))||16;
   const third=(w.getBoundingClientRect().width-2*gap)/3,st=Ln+2*Vm<=third?1:Lm+2*Vm<=third?2:3;
   w.classList.toggle('side',st<3);
   const A=Math.floor(Math.min(...ts.map(t=>t.parentElement.getBoundingClientRect().width)));
   const T=Math.max(Math.min(A,Math.max(HL_MAX,Ln+2*Vm)),Lm+2*Vm);
   const L=Math.max(Lm,Math.min(Ln,T-2*Vm)),v1=Math.floor((T-L)/2),v2=T-L-v1;
-  return {st,L,v1,v2,T,fit:Lm+2*Vm<=A,p:w.style.getPropertyValue('--tp')};
+  return {st,L,v1,v2,T,g,fit:Lm+2*Vm<=A,p:w.style.getPropertyValue('--tp')};
 }
 // Sprung nach „Pro Woche“: kind 't' (Trade, key = Zeit|Symbol), 'd' (Tag, 'YYYY-MM-DD'), 'w' (Woche, Montag). Klappt Karte, Woche und Tag auf,
 // scrollt die Zeile in die Mitte des freien Bereichs und lässt sie aufleuchten. Gibt es die Zeile nicht, passiert nichts.
@@ -18857,7 +18877,8 @@ function renderKeepFocus(){
 // Wurzel für „die Karte, bei der man ist“ (Neuzeichnen, „Du bist hier“ im Menü „Inhalt“, Stelle halten bei der Filterzeile und bei „Alle
 // aufklappen“ / „Alle zuklappen“): im offenen Reiter die erste sichtbare Karte mit Kennung, deren Unterkante mehr als 0,5 px unter der Linie liegt
 // (sichtbare Unterkante der stehenden Leisten, am Handy auch bei ausgeblendeten Reitern). Liegt die Linie in der Lücke zwischen zwei Karten,
-// gilt die nächste darunter; ganz oben auf der Seite die erste Karte. Ergebnis: Reiter, Karte und ihre Oberkante.
+// gilt die nächste darunter; ganz oben auf der Seite die erste Karte. Ergebnis: Reiter, Karte und ihre Oberkante. In einer Auswahl ohne Trades
+// ist die Karte „keine Trades“ (st-leer) eine solche Karte; render() behandelt sie wie „Überblick“.
 function stelleHier(){
   const sec=document.querySelector('main>section.on');if(!sec)return null;
   const y=navBottom()+0.5;
@@ -18876,6 +18897,7 @@ function titelHalten(h,y){for(let i=0;i<2;i++){const d=h.getBoundingClientRect()
      Auswahlen bleibt der gemerkte Platz. Stand die erste Karte noch unter der Filterzeile (ganz oben), merkt es sich 'oben'.
    - Wieder Trades: Der Titel der gemerkten Karte steht unter der Filterzeile; fehlt sie, die nächste sichtbare darunter, sonst ganz nach oben.
      Bei 'oben' geht die Seite ganz nach oben. Danach ist nichts mehr gemerkt.
+   - Ohne gemerkten Platz bei der Karte „keine Trades“ (st-leer), dann wieder Trades: render() setzt die Seite ganz nach oben.
    Nichts leuchtet auf. Ein neuer Report und „Sicherung laden“ löschen den gemerkten Platz (leerMerkWeg); andere Neuzeichnungen ändern ihn nicht. */
 let AW_LEER=false,LEER_MERK=null;
 function leerMerkWeg(){LEER_MERK=null}
@@ -18908,7 +18930,8 @@ function render(){
   // Satz zum Excel mit allen Daten bei Krypto-Steuer aus, auch bei „Ohne Steuer“ (taxOff; Reiter Sicherung, Absatz „Export“)
   $('exp-cxaus').hidden=!taxOff();
   updateNavH();
-  keepAnchor(anc);
+  // Die Karte „keine Trades“ (st-leer) zählt wie „Überblick“: War man bei ihr und hat die Auswahl jetzt Trades, geht die Seite ganz nach oben
+  if(anc&&anc.el.id==='st-leer'&&anc.tab===S.ui.tab&&!$('st-leer'))window.scrollTo(0,0);else keepAnchor(anc);
   if(GP)glPlace();
   // Schritte-Leiste des Assistenten, beim ersten Öffnen des Reiters Wallet ohne Daten der Assistent
   dtAuto();
@@ -19367,7 +19390,7 @@ $('btn-boot-wipe').onclick=()=>$('btn-wipe').onclick();
 // Ein Klick daneben schließt die Rückfrage wie „Abbrechen“, auch aus dem Hinweis beim Start.
 $('btn-wipe').onclick=async()=>{if(!(await askBox({title:'Alles löschen',text:'Wirklich alle Daten aus diesem Browser löschen?',ok:'Alles löschen',danger:true,more:ASK_BK})))return;BOOT_BAD=false;S=blank();steuerAusNeu(S);S.ui.tab='reports';save(true);try{sessionStorage.setItem(KEY+'-wiped','1')}catch(e){}location.reload()};
 // Version und Datum: bei der Weitergabe auf 1.0 und den Tag der Weitergabe setzen
-const VERSION='0.256',VDATE='05.12.2026',DL_URL='https://trading-bilanz.github.io';
+const VERSION='0.257',VDATE='06.12.2026',DL_URL='https://trading-bilanz.github.io';
 /* ================= TEXTE ZUM TAUSCHEN =================
    KOMMT: Punkte der Karte „Was vielleicht noch kommt“ im Reiter „Resonanz“, je Punkt ein Text in Anführungszeichen, getrennt mit Komma,
    z. B. const KOMMT=['Erster Punkt','Zweiter Punkt']. Solange die Liste leer ist, ist die ganze Karte unsichtbar.
