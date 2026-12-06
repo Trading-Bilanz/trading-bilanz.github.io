@@ -17468,7 +17468,7 @@ function renderStats(rows){
     ${RM.fremd?`<tr><td class="small">${gl('fremd','nicht mitgezählt')}</td><td class="small">${m(RM.fremd,RM.fremdE)}</td></tr>`:''}`}
   // Keine Trades im Zeitraum: ein Satz statt Kacheln und Tabellen
   const empty=rg.bad||!R.some(isTrade);AW_LEER=empty;
-  $('stats-empty').innerHTML=rg.bad?`<div class="msg warn">${fltBadMsg()}</div>`:empty?'<div class="card"><p style="margin:0">In diesem Zeitraum gibt es bei den gewählten Konten keine Trades.</p></div>':'';
+  $('stats-empty').innerHTML=rg.bad?`<div class="msg warn">${fltBadMsg()}</div>`:empty?'<div class="card" id="st-leer"><p style="margin:0">In diesem Zeitraum gibt es bei den gewählten Konten keine Trades.</p></div>':'';
   for(const id of ['st-ov','st-avg','st-graf','st-hl','st-acc','st-month','st-week','st-matrix','st-calc'])$(id).style.display=empty?'none':'';
   if(empty){grafRedraw=null;OV_X=OV_B=null;return}
   // Gezähltes Fenster (cntWin): Handelstage (Block „Handelstag“) ab dem ersten Trade der gewählten Konten bzw. ab dem Anfang des Zeitraums,
@@ -18857,7 +18857,8 @@ function renderKeepFocus(){
 // Wurzel für „die Karte, bei der man ist“ (Neuzeichnen, „Du bist hier“ im Menü „Inhalt“, Stelle halten bei der Filterzeile und bei „Alle
 // aufklappen“ / „Alle zuklappen“): im offenen Reiter die erste sichtbare Karte mit Kennung, deren Unterkante mehr als 0,5 px unter der Linie liegt
 // (sichtbare Unterkante der stehenden Leisten, am Handy auch bei ausgeblendeten Reitern). Liegt die Linie in der Lücke zwischen zwei Karten,
-// gilt die nächste darunter; ganz oben auf der Seite die erste Karte. Ergebnis: Reiter, Karte und ihre Oberkante.
+// gilt die nächste darunter; ganz oben auf der Seite die erste Karte. Ergebnis: Reiter, Karte und ihre Oberkante. In einer Auswahl ohne Trades
+// ist die Karte „keine Trades“ (st-leer) eine solche Karte; render() behandelt sie wie „Überblick“.
 function stelleHier(){
   const sec=document.querySelector('main>section.on');if(!sec)return null;
   const y=navBottom()+0.5;
@@ -18876,6 +18877,7 @@ function titelHalten(h,y){for(let i=0;i<2;i++){const d=h.getBoundingClientRect()
      Auswahlen bleibt der gemerkte Platz. Stand die erste Karte noch unter der Filterzeile (ganz oben), merkt es sich 'oben'.
    - Wieder Trades: Der Titel der gemerkten Karte steht unter der Filterzeile; fehlt sie, die nächste sichtbare darunter, sonst ganz nach oben.
      Bei 'oben' geht die Seite ganz nach oben. Danach ist nichts mehr gemerkt.
+   - Ohne gemerkten Platz bei der Karte „keine Trades“ (st-leer), dann wieder Trades: render() setzt die Seite ganz nach oben.
    Nichts leuchtet auf. Ein neuer Report und „Sicherung laden“ löschen den gemerkten Platz (leerMerkWeg); andere Neuzeichnungen ändern ihn nicht. */
 let AW_LEER=false,LEER_MERK=null;
 function leerMerkWeg(){LEER_MERK=null}
@@ -18908,7 +18910,8 @@ function render(){
   // Satz zum Excel mit allen Daten bei Krypto-Steuer aus, auch bei „Ohne Steuer“ (taxOff; Reiter Sicherung, Absatz „Export“)
   $('exp-cxaus').hidden=!taxOff();
   updateNavH();
-  keepAnchor(anc);
+  // Die Karte „keine Trades“ (st-leer) zählt wie „Überblick“: War man bei ihr und hat die Auswahl jetzt Trades, geht die Seite ganz nach oben
+  if(anc&&anc.el.id==='st-leer'&&anc.tab===S.ui.tab&&!$('st-leer'))window.scrollTo(0,0);else keepAnchor(anc);
   if(GP)glPlace();
   // Schritte-Leiste des Assistenten, beim ersten Öffnen des Reiters Wallet ohne Daten der Assistent
   dtAuto();
@@ -19367,7 +19370,7 @@ $('btn-boot-wipe').onclick=()=>$('btn-wipe').onclick();
 // Ein Klick daneben schließt die Rückfrage wie „Abbrechen“, auch aus dem Hinweis beim Start.
 $('btn-wipe').onclick=async()=>{if(!(await askBox({title:'Alles löschen',text:'Wirklich alle Daten aus diesem Browser löschen?',ok:'Alles löschen',danger:true,more:ASK_BK})))return;BOOT_BAD=false;S=blank();steuerAusNeu(S);S.ui.tab='reports';save(true);try{sessionStorage.setItem(KEY+'-wiped','1')}catch(e){}location.reload()};
 // Version und Datum: bei der Weitergabe auf 1.0 und den Tag der Weitergabe setzen
-const VERSION='0.256',VDATE='05.12.2026',DL_URL='https://trading-bilanz.github.io';
+const VERSION='0.257',VDATE='06.12.2026',DL_URL='https://trading-bilanz.github.io';
 /* ================= TEXTE ZUM TAUSCHEN =================
    KOMMT: Punkte der Karte „Was vielleicht noch kommt“ im Reiter „Resonanz“, je Punkt ein Text in Anführungszeichen, getrennt mit Komma,
    z. B. const KOMMT=['Erster Punkt','Zweiter Punkt']. Solange die Liste leer ist, ist die ganze Karte unsichtbar.
