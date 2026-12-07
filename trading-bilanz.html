@@ -973,7 +973,7 @@ table.bxt tr.bxsub td{white-space:normal}
   table.bxt .bx4{grid-column:3;grid-row:2;border-top:0;padding-top:0;font-size:var(--fs-s);font-weight:400}table.bxt .bx4e{display:block;visibility:hidden;height:0;padding:0;overflow:hidden}table.bxt tr.bxsub td{grid-column:1/-1}}
 /* Tabelle „Tausch“ der Börsen-Vorschau (table.bxtw): Datum · Art · Bekommen · Hergegeben · Einkaufswert, darunter
    je Zeile „Details ▸“ (Gebühr und Kurs laut Börse). Fehlt der Einkaufswert, ist die Zeile hellgelb (wie im Fenster „Bestand ansehen und prüfen“) und die
-   Zelle sagt gelb „fehlt, siehe unten“. Darunter je Tausch die Frage „Einkaufswert der …: Woher kamen sie?“ (.bxew) mit drei Antworten als Karten (.bxo).
+   Zelle sagt gelb „fehlt, siehe unten“. Darunter je Tausch die Frage „Einkaufswert der …, getauscht am …: Woher kamen sie?“ (.bxew) mit drei Antworten als Karten (.bxo).
    Bis 500 px jeder Tausch als Karte (festgelegte Ausnahme). */
 table.bxtw th.r,table.bxtw td.bxv{text-align:right}
 table.bxtw td.bxv{white-space:nowrap}
@@ -3727,12 +3727,12 @@ const OS=detectOS();
 // Anleitungen für MetaTrader 5 (Reiter „Reports“). Mac: gleiche Menüs wie unter Windows angenommen (noch ungetestet), ohne Tastenkürzel.
 const MT5_LBL={win:'Windows',mac:'Mac',mobile:'Handy'};
 const MT5_PC='<p>Das geht nur am Computer. MetaTrader 5 am Handy und im Browser kann keine Reports speichern.</p>';
-// Klickbares fett mit Anführungszeichen (<b>„…“</b>), Gelesenes nur „…“, Menüpfade als Ganzes
+// Fett wie in der Anleitung (<b>„…“</b>, wortgleiche Liste), Menüpfade als Ganzes
 const mt5Connect=mac=>`<ol class="steps">
   <li>Installiere MetaTrader 5 am Computer, am besten von der offiziellen Seite <a href="https://www.metatrader5.com" target="_blank" rel="noopener">metatrader5.com&nbsp;↗</a>.</li>
-  <li>Hole Kontonummer und Investor-Passwort: Öffne im Tag-Portal <b>„CopyX → Follower Hub → Strategies“</b> und klicke dort beim Konto auf das Auge-Symbol unter „Credentials“.</li>
+  <li>Hole Kontonummer und Investor-Passwort: Öffne im Tag-Portal <b>„CopyX → Follower Hub → Strategies“</b> und klicke dort beim Konto auf das Auge-Symbol unter <b>„Credentials“</b>.</li>
   <li>Wähle in MetaTrader 5 <b>„Datei → Handelskonto eröffnen“</b> (engl. <i>File → Open an Account</i>) und suche „T.M. Financials Ltd“.</li>
-  <li>Wähle <b>„mit dem aktuellen Handelskonto verbinden“</b> (engl. <i>Connect with an existing trade account</i>) und gib bei „Benutzername“ (engl. <i>Login</i>) deine Kontonummer und bei „Passwort“ (engl. <i>Password</i>) das „Investor-Passwort“ ein. Der Server steht schon da.
+  <li>Wähle <b>„Mit dem aktuellen Handelskonto verbinden“</b> (engl. <i>Connect with an existing trade account</i>) und gib bei <b>„Benutzername“</b> (engl. <i>Login</i>) deine Kontonummer und bei <b>„Passwort“</b> (engl. <i>Password</i>) das <b>„Investor-Passwort“</b> ein. Der Server steht schon da.
     <p class="msg info" style="margin:6px 0">Mit dem Investor-Passwort kannst du nur schauen, nicht handeln.</p></li>
   <li>Wiederhole das für jedes weitere Konto. Danach stehen alle Konten links im Navigator (<b>„Ansicht → Navigator“</b>, engl. <i>View → Navigator</i>${mac?'':', Strg+N'}). Ein Doppelklick wechselt das Konto.</li>
 </ol>`;
@@ -3767,7 +3767,7 @@ function tagGuide(os){
   return `<ol class="steps">
   <li>${s1}</li>
   <li><b>Einzahlungen:</b> ${s2} und wähle bei <b>„From“</b> ein Datum vor deiner ersten Einzahlung.</li>
-  <li>${Kl} auf <b>„More Filters“</b>, wähle bei <b>„Method“</b> <b>„${gl('psp','PSP')}“</b> und ${kl} auf <b>„Submit“</b>. Wähle bei <b>„Show“</b> die größte Zahl.</li>
+  <li>${Kl} auf <b>„More Filters“</b>, wähle bei „Method“ <b>„PSP“</b> und ${kl} auf <b>„Submit“</b>. Wähle bei <b>„Show“</b> die größte Zahl.</li>
   <li>Kopiere die ganze Seite und füge sie ins Feld <b>„Hier einfügen“</b> ein. ${Kl} dann auf <b>„Übernehmen“</b>. <button type="button" class="zlink" data-gtwhy aria-expanded="false" aria-controls="gt-why-${os}">Wozu?</button>
     <p class="small" id="gt-why-${os}" hidden style="margin:2px 0 4px">${TAG_WHY}</p><div class="small">${cp}</div></li>
   <li><b>Auszahlungen:</b> ${s5} <b>„Display Processed Withdrawals“</b> (danach steht dort „Hide Processed Withdrawals“). Wähle bei <b>„Show“</b> die größte Zahl, kopiere die ganze Seite und füge sie ins Feld <b>„Hier einfügen“</b> ein. ${Kl} dann auf <b>„Übernehmen“</b>.</li>
@@ -9782,6 +9782,11 @@ const bxHead=h4=>`<tr><th class="l">Datum</th><th>Art</th><th>Menge</th><th clas
 const bxMq=(n,c)=>`<b>${n}</b><span class="bxcn"> ${c}</span>`;
 const bxRow=(r,art,menge,c4)=>`<tr><td class="l">${dS(r.date)}<span class="bxtm">${r.time?' '+r.time.slice(0,5):''}</span></td><td>${art}</td><td>${menge}</td><td class="bx4${c4==='–'?' bx4e':''}">${c4}</td></tr>`;
 function renderBxPrev(){bxPrevH();pzUpd()}
+// Name der Frage zum Einkaufswert je Tausch der Börsen-Vorschau: Menge und Coin, Tag und Uhrzeit des Tauschs (ohne Uhrzeit in der Datei nur der Tag),
+// damit zwei gleiche Tausche am selben Tag auseinanderzuhalten sind. Eine Stelle für Überschrift, Vorlesetext des Betragfelds und Rückfrage „Meinst du …?“.
+// html: ohne „Einkaufswert“ (die Überschrift setzt davor den Begriff), Zahl und Coin mit geschütztem Leerzeichen, Coin maskiert.
+function bxEwName(x,html){const r=x.r,c=x.other||'Coins',am=`, getauscht am ${dm(r.date)}${r.time?' um '+String(r.time).slice(0,5):''}`;
+  return html?` der ${fmtQO(r.paidQ)}&nbsp;${esc(c)}${am}`:`Einkaufswert der ${fmtQO(r.paidQ)} ${c}${am}`}
 function bxPrevH(){const box=$('bxprev');if(!BXP){box.innerHTML='';return}if(BXP.dx)return renderDxPrev();
   const D=BXP,P=D.P,w=bxW(),plan=w?bvPlan(S,P,w,D.aw):null,pl=(n,a,b)=>`${fI.format(n)}\u00a0${n===1?a:b}`,q=v=>fmtNum(v);
   // ohne Merker und mit mehreren Wallets wie „Bitvavo“ ohne Vorbelegung (D.w ''), „Übernehmen“ setzt den Merker
@@ -9819,10 +9824,10 @@ function bxPrevH(){const box=$('bxprev');if(!BXP){box.innerHTML='';return}if(BXP
       const WHY={ein:`Am ${dm(o.d||'')} kamen auch ${c} von außen dazu, die Datei kennt ihren Einkaufswert nicht.`,tausch:`Am ${dm(o.d||'')} kamen auch ${c} aus einem Tausch dazu, die Datei kennt ihren Einkaufswert nicht.`,kauf:`Am ${dm(o.d||'')} kamen auch ${c} aus einem Kauf ohne Euro dazu, die Datei kennt ihren Einkaufswert nicht.`,anders:`Am ${dm(o.d||'')} kamen auch ${c} auf anderem Weg dazu, die Datei kennt ihren Einkaufswert nicht.`,weg:`Am ${dm(o.d||'')} gingen mehr ${c} weg, als die Datei kennt.`,none:`In der Datei steht vor dem Tausch kein Kauf von ${c}.`,short:`Die Datei zeigt vor dem Tausch nur ${fmtQ8(o.have)} ${c}, du hast ${fmtQ8(r.paidQ)} ${c} hergegeben.`};
       const kaufT=o.ok?(o.n===1?`Aus deinem Kauf bei ${esc(w)} vom ${dm(o.from)} → <b>${fE.format(o.eur)}</b>`:`Aus deinen Käufen bei ${esc(w)} → <b>${fE.format(o.eur)}</b>`):'';
       const kaufS=o.ok?(o.n===1?`${fmtQO(o.q1)}&nbsp;${c} für ${fE.format(o.e1)}, davon ${hq}&nbsp;${c}`:`Ø-Preis aus ${fI.format(o.n)} Käufen vom ${dm(o.from)} bis ${dm(o.to)}, davon ${hq}&nbsp;${c}`):'';
-      const hand=`<div class="bxoi">${bwH({ph:'Betrag',val:V.e||'',aria:`Einkaufswert der ${hq} ${x.other} in Euro`,attr:`data-bxev="${id}"`})}${rhH('bxr'+i,x.other,`data-bxrh="${id}"`,V)}</div>`;
+      const hand=`<div class="bxoi">${bwH({ph:'Betrag',val:V.e||'',aria:`${bxEwName(x)} in Euro`,attr:`data-bxev="${id}"`})}${rhH('bxr'+i,x.other,`data-bxrh="${id}"`,V)}</div>`;
       const rd=(v,t,sub,more)=>`<div class="bxo${cur===v?' on':''}"><label class="fopt two"><input type="radio" name="bxe-${id}" value="${v}" data-bxe="${id}" ${cur===v?'checked':''}><span>${t}${sub?`<span class="od">${sub}</span>`:''}</span></label>${cur===v&&more?more:''}</div>`;
       const fehlt=!cur||cur==='hand'&&!(bxEwWert(r.id)||{}).ok;
-      h+=`<div class="bxew" data-bxeq="${id}"${fehlt?' data-pz':''}><p class="bxewh">${glH(gl('swek','Einkaufswert'),cxSwBegr('tauschein',esc(x.coin),c).swek)} der ${hq}&nbsp;${c}: Woher kamen sie?</p>${o.ok?'':`<p class="small">${WHY[o.why]}</p>`}${o.ok?rd('datei',kaufT,kaufS):''}${rd('hand','Ich kenne den Wert','',hand)}${rd('anders','Weiß ich nicht',`Das Tool rechnet vorerst mit einem ${ersW()}. Der Punkt bleibt in „Noch offen“, bis du ihn einträgst.`)}<div class="bxewm" data-bxem="${id}"></div></div>`}
+      h+=`<div class="bxew" data-bxeq="${id}"${fehlt?' data-pz':''}><p class="bxewh">${glH(gl('swek','Einkaufswert'),cxSwBegr('tauschein',esc(x.coin),c).swek)}${bxEwName(x,1)}: Woher kamen sie?</p>${o.ok?'':`<p class="small">${WHY[o.why]}</p>`}${o.ok?rd('datei',kaufT,kaufS):''}${rd('hand','Ich kenne den Wert','',hand)}${rd('anders','Weiß ich nicht',`Das Tool rechnet vorerst mit einem ${ersW()}. Der Punkt bleibt in „Noch offen“, bis du ihn einträgst.`)}<div class="bxewm" data-bxem="${id}"></div></div>`}
     // Überträge und Einzahlungen
     const rows=[];
     for(const [x,i] of XF){const r=x.r,fee=+(r.qty-x.qi).toFixed(8),mq=`${bxMq(q(r.qty),r.coin)}${fee>0?`<br><span class="small">angekommen ${q(x.qi)}, Gebühr ${q(fee)}</span>`:''}`;
@@ -9929,12 +9934,12 @@ function dxSave(ok){const D=BXP;if(!D)return;const top=dxTop(),plan=dxPlan(S,D.P
     (pend?` ${pend===1?'1\u00a0Abgang ist':fI.format(pend)+'\u00a0Abgänge sind'} ausstehend bei ${esc(pendN)}.`:'')+(nu===1?' Dadurch steht 1\u00a0neuer Punkt in „Noch offen“.':nu?` Dadurch stehen ${fI.format(nu)}\u00a0neue Punkte in „Noch offen“.`:'');
   if(BX_Q.length){const x=BX_Q.shift();bxLoadText(x.name,x.text,T)}else{msg('bxmsg','ok',T+dtWaitH('bx'));dtRe()}}
 async function bxSave(){const D=BXP,w=bxW();if(!D)return;if(D.dx)return dxSave();if(!w)return needMark($('bxprev'),D.w===''?[['[data-bxw]','Wähle die Wallet der Börse.']]:[['[data-bxn]','Gib der Börse einen Namen ein, z. B. Bitvavo.']]);const plan=bvPlan(S,D.P,w,D.aw);
-  // Ohne Antwort auf „Einkaufswert der …: Woher kamen sie?“ fragt das Tool im Fenster nach (Rahmen um
+  // Ohne Antwort auf „Einkaufswert der …, getauscht am …: Woher kamen sie?“ fragt das Tool im Fenster nach (Rahmen um
   // die Frage, Satz darunter) und speichert nichts. Mit „Ich kenne den Wert“ braucht es eine Zahl ab 0.
   const EWV={};
   if(landSicht()==='AT'&&!taxOff()){const Q=[],H=[];
     for(const x of plan.items){if(!(x.sw&&x.t==='tauschein'&&!x.done&&!x.dup&&x.orig))continue;const id=x.r.id,a=D.ew[id],k=CSS.escape(id);
-      if(!a)Q.push([`.bxew[data-bxeq="${k}"]`,BX_FR]);else if(a==='hand'){const el=$('bxprev').querySelector(`[data-bxev="${k}"]`);H.push([id,el,`Einkaufswert der ${fmtQO(x.r.paidQ)} ${x.other}`]);const v=bxEwWert(id);if(!(v&&v.ok))Q.push([`[data-bxev="${k}"]`,BX_FW]);else EWV[id]=v}}
+      if(!a)Q.push([`.bxew[data-bxeq="${k}"]`,BX_FR]);else if(a==='hand'){const el=$('bxprev').querySelector(`[data-bxev="${k}"]`);H.push([id,el,bxEwName(x)]);const v=bxEwWert(id);if(!(v&&v.ok))Q.push([`[data-bxev="${k}"]`,BX_FW]);else EWV[id]=v}}
     if(Q.length)return needMark($('bxprev'),Q);
     for(const [id,el,nm] of H)if(el&&!askDots([[el,nm]],$('bxprev').querySelector(`[data-bxem="${CSS.escape(id)}"]`),()=>{if(BXP&&BXP.ewv[id])BXP.ewv[id].e=el.value;bxSave()}))return;
     if(Object.values(EWV).some(v=>v.v===0)&&!(await zeroAsk('€','gain')))return}
@@ -16982,7 +16987,7 @@ ${ECB_CITE}`},
   // in „Wem gehört diese Adresse?“ und in der Frage der Vorschau „Diese Adresse ist schon als Ladeadresse der Karte … gespeichert“
   ladeadresse:{t:'Ladeadresse',h:'Die Adresse, an die du Coins schickst, um deine Krypto-Karte aufzuladen. Von dort kommen die Coins als Guthaben auf dein Kartenkonto. Du ordnest die Ladeadresse deiner Karte zu, oder das Tool erkennt sie an einer Aufladung und merkt sie als „Ladeadresse von …“. Was dorthin geht, gehört zur Aufladung deiner Karte.'},
   rueckbuchung:{t:'Rückbuchung',h:'Guthaben der Krypto-Karte geht zurück in deine Wallet. In einer Transaktion wird der Karten-Token (z. B. WUSD) eingelöst, USDC kommen heraus und gehen weiter an deine Wallet.'},
-  uebertrag:{t:'Übertrag',h:'Coins gehen von einer deiner Wallets in eine andere. Das ist kein Verkauf, der Einkaufswert wandert mit. Kommt weniger an, als abgebucht wurde, ist der Unterschied eine Gebühr. Steuerlich ist sie ein Verkauf zum Tageswert, meist geht es um Cents.'},
+  uebertrag:{t:'Übertrag',h:'Coins gehen von einer deiner Wallets in eine andere. Das ist kein Verkauf, der Einkaufswert wandert mit. Auch eine Aufladung deiner Krypto-Karte ist ein Übertrag. Kommt weniger an, als abgebucht wurde, ist der Unterschied eine Gebühr. Steuerlich ist sie ein Verkauf zum Tageswert, meist geht es um Cents.'},
   // gestrichelt in „Wem gehört diese Adresse?“ (Punkt Börse), Text ohne Karte (dort heißt sie Ladeadresse)
   einzahlungsadr:{t:'Einzahlungsadresse',h:'Eine Adresse, die eine Börse nur für dich anlegt, damit sie deine Einzahlungen erkennt. Sie gehört zu deinem Konto bei der Börse. Was du dorthin schickst, kommt auf deinem Konto an.'},
   unbtoken:{t:'unbekannter Token',h:'Ein Token, dessen Vertrag das Tool nicht kennt, mit „USD“ im Namen. Das Tool zählt ihn nur als USDC, wenn du es bestätigst. Mache das nur, wenn du weißt, woher er kommt, z. B. das Guthaben deiner Krypto-Karte. Betrüger verschicken gefälschte Token mit ähnlichen Namen.\nIn der Steuer zählt er wie USDC. Der Tausch von USDC in diesen Token ist dann kein Verkauf. Deine Entscheidung siehst und änderst du im Fenster „Adressen“ unter „Token“.'},
@@ -16994,7 +16999,6 @@ ${ECB_CITE}`},
   ueberbrueckt:{t:'überbrückt',h:'USDC.e (auf Base USDbC) sind USDC, die über eine ältere Brücke auf ein anderes Netzwerk gebracht wurden. Circle hat sie nicht selbst ausgegeben. Sie sind praktisch 1 zu 1 USDC wert. Das Tool zählt sie als USDC. Deine Steuerberatung bekommt dazu eine Frage in der Zusammenfassung.'},
   verdaechtig:{t:'verdächtig',h:'Echte USDC oder USDT unter 0,01. Solche winzigen Beträge sind oft ein Betrugsversuch mit Lockadressen. Ignoriere sie, außer du weißt, woher sie kommen.\n'+'Lockadressen: Betrüger schicken winzige Beträge oder gefälschte Token von Adressen, die deinen echten zum Verwechseln ähnlich sehen. Sie hoffen, dass du die Adresse später aus deinem Verlauf kopierst und dein Geld an sie schickst. Kopiere Adressen nie aus dem Verlauf, immer aus der Quelle.'},
   gegenseite:{t:'Gegenseite',h:'Die andere Adresse einer Bewegung: woher die Coins kamen oder wohin sie gingen. <button type="button" class="zlink" data-addrguide>Wem gehört diese Adresse?</button> Zum Zuordnen klickst du direkt auf die Gegenseite.'},
-  psp:{t:'PSP',h:'Filter bei Tag: zeigt nur Einzahlungen von außen, nicht die Überträge zwischen Tag Wallet und deinen Trading-Konten.'},
   tagbetrag:{t:'Betrag',h:'Was Tag in USD gebucht hat, inklusive aller Gebühren. Bei einer Auszahlung ist er dein Einkaufswert. Bei einer Einzahlung zählt als Erlös der Wert der Coins, die weggegangen sind (Menge), der Unterschied zum Betrag ist die Gebühr. Das Tool rechnet zum EZB-Kurs des Tages in Euro um.'},
   // neuer Text mit „Anderer Coin“
   tagcoin:{t:'Coin',h:'Tag zeigt den Coin nicht an. Ein- und Auszahlungen per Bank erkennt das Tool selbst aus dem Text. Bei einem anderen Coin (z. B. BTC) zählt die Zeile nur für „Dein echtes Geld“, die Krypto-Steuer dafür rechnet das Tool nicht.'},
@@ -18424,6 +18428,25 @@ function renderGrafChart(points,opts,tgt){
 // gx: wdCnt = Anzahl jedes Wochentags (für „Nach Wochentag“, Durchschnitt), win = gezähltes Fenster, zero = Tage ohne Trade mitzählen,
 // AK = Durchschnitte der Karte „Durchschnitt“ (Ø-Linie), from = Anfang des gewählten Zeitraums oder null (Investition)
 // Kurzer gestrichelter Strich für die Legende, wie die Linie in der Grafik
+// Punkt vor dem Zusatz und vor jedem Teil der Legende in der Titelzeile einer Grafik, eigene Spanne für tPunkt
+const TPK='<span data-tpk>· </span>';
+// Titelzeile einer Grafik (Karte und Vollbild): Beginnt der Zusatz („· nach PF“, „· am Anfang“) oder ein Teil der Legende („· Ø …“) eine eigene
+// Zeile, fällt der Punkt davor weg. Ein <br data-tpb> davor hält das Stück in seiner Zeile, sonst könnte es ohne Punkt wieder hinaufrutschen.
+// Zuerst wird der letzte Stand zurückgesetzt (Punkte da, kein <br>), dann jedes Stück der Reihe nach gemessen: Es beginnt eine Zeile, wenn sein
+// oberer Rand unter der Mitte der letzten Zeile davor liegt. Die Mitte, nicht der obere Rand: Die kleine Schrift des Zusatzes steht in derselben
+// Zeile einige Pixel tiefer als der große Titel. Ohne Layout (unsichtbar, ohne Messung) bleibt alles, wie es ist.
+function tPunkt(t){if(!t||!t.getClientRects||!document.createRange)return;
+  for(const b of [...t.querySelectorAll('br[data-tpb]')])b.remove();
+  const P=[...t.querySelectorAll('[data-tpk]')];for(const p of P)p.hidden=false;
+  if(!t.getClientRects().length)return;
+  for(const p of P){const st=p.parentElement,a=st.getClientRects()[0];if(!a)continue;
+    const r=document.createRange();r.setStart(t,0);r.setEndBefore(st);const v=[...r.getClientRects()].filter(q=>q.width>0);if(!v.length)continue;
+    const z=v.reduce((m,q)=>q.bottom>m.bottom?q:m);if(a.top>(z.top+z.bottom)/2){p.hidden=true;const br=document.createElement('br');br.setAttribute('data-tpb','');st.before(br)}}}
+// tPunkt bei jeder Änderung der Breite (Fenster, Vollbild, Aufklappen, Reiterwechsel), nur wenn sich die Breite ändert. Beobachtet wird ein Rahmen,
+// dessen Breite nicht vom Titel abhängt (im Vollbild der Kopf, der Titel selbst ist dort nur so breit wie sein Text): Sonst bliebe nach dem <br>
+// der Titel schmal, und ein breiteres Fenster käme nicht an.
+const TP_RO=typeof ResizeObserver==='function'?new ResizeObserver(E=>{for(const e of E){const f=e.target,w=Math.round(e.contentRect.width);if(f._tpW===w)continue;f._tpW=w;tPunkt(f._tpT)}}):null;
+function tPunktSet(t,rahmen){if(!t)return;const f=rahmen||t;if(TP_RO&&!f._tpT){f._tpT=t;TP_RO.observe(f)}tPunkt(t)}
 const GLD='<svg class="gld" width="18" height="8" viewBox="0 0 18 8" aria-hidden="true"><line x1="0" x2="18" y1="4" y2="4" stroke="currentColor" stroke-width="1.5" stroke-dasharray="6 4"/></svg> ';
 function renderGraf(rows,sel,gx){
   const g=S.ui.graf,wdCnt=gx.wdCnt;
@@ -18470,8 +18493,8 @@ function renderGraf(rows,sel,gx){
   // in der Karte „am Anfang“ als Begriff anfang, „nach PF“ und „vor PF“ als Begriff pfst
   // (das Bild zeichnet weiter aus title und tsub, das Vollbild macht aus den Begriffen reinen Text, gfsHead)
   const tsubH=g.what==='inv'?gl('anfang',tsub):g.what==='hit'?'':gl('pfst',tsub);
-  const tline=leg=>esc(title)+(tsub||leg?` <span class="small" style="font-weight:400">${tsub?'<span class="nw">· '+tsubH+'</span>'+leg:leg.trim()}</span>`:'');
-  $('graf-title').innerHTML=tline('');
+  const tline=leg=>esc(title)+(tsub||leg?` <span class="small" style="font-weight:400">${tsub?'<span class="nw">'+TPK+tsubH+'</span>'+leg:leg.trim()}</span>`:'');
+  $('graf-title').innerHTML=tline('');tPunktSet($('graf-title'));
   // „Trading Benefit fehlt“ bzw. „Investition unbekannt“ als Begriff mit Grund und Konto (invMissTxt)
   if((g.what==='inv'||(pct&&g.what!=='hit'))&&sel.some(a=>INV[a]!=='ok')){const nf=sel.some(a=>INV[a]==='nofac');box.innerHTML=`<p class="small">${invMissTxt(sel)}${nf?'. Wähle ihn im Reiter „Reports“. Ohne ihn kann das Tool keine Rendite berechnen.':`, weil ${invWhy(sel,'der Anfang des Reports fehlt')}. Die Rendite kann nicht berechnet werden. Siehe Reiter „Reports“.`}</p>`;return}
   const yf=pct?(v=>fR.format(v)):(v=>fI.format(Math.round(v))+CUR()),tf=pct?(v=>fR.format(v)):(v=>fCur(v));
@@ -18507,9 +18530,9 @@ function renderGraf(rows,sel,gx){
   }
   opts.title=title;opts.mode=tsub;
   // Legende der Ø-Linie bzw. der Linien Ø und Median hinter „nach PF“; jeder Teil bricht nur als Ganzes um
-  const lg=t=>` <span class="glg">· ${GLD}${esc(t)}</span>`;
+  const lg=t=>` <span class="glg">${TPK}${GLD}${esc(t)}</span>`;
   const leg=opts.avg?lg(opts.avg.t):opts.vl?opts.vl.map(o=>lg(o.lt)).join(''):'';
-  $('graf-title').innerHTML=tline(leg);
+  $('graf-title').innerHTML=tline(leg);tPunktSet($('graf-title'));
   renderGrafChart(pts,opts);
   // für Vollbild und Bild (Titelzeile als Text, Legende einzeln, Name und Auflösung für den Dateinamen)
   grafSet(pts.length?{pts,opts,title,tsub,leg:opts.avg?[opts.avg.t]:opts.vl?opts.vl.map(o=>o.lt):[],what:g.what,res:series?g.res:null,rl:gx.rl||''}:null);
@@ -18529,7 +18552,7 @@ function grafSet(L){GRAF_LAST=L;GPNG=GPNG_B=null;$('graf-btns').hidden=!L;if(GFS
 // Kopf im Vollbild: Titel wie in der Karte (mit PF-Stellung und Legende), darunter der Zeitraum
 // Im Vollbild keine Begriffe, nur ihr Text. Die Tafel #glpop liegt außerhalb von #gfs
 // und wäre im echten Vollbild (Fullscreen-API auf #gfs) nicht zu sehen.
-function gfsHead(){const t=$('gfs-title');t.innerHTML=$('graf-title').innerHTML;for(const g of [...t.querySelectorAll('.gl')])g.replaceWith(document.createTextNode(g.textContent));
+function gfsHead(){const t=$('gfs-title');t.innerHTML=$('graf-title').innerHTML;for(const g of [...t.querySelectorAll('.gl')])g.replaceWith(document.createTextNode(g.textContent));tPunktSet(t,t.closest('.gfsh'));
   $('gfs-range').textContent=GRAF_LAST?GRAF_LAST.rl:''}
 function gfsRedraw(){if(GFS&&grafRedraw)grafRedraw()}
 function gfsOpen(){
