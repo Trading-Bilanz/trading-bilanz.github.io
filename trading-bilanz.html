@@ -35,7 +35,7 @@
   /* --accent ist das eine Schriftblau für alles
      Anklickbare als Text (aufklappen, ändern, Fenster, springen, Links), auch Rahmen beim Darüberfahren, Fokus und „Du bist hier“.
      Werte hell #0b57d0 (6,4 : 1 auf --card), dunkel #8ab4f8 (7,6 : 1).
-     --graf: das eigene Blau der Grafiken (Balken, Linie, Punkte, Symbol am Reiter Auswertung, Hinweis „↻ Dreh dein Gerät“). */
+     --graf: das eigene Blau der Grafiken (Balken, Linie, Punkte, Symbol am Reiter Auswertung). */
   --line:#e2e0da; --accent:#0b57d0; --graf:#2a63a6; --accent-soft:#e6eef8; --hl-stark:#c9daf5; --neg:#c2410c; --pos:#1f7a4d; --neg-gs:#b03a0b;
   /* eine gelbe Fläche für alle (--warn-bg). Sie gilt für
      .msg.warn und den Stand-Kasten im Reiter Kurse. Schrift: --warn-ink hell 6,6 : 1, dunkel 8,6 : 1 */
@@ -342,9 +342,11 @@ tr.sum td b,tr.gesamt td b,.tdbk tr.tdcur td b,.tdrund li.tdcur>.tdar b{font-wei
 .gfsrot{display:none}
 @media (orientation:portrait) and (pointer:coarse){.gfsrot{display:block}}
 /* Hinweis als kleiner hellblauer Kasten, nur so breit wie der Text, bricht bei Platzmangel um. Steht unter der ganzen Kopfzeile
-   (Titel, Zeitraum, Knöpfe), nicht mehr in der schmalen Spalte neben den Knöpfen. Schrift --accent auf --accent-soft: hell 5,23 : 1,
-   dunkel 4,92 : 1. Das Zeichen ↻ ist Schmuck (aria-hidden). Kein Link: keine Unterstreichung, normaler Mauszeiger */
-.gfs p.gfsrot{flex:none;align-self:flex-start;width:fit-content;max-width:100%;box-sizing:border-box;margin:0;padding:2px 8px;border-radius:6px;background:var(--accent-soft);color:var(--graf);text-decoration:none;cursor:default}
+   (Titel, Zeitraum, Knöpfe), nicht mehr in der schmalen Spalte neben den Knöpfen. Schrift --ink auf --accent-soft: hell 14,9 : 1,
+   dunkel 11,7 : 1. Das Zeichen ↻ ist Schmuck (aria-hidden). Kein Link: keine Unterstreichung, normaler Mauszeiger */
+.gfs p.gfsrot{flex:none;align-self:flex-start;width:fit-content;max-width:100%;box-sizing:border-box;margin:0;padding:2px 8px;border-radius:6px;background:var(--accent-soft);color:var(--ink);text-decoration:none;cursor:default}
+/* das ↻ etwa 1 px größer als der Text */
+.gfs p.gfsrot>span{font-size:calc(1em + 1px)}
 .gfsb{display:flex;gap:8px;flex:none;align-items:center}
 .gfsc{flex:1;min-height:0;display:flex;overflow:hidden}
 .gfsc .chart{flex:1;min-width:0;min-height:0}
@@ -7549,13 +7551,15 @@ const BRK_NOTE='Brückengebühr (Unterschied laut Wallet-Datei)';
 const SVC_NOTE='Gebühr des Diensts (Unterschied laut Wallet-Datei)',FEEOF_NOTE='Abhebegebühr, Unterschied laut Wallet-Datei';
 const CALC_FEE_TXT={brk:'Die Gebühr ergibt sich aus der Wallet-Datei. Stimmt sie nicht, klicke bei der Brücke auf „keine Brücke“.',
   via:'Die Gebühr ergibt sich aus der Wallet-Datei. Stimmt sie nicht, klicke beim Dienst auf „keine Brücke“.',
-  ldf:'Die Gebühr ergibt sich aus der Wallet-Datei. Stimmt sie nicht, klicke bei der Aufladung auf „Verknüpfung lösen“.',
   feeOf:'Die Gebühr ergibt sich aus der Wallet-Datei. Stimmt sie nicht, ändere beim Übertrag „Angekommen“.'};
 function cxCalcFee(c){if(!c||c.kind!=='gebuehr'||c.src!=='datei'||c.eur>0||c.est)return '';const eq=(a,b)=>Math.abs(a-b)<=1e-6;
   if(c.brk){const o=S.wtx[c.brk[0]],i=S.wtx[c.brk[1]];if(!o||!i||!eq(c.qty,o.qty-i.qty))return '';return c.via?(c.note===SVC_NOTE?'via':''):(c.note===BRK_NOTE?'brk':'')}
   if(c.ldf!=null){const u=cxById(c.ldf),i=u&&u.wkIn&&S.wtx[u.wkIn];return i&&c.note===LDF_NOTE&&eq(c.qty,u.qty-i.qty)?'ldf':''}
   if(c.feeOf!=null)return c.note===FEEOF_NOTE&&cxById(c.feeOf)?'feeOf':'';
   return ''}
+// dasselbe für die Anzeige: nur Arten mit einem Satz in CALC_FEE_TXT. 'ldf' (Gebühr des Kartenanbieters aus einem älteren Stand, ldFeeSet
+// räumt sie weg) hat keinen Satz; so ein Eintrag zeigt ✎ und × wie jeder andere.
+const cxCalcFeeT=c=>{const k=cxCalcFee(c);return CALC_FEE_TXT[k]?k:''};
 function wLdMerge(S){let n=0;const W=S.wtx,CA=wCardSet(S),plain=c=>!!c&&c.src==='datei'&&!(c.eur>0)&&!(c.usd>0)&&!c.note&&!c.est;
   // Älterer Zwischenstand: Gebühr als „Menge angekommen“ (qtyIn) bei der sendenden Wallet → Gebühr des Kartenanbieters in der Karte
   // ebenso eine Aufladung ohne eigene Ladeadresse (wPairApply 'top'): Kartenguthaben auf einem Kartenkonto der Karte
@@ -7983,7 +7987,8 @@ function vgBuild(S){const V=[],used=new Set(),W=S.wtx,r8=x=>+(+x).toFixed(8),own
     // Aufladung mit Coin-Wechsel über die Ladeadresse: die Weiterleitung (chain) gehört dazu (Zeitleiste)
     if(k==='tausch'&&c.how==='aufladung')for(const [mk,m] of Object.entries(W))if(chIds(m).includes(c.id)&&m.st==='int')add(v,mk);
     add(v,c.wk,c.wkIn);if(k==='uebertrag'&&c.qtyIn>0&&c.qtyIn<c.qty){v.fee=r8(c.qty-c.qtyIn);v.feeW=c.wallet}
-    for(const f of fees)if(f.feeOf===c.id){v.cx.push(f.id);v.fee=r8(v.fee+f.qty);v.feeW=f.wallet;v.qOut=r8(v.qOut+f.qty)}
+    // Gebühr am Übertrag: geht zusätzlich weg; bei einer Rückbuchung in dieselbe Wallet (dxb) steckt sie in der Menge, angekommen ist weniger
+    for(const f of fees)if(f.feeOf===c.id){v.cx.push(f.id);v.fee=r8(v.fee+f.qty);v.feeW=f.wallet;if(f.dxb&&c.dxb)v.qIn=r8(v.qIn-f.qty);else v.qOut=r8(v.qOut+f.qty)}
     // Gebühr des Kartenanbieters: geht in der Karte ab, angekommen ist das Kartenguthaben
     for(const f of fees)if(f.ldf===c.id){v.cx.push(f.id);v.fee=r8(v.fee+f.qty);v.feeW=f.wallet;v.qIn=r8(v.qIn-f.qty)}
     V.push(v)}
@@ -9765,6 +9770,9 @@ function bxEkZelle(id){const b=$('bxprev'),z=b.querySelector(`[data-bxek="${CSS.
 // die vierte Zelle (Euro bzw. „Von / Nach“, .bx4) klein unter der Menge, damit die Tabelle bei 430 px ohne Wischen passt. Das macht nur das CSS
 // (jede Zeile als Raster mit drei Spalten, die vierte Zelle in der zweiten Rasterzeile); der Inhalt steht einmal im HTML. .bx4e = nur „–“, am Handy weg.
 const bxHead=h4=>`<tr><th class="l">Datum</th><th>Art</th><th>Menge</th><th class="bx4">${h4}</th></tr>`;
+// Menge der Vorschau: Zahl fett, der Coin darf am Handy unter die Zahl rutschen, wenn der Platz nicht reicht (.bxcn steht in RB_SKIP,
+// regelB bindet ihn hier nicht an die Zahl).
+const bxMq=(n,c)=>`<b>${n}</b><span class="bxcn"> ${c}</span>`;
 const bxRow=(r,art,menge,c4)=>`<tr><td class="l">${dS(r.date)}<span class="bxtm">${r.time?' '+r.time.slice(0,5):''}</span></td><td>${art}</td><td>${menge}</td><td class="bx4${c4==='–'?' bx4e':''}">${c4}</td></tr>`;
 function renderBxPrev(){bxPrevH();pzUpd()}
 function bxPrevH(){const box=$('bxprev');if(!BXP){box.innerHTML='';return}if(BXP.dx)return renderDxPrev();
@@ -9779,7 +9787,7 @@ function bxPrevH(){const box=$('bxprev');if(!BXP){box.innerHTML='';return}if(BXP
     const ch3=i=>`<div class="bxch">${rad(i,'replace','ersetzen')}${rad(i,'keep','behalten')}${rad(i,'both','beide')}</div>`;
     // Käufe und Verkäufe
     if(KV.length)h+=`<p class="bxh"><b>Käufe und Verkäufe (${fI.format(KV.length)})</b></p><div class="bxw"><table class="bxt">${bxHead('Euro')}${KV.map(([x,i])=>{const r=x.r;
-      return `${bxRow(r,`${x.t==='kauf'?'Kauf':'Verkauf'}<br><span class="small">${x.dup?'schon da'+(x.diffs.length?'':' (gleich)'):'neu'}</span>`,`<b>${q(r.qty)}</b> ${r.coin}`,`${fE.format(r.val)}${r.fee>0?`<br><span class="small">Gebühr ${r.feeCur==='EUR'?fE.format(r.fee):q(r.fee)+' '+r.feeCur}</span>`:''}`)}${x.dup?`<tr class="bxsub" data-pz><td colspan="4">${dif(x).replace(/^<br>/,'')}${ch3(i)}</td></tr>`:''}`}).join('')}</table></div>`;
+      return `${bxRow(r,`${x.t==='kauf'?'Kauf':'Verkauf'}<br><span class="small">${x.dup?'schon da'+(x.diffs.length?'':' (gleich)'):'neu'}</span>`,bxMq(q(r.qty),r.coin),`${fE.format(r.val)}${r.fee>0?`<br><span class="small">Gebühr ${r.feeCur==='EUR'?fE.format(r.fee):q(r.fee)+' '+r.feeCur}</span>`:''}`)}${x.dup?`<tr class="bxsub" data-pz><td colspan="4">${dif(x).replace(/^<br>/,'')}${ch3(i)}</td></tr>`:''}`}).join('')}</table></div>`;
     // Tausch aus convert. Kurs laut Börse aus den Mengen; je neuem „Aus … getauscht“ (Österreich) die Frage, woher die Coins kamen.
     // „Ersatzwert“ ist einmal ein Begriff, beim ersten Vorkommen dieser Vorschau.
     // Tabelle Datum · Art · Bekommen · Hergegeben · Einkaufswert, Gebühr und Kurs laut Börse hinter „Details ▸“
@@ -9810,13 +9818,13 @@ function bxPrevH(){const box=$('bxprev');if(!BXP){box.innerHTML='';return}if(BXP
       h+=`<div class="bxew" data-bxeq="${id}"${fehlt?' data-pz':''}><p class="bxewh">${glH(gl('swek','Einkaufswert'),cxSwBegr('tauschein',esc(x.coin),c).swek)} der ${hq}&nbsp;${c}: Woher kamen sie?</p>${o.ok?'':`<p class="small">${WHY[o.why]}</p>`}${o.ok?rd('datei',kaufT,kaufS):''}${rd('hand','Ich kenne den Wert','',hand)}${rd('anders','Weiß ich nicht',`Das Tool rechnet vorerst mit einem ${ersW()}. Der Punkt bleibt in „Noch offen“, bis du ihn einträgst.`)}<div class="bxewm" data-bxem="${id}"></div></div>`}
     // Überträge und Einzahlungen
     const rows=[];
-    for(const [x,i] of XF){const r=x.r,fee=+(r.qty-x.qi).toFixed(8),mq=`<b>${q(r.qty)}</b> ${r.coin}${fee>0?`<br><span class="small">angekommen ${q(x.qi)}, Gebühr ${q(fee)}</span>`:''}`;
+    for(const [x,i] of XF){const r=x.r,fee=+(r.qty-x.qi).toFixed(8),mq=`${bxMq(q(r.qty),r.coin)}${fee>0?`<br><span class="small">angekommen ${q(x.qi)}, Gebühr ${q(fee)}</span>`:''}`;
       const ziel=x.hand||x.dup?esc(x.to):x.to?esc(x.to):r.addr?`${wAdr(r.addr)}${cpBtn(r.addr)}`:'unbekannt';
       const st=x.hand?'schon da (von Hand eingetragen)':x.dup?'schon da, abgebucht und Gebühr werden ergänzt':x.done?'schon da':x.to?(x.k?'neu, mit der Wallet-Datei verknüpft':'neu'):x.open?'offen (schon eingelesen)':'offen, bis du die Wallet wählst';
       rows.push(`${bxRow(r,`Auszahlung<br><span class="small">${st}</span>`,mq,ziel)}${x.hand?`<tr class="bxsub" data-pz><td colspan="4">${dif(x).replace(/^<br>/,'')}${ch3(i)}</td></tr>`:''}`)}
     for(const [x,i] of DP){const r=x.r;
       const st=x.hand?'schon da (von Hand eingetragen)':x.done?'schon da':x.k?(x.dup?'schon da':'neu, Übertrag '+esc(x.from)+' → '+esc(w)):x.open?'offen (schon eingelesen)':'offen';
-      rows.push(`${bxRow(r,`Einzahlung<br><span class="small">${st}</span>`,`<b>${q(r.qty)}</b> ${r.coin}`,x.hand?esc(x.from):x.k?esc(x.from):'unbekannt')}${x.hand?`<tr class="bxsub" data-pz><td colspan="4">${dif(x).replace(/^<br>/,'')}${ch3(i)}</td></tr>`:''}`)}
+      rows.push(`${bxRow(r,`Einzahlung<br><span class="small">${st}</span>`,bxMq(q(r.qty),r.coin),x.hand?esc(x.from):x.k?esc(x.from):'unbekannt')}${x.hand?`<tr class="bxsub" data-pz><td colspan="4">${dif(x).replace(/^<br>/,'')}${ch3(i)}</td></tr>`:''}`)}
     if(rows.length)h+=`<p class="bxh"><b>Überträge und Einzahlungen (${fI.format(rows.length)})</b></p><div class="bxw"><table class="bxt">${bxHead('Von / Nach')}${rows.join('')}</table></div>`;
     // Fragen: je unbekannter Empfangsadresse eine (freiwillig)
     const QA={};for(const [x] of XF)if(!x.hand&&!x.dup&&!x.done&&x.r.addr&&!rAW(S,x.r.addr))(QA[x.r.addr]||(QA[x.r.addr]=[])).push(x);
@@ -9886,7 +9894,7 @@ function renderDxPrev(){const box=$('bxprev'),D=BXP,P=D.P,top=dxTop(),pl=(n,a,b)
         x.zeit?`Der ${x.t==='kauf'?'Kauf':'Verkauf'} bekommt beim Übernehmen den Zeitpunkt aus der DFX-Datei.`:''].filter(Boolean);
       const ch=(x.dup&&!x.done?`<div class="bxch">${rad(i,'replace','ersetzen')}${rad(i,'keep','behalten')}${x.mv||x.back?'':rad(i,'both','beide')}</div>`:'')+
         (x.ign?`<div class="bxch"><label class="fopt"><input type="checkbox" data-bxun="${i}" ${D.un[i]===false?'':'checked'}><span>Ignorieren aufheben und verknüpfen</span></label></div>`:'');
-      return `${bxRow(r,`${x.t==='kauf'?'Kauf':'Verkauf'}<br><span class="small">${st}</span>`,`<b>${q(r.qty)}</b> ${esc(r.coin)}`,eu)}<tr class="bxsub"${(x.dup&&!x.done)||x.ign||r.chk!=null?' data-pz':''}><td colspan="4"><div class="bxsw">${x.done?'':ws}${hints.map((t,j)=>`${j||!x.done?'<br>':''}<span class="small">${t}</span>`).join('')}${ch}</div></td></tr>`}).join('')}</table></div>`}
+      return `${bxRow(r,`${x.t==='kauf'?'Kauf':'Verkauf'}<br><span class="small">${st}</span>`,bxMq(q(r.qty),esc(r.coin)),eu)}<tr class="bxsub"${(x.dup&&!x.done)||x.ign||r.chk!=null?' data-pz':''}><td colspan="4"><div class="bxsw">${x.done?'':ws}${hints.map((t,j)=>`${j||!x.done?'<br>':''}<span class="small">${t}</span>`).join('')}${ch}</div></td></tr>`}).join('')}</table></div>`}
   else h+='<p class="small">In der Datei steht kein Kauf und kein Verkauf, den das Tool übernehmen kann.</p>';
   // Folgen von „Ignorieren aufheben“ (neuer Dienst DFX.swiss, was wegfällt), auf einer Kopie durchgespielt
   {const A=dxUnPlan(plan,D);if(A.txt)h+=`<div class="msg ${A.bad?'warn':'info'}"><p>Beim Übernehmen:</p><p>${esc(A.txt).replace(/\n/g,'<br>')}</p></div>`}
@@ -11156,7 +11164,8 @@ function cxMiss(c){
   if(!c.date)P('date','Datum');
   if(!(c.qty>0))P('qty',cxFeldN(c,'qty'));
   const f=CX_FIELDS[c.kind]||{};
-  if(f.to){if(!c.to)P('to',cxFeldN(c,'to'));else if(c.to===c.wallet)P('to',cxFeldN(c,'to')+' (muss sich von „Von“ unterscheiden)')}
+  // Ausnahme: „Coins kamen zurück“ in dieselbe Wallet (Merker dxb) ist ein Übertrag von der Wallet an sich selbst (dxBack)
+  if(f.to){if(!c.to)P('to',cxFeldN(c,'to'));else if(c.to===c.wallet&&!c.dxb)P('to',cxFeldN(c,'to')+' (muss sich von „Von“ unterscheiden)')}
   if(f.coin2){if(!c.coin2)P('coin2',cxFeldN(c,'coin2'));else if(c.coin2===c.coin)P('coin2',CX_SW[c.kind]?'Bekommen (ein anderer Coin als bei „Hergegeben“)':'in Coin (muss sich von Coin unterscheiden)')}
   if(f.qty2&&!(c.qty2>0))P('qty2',cxFeldN(c,'qty2'));
   if(f.other&&!String(c.other||'').trim())P('other',cxFeldN(c,'other'));
@@ -12167,7 +12176,7 @@ function giveTeile(f,c,DEw){const g=f.give;if(!g)return '';
 function giveSatz(f,c,DEw){const co=c.coin,no=offenHat('gap')?', siehe „Noch offen“':'';if(f.miss&&!(f.bef&&f.bef.q>1e-9))return `Für die ${co} fehlt im Tool der Einkauf${no}.`;
   return (giveTeile(f,c,DEw)||'–')+(f.miss?` Für einen Teil der ${co} fehlt im Tool der Einkauf${no}.`:'')}
 function giveText(f,c,DEw){return f.give?`Zum Weitergeben an die beschenkte Person: ${giveSatz(f,c,DEw)}`:''}
-function vgCxH(id,DEw,F){const c=cxById(id);if(!c)return '';const f=(F['c:'+id]||[]).find(f=>f.move!=='in'),ms=cxMissing(c),cf=cxCalcFee(c);
+function vgCxH(id,DEw,F){const c=cxById(id);if(!c)return '';const f=(F['c:'+id]||[]).find(f=>f.move!=='in'),ms=cxMissing(c),cf=cxCalcFeeT(c);
   // Einträge aus der Börsen-Datei (bv) heißen überall so
   // Herkunft mit Namen wie in der Liste
   const src=cxOrigL(c).map(srcH).join(' + ');
@@ -12259,7 +12268,7 @@ document.addEventListener('click',e=>{if(!e.target.closest)return;
   // öffnet das Fenster „Andere Coins“, die Zeile leuchtet auf
   const g=e.target.closest('[data-ocgo]');if(g){e.preventDefault();ocOpen(g.dataset.ocgo);return}
   // Direkt zum Feld „Andere private Veräußerungsgewinne“, Steuerjahr des Tauschs
-  const o=e.target.closest('[data-ocother]');if(o){e.preventDefault();S.ui.yTax=o.dataset.ocother;const f=$('de-other').closest('.card.fold');if(f)unfold(f);goTo('tax','de-other');$('de-other').focus({preventScroll:true})}});
+  const o=e.target.closest('[data-ocother]');if(o){e.preventDefault();S.ui.yTax=o.dataset.ocother;delete S.ui.yTaxA;const f=$('de-other').closest('.card.fold');if(f)unfold(f);goTo('tax','de-other');$('de-other').focus({preventScroll:true})}});
 // aufgeklappt stehen Wert und Gewinn/Verlust immer, auch ohne „Mit Euro“; rechnet die Steuer nicht (taxOff), nur der Wert
 function vgDetH(v,fl,DEw,PM,F,rw){const eg=vgEG(v,fl),oc=vgOcH(v,fl,DEw),tl=vgTlH(v.art,v.mv,v.d,v.fee),L=[oc&&!DEw?'':`<p class="vgn small vgwv">Wert ${eg.e}${taxOff()?'':` · ${gl('gewinnverlust','Gewinn/Verlust')} ${eg.g}`}${eg.x?' · '+esc(eg.x):''}</p>`,oc,tl],wd=VG_TERM[vgWas(v)]?vgWas(v):v.art,tk=VG_TERM[wd];
   // offene Zeile der Börse: statt „Wert –“ die Frage nach der Wallet, mit derselben Wallet-Wahl wie im Fenster „Abgang von …“ / „Zugang zu …“
@@ -12437,7 +12446,7 @@ $('vg-list').addEventListener('click',e=>{
   const ce=e.target.closest('[data-cxe]');if(ce){openCx(+ce.dataset.cxe);return}
   // Über die feste id. Ist der Eintrag mit einer Bewegung verknüpft, ist sie danach ignoriert (wFix); hängt eine Gebühr aus der Datei daran: Frage.
   // Rückfragen im eigenen Fenster
-  const cd=e.target.closest('[data-cxd]');if(cd){const id=+cd.dataset.cxd;{const k=cxCalcFee(cxById(id));if(k){toast(CALC_FEE_TXT[k]);return}}const run=()=>{const c=cxById(id);if(!c)return;
+  const cd=e.target.closest('[data-cxd]');if(cd){const id=+cd.dataset.cxd;{const k=cxCalcFeeT(cxById(id));if(k){toast(CALC_FEE_TXT[k]);return}}const run=()=>{const c=cxById(id);if(!c)return;
       // Die Gebühr aus der Wallet-Datei geht immer mit, die Rückfrage sagt das („Diesen Übertrag löschen?“)
       const q=cxDelText(id,c),Q=cxDelQ(id,q);
       if(!askOk('del:'+id,q,run,{title:'Eintrag löschen',ok:'Löschen',danger:true,more:ASK_BK,html:Q.html}))return;
@@ -14516,7 +14525,7 @@ const cxMetaSt=m=>!!m&&(m.st==='open'||m.st==='dfx'||(!!(CX_META&&CX_META.dxRe)&
 function openCx(id,pre){
   const c=id!=null?cxById(id):null;if(id!=null&&!c)return;
   // berechnete Gebühr nicht im Formular (kein ✎), falls ein alter Weg sie doch öffnet
-  {const k=cxCalcFee(c);if(k){toast(CALC_FEE_TXT[k]);return}}
+  {const k=cxCalcFeeT(c);if(k){toast(CALC_FEE_TXT[k]);return}}
   EDIT=c?id:null;needReset($('cx-form'));
   CX_DIR=!c&&pre&&pre.dir||'';cxKindMenu(CX_DIR);CX_CTX=!c&&pre&&!pre.wk&&pre.dir&&pre.wallet?{dir:pre.dir,w:pre.wallet}:null;cxSugFill(CX_EMB?null:c);
   // bxo = Antwort auf einen offenen Zugang oder Abgang der Börse (S.bxOpen)
@@ -15023,8 +15032,9 @@ function xlNr(list,tgs){const E={},B={};xlSortE(list).forEach((c,n)=>{E[c.i]='E'
 // getauscht (ETH)“, „Gebühr (Brücke)“, „Gebühr (Kartenanbieter)“, „Gebühr (Dienst)“ statt „Brückengebühr (in Coins)“ usw. In der Steuer-Excel „Bestand von
 // früher“ statt „Hatte ich schon“. Die Liste im Tool (KIND) bleibt, wie sie ist.
 const XL_GEB=c=>c.note===LDF_NOTE?'Kartenanbieter':c.note===BRK_NOTE?'Brücke':/^Gebühr des Diensts/.test(c.note||'')?'Dienst':'';
+// Eine Rückbuchung (dxb, ohne ihre Gebühr) heißt wie in allen Listen (kindL), z. B. „Rückbuchung von DFX.swiss“.
 function xlArt(c,st){const k=c.kind,o=c.other?` (${c.other})`:'';
-  return k==='weg'?'Geschenk gemacht':k==='tauschein'?'Aus anderem Coin getauscht'+o:k==='tauschaus'?'In anderen Coin getauscht'+o:k==='gebuehr'&&XL_GEB(c)?`Gebühr (${XL_GEB(c)})`:k==='hatte'&&st?'Bestand von früher':KIND[k]}
+  return c.dxb&&k!=='gebuehr'?kindL(c):k==='weg'?'Geschenk gemacht':k==='tauschein'?'Aus anderem Coin getauscht'+o:k==='tauschaus'?'In anderen Coin getauscht'+o:k==='gebuehr'&&XL_GEB(c)?`Gebühr (${XL_GEB(c)})`:k==='hatte'&&st?'Bestand von früher':KIND[k]}
 // Name eines Vorgangs der Rechnung: der Teil, der den Eintrag nennt, aus xlArt; was der Vorgang dazu sagt (z. B. „nach Kraken“, „: Notiz“), bleibt
 function xlLab(f,l,st){const c=f.cx!=null?S.cx[f.cx]:null;if(!c||f.xfee||f.aux||f.src==='tag')return l;
   if(c.kind==='gebuehr'&&f.k==='gebuehr'){const g=XL_GEB(c);if(g)return xlArt(c,st);return l.replace(/^Gebühr in Coins/,'Gebühr')}
@@ -18445,7 +18455,7 @@ function renderGraf(rows,sel,gx){
   // in der Karte „am Anfang“ als Begriff anfang, „nach PF“ und „vor PF“ als Begriff pfst
   // (das Bild zeichnet weiter aus title und tsub, das Vollbild macht aus den Begriffen reinen Text, gfsHead)
   const tsubH=g.what==='inv'?gl('anfang',tsub):g.what==='hit'?'':gl('pfst',tsub);
-  const tline=leg=>esc(title)+(tsub||leg?` <span class="small" style="font-weight:400">${tsub?'· '+tsubH+leg:leg.trim()}</span>`:'');
+  const tline=leg=>esc(title)+(tsub||leg?` <span class="small" style="font-weight:400">${tsub?'<span class="nw">· '+tsubH+'</span>'+leg:leg.trim()}</span>`:'');
   $('graf-title').innerHTML=tline('');
   // „Trading Benefit fehlt“ bzw. „Investition unbekannt“ als Begriff mit Grund und Konto (invMissTxt)
   if((g.what==='inv'||(pct&&g.what!=='hit'))&&sel.some(a=>INV[a]!=='ok')){const nf=sel.some(a=>INV[a]==='nofac');box.innerHTML=`<p class="small">${invMissTxt(sel)}${nf?'. Wähle ihn im Reiter „Reports“. Ohne ihn kann das Tool keine Rendite berechnen.':`, weil ${invWhy(sel,'der Anfang des Reports fehlt')}. Die Rendite kann nicht berechnet werden. Siehe Reiter „Reports“.`}</p>`;return}
@@ -18590,7 +18600,11 @@ function renderTax(rows){
   $('country').value=['DE','none'].includes(S.ui.country)?S.ui.country:'AT';const off=!landSicht();$('tax-off').hidden=!off;$('tax-land').style.display=off?'none':'';
   if(off){$('tax-guard').innerHTML='';$('tax-wrap').style.display='none';return}
   const ok=guard('tax-guard');$('tax-wrap').style.display=ok?'':'none';if(!ok)return;
-  const ys=years(rows);const y=yearOptions($('yr-tax'),ys,false,S.ui.yTax);S.ui.yTax=y;
+  // Vorgabe des Steuerjahrs: Ein gemerktes Jahr bleibt. S.ui.yTaxA ist das Jahr, das das Tool zuletzt selbst als Vorgabe genommen hat;
+  // weicht S.ui.yTax davon ab (gewählt, aus einem älteren Stand ohne yTaxA), gilt es als gemerkt. Sonst ist von Jänner bis Juni das
+  // Vorjahr die Vorgabe, wenn es dort Buchungen gibt, danach das letzte Jahr mit Buchungen.
+  const ys=years(rows),hj=todayLocal(),vj=String(+hj.slice(0,4)-1),gm=!!S.ui.yTax&&S.ui.yTax!==S.ui.yTaxA;
+  const y=yearOptions($('yr-tax'),ys,false,gm?S.ui.yTax:+hj.slice(5,7)<=6&&ys.includes(vj)?vj:null);S.ui.yTax=y;if(gm)delete S.ui.yTaxA;else S.ui.yTaxA=y;
   // Karte „Konten und Name“; ab hier nur die Buchungen der zählenden Konten (auch für Fragen und Hochrechnung)
   renderTaxAcc();rows=rows.filter(r=>taxIn(r.a));
   const DE=S.ui.country==='DE';
@@ -19448,7 +19462,7 @@ $('calc-in').addEventListener('input',e=>{const k={'c-inv':'inv','c-dur':'dur','
 $('calc-in').addEventListener('change',e=>{const t=e.target,c=S.ui.calc;
   const kd={'c-inv':'inv','c-own':'own'}[t.id];if(kd){const go=()=>{if(!askDots([[t,t.id==='c-inv'?'Investition':'Eigene Wochen-Rendite']],$('calc-ask'),go))return;c[kd]=t.value;if(kd==='inv')c.invCur=CUR_EFF;save();renderCalc()};go();return}if(t.id==='c-unit')c.unit=t.value==='w'?'w':'m';else if(t.id==='c-reinv')c.reinv=t.checked;else return;save();renderCalc()});
 $('calc-in').addEventListener('click',e=>{if(e.target.closest('#c-reset')){S.ui.calc.inv='';save();renderCalc()}});
-$('yr-tax').onchange=e=>{S.ui.yTax=e.target.value;save();render()};
+$('yr-tax').onchange=e=>{S.ui.yTax=e.target.value;delete S.ui.yTaxA;save();render()};
 $('other').oninput=e=>{S.ui.other=e.target.value;save();render()};
 $('btn-print').onclick=()=>{window.print();maybeDonate('steuer',S.ui.yTax)};   // Steuer-Export (Knopf im Reiter „Steuer“)
 $('btn-csvall').onclick=()=>{csv(window.__rows,'Trading-Buchungen-alle.csv');maybeDonate('export')};
@@ -19518,7 +19532,7 @@ $('btn-boot-wipe').onclick=()=>$('btn-wipe').onclick();
 // Ein Klick daneben schließt die Rückfrage wie „Abbrechen“, auch aus dem Hinweis beim Start.
 $('btn-wipe').onclick=async()=>{if(!(await askBox({title:'Alles löschen',text:'Wirklich alle Daten aus diesem Browser löschen?',ok:'Alles löschen',danger:true,more:ASK_BK})))return;BOOT_BAD=false;S=blank();steuerAusNeu(S);S.ui.tab='reports';save(true);try{sessionStorage.setItem(KEY+'-wiped','1')}catch(e){}location.reload()};
 // Version und Datum: bei der Weitergabe auf 1.0 und den Tag der Weitergabe setzen
-const VERSION='0.262',VDATE='07.12.2026',DL_URL='https://trading-bilanz.github.io';
+const VERSION='0.263',VDATE='07.12.2026',DL_URL='https://trading-bilanz.github.io';
 /* ================= TEXTE ZUM TAUSCHEN =================
    KOMMT: Punkte der Karte „Was vielleicht noch kommt“ im Reiter „Resonanz“, je Punkt ein Text in Anführungszeichen, getrennt mit Komma,
    z. B. const KOMMT=['Erster Punkt','Zweiter Punkt']. Solange die Liste leer ist, ist die ganze Karte unsichtbar.
@@ -20769,7 +20783,7 @@ function regelB(root){if(!root||!document.createTreeWalker||(root.closest&&root.
 // Regel B in allen Reitern (auch Auswertung, dort nur der Umbruch), Kopf, Reiterleiste, Fuß, Fenster und Hinweise.
 // Die Warteschlange nimmt nicht mehr den ganzen Reiter, sondern das kleinste Stück um die Änderung (Karte, Fenster, Vorschau, Toast, Begriff), sonst den
 // Bereich selbst. Der Beobachter hört nur auf childList und characterData, nicht auf Attribute: Scrollen (--tabsoff, Deckkraft, Klassen) kostet nichts.
-const RB_ROOT='header,nav,main>section,footer,.modal,#cptoast,#glpop,#adpop,#dt-panes,#bxprev,#wtodo',RB_SKIP='#s-print',RB_INL=/^(B|STRONG|SPAN|I|EM|SMALL|U|MARK|ABBR)$/,RB_UNIT='.card,.modal .box,.tprev,.msg,#cptoast,#glpop,#adpop,#wtodo';
+const RB_ROOT='header,nav,main>section,footer,.modal,#cptoast,#glpop,#adpop,#dt-panes,#bxprev,#wtodo',RB_SKIP='#s-print,.bxcn',RB_INL=/^(B|STRONG|SPAN|I|EM|SMALL|U|MARK|ABBR)$/,RB_UNIT='.card,.modal .box,.tprev,.msg,#cptoast,#glpop,#adpop,#wtodo';
 let RB_Q=new Set(),RB_T=0;
 function rbRun(){RB_T=0;const L=[...RB_Q];RB_Q.clear();for(const el of L)if(el.isConnected&&!L.some(o=>o!==el&&o.isConnected&&o.contains(el)))regelB(el);if(RB_OBS)RB_OBS.takeRecords()}
 const RB_OBS=typeof window!=='undefined'&&window.MutationObserver&&typeof document!=='undefined'&&document.createTreeWalker?new MutationObserver(R=>{for(const r of R){const t=r.target.nodeType===3?r.target.parentNode:r.target;const root=t&&t.closest&&t.closest(RB_ROOT);
