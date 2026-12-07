@@ -18431,17 +18431,18 @@ function renderGrafChart(points,opts,tgt){
 // Punkt vor dem Zusatz und vor jedem Teil der Legende in der Titelzeile einer Grafik, eigene Spanne für tPunkt
 const TPK='<span data-tpk>· </span>';
 // Titelzeile einer Grafik (Karte und Vollbild): Beginnt der Zusatz („· nach PF“, „· am Anfang“) oder ein Teil der Legende („· Ø …“) eine eigene
-// Zeile, fällt der Punkt davor weg. Ein <br data-tpb> davor hält das Stück in seiner Zeile, sonst könnte es ohne Punkt wieder hinaufrutschen.
-// Zuerst wird der letzte Stand zurückgesetzt (Punkte da, kein <br>), dann jedes Stück der Reihe nach gemessen: Es beginnt eine Zeile, wenn sein
+// Zeile, fällt der Punkt davor weg, und mit ihm der eigene Abstand links des Stücks (.glg hat margin-left), damit es bündig mit dem Titel beginnt.
+// Ein <br data-tpb> davor hält das Stück in seiner Zeile, sonst könnte es ohne Punkt wieder hinaufrutschen.
+// Zuerst wird der letzte Stand zurückgesetzt (Punkte und Abstände da, kein <br>), dann jedes Stück der Reihe nach gemessen: Es beginnt eine Zeile, wenn sein
 // oberer Rand unter der Mitte der letzten Zeile davor liegt. Die Mitte, nicht der obere Rand: Die kleine Schrift des Zusatzes steht in derselben
 // Zeile einige Pixel tiefer als der große Titel. Ohne Layout (unsichtbar, ohne Messung) bleibt alles, wie es ist.
 function tPunkt(t){if(!t||!t.getClientRects||!document.createRange)return;
   for(const b of [...t.querySelectorAll('br[data-tpb]')])b.remove();
-  const P=[...t.querySelectorAll('[data-tpk]')];for(const p of P)p.hidden=false;
+  const P=[...t.querySelectorAll('[data-tpk]')];for(const p of P){p.hidden=false;p.parentElement.style.marginLeft=''}
   if(!t.getClientRects().length)return;
   for(const p of P){const st=p.parentElement,a=st.getClientRects()[0];if(!a)continue;
     const r=document.createRange();r.setStart(t,0);r.setEndBefore(st);const v=[...r.getClientRects()].filter(q=>q.width>0);if(!v.length)continue;
-    const z=v.reduce((m,q)=>q.bottom>m.bottom?q:m);if(a.top>(z.top+z.bottom)/2){p.hidden=true;const br=document.createElement('br');br.setAttribute('data-tpb','');st.before(br)}}}
+    const z=v.reduce((m,q)=>q.bottom>m.bottom?q:m);if(a.top>(z.top+z.bottom)/2){p.hidden=true;st.style.marginLeft='0';const br=document.createElement('br');br.setAttribute('data-tpb','');st.before(br)}}}
 // tPunkt bei jeder Änderung der Breite (Fenster, Vollbild, Aufklappen, Reiterwechsel), nur wenn sich die Breite ändert. Beobachtet wird ein Rahmen,
 // dessen Breite nicht vom Titel abhängt (im Vollbild der Kopf, der Titel selbst ist dort nur so breit wie sein Text): Sonst bliebe nach dem <br>
 // der Titel schmal, und ein breiteres Fenster käme nicht an.
