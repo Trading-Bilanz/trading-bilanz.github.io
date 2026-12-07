@@ -723,8 +723,8 @@ ol.steps{padding-left:20px;margin:6px 0} ol.steps li{margin:3px 0}
 footer{max-width:1180px;margin:0 auto;padding:0 16px 40px;color:var(--muted);font-size:var(--fs-s)}
 tr.hide{display:none}
 /* Reiter Steuer. Karte „Konten für die Steuer“: feste Spalten, Häkchen in jeder Zeile an derselben Stelle (Gruppe: „alle“ hängt rechts daran) */
-#tax-name{display:block;width:100%;max-width:320px;margin-top:4px}
-@media(max-width:700px){#tax-name{max-width:none}}
+/* Breite nach dem Namen (feldBreite), mindestens 200 px, höchstens so breit wie die Tabelle darunter (100 % der Karte) */
+#tax-name{display:block;width:200px;min-width:200px;max-width:100%;margin-top:4px}
 /* „Steuer geschätzt“ ohne seitliches Scrollen: feste Spalten, die erste bricht um */
 #tx-est .tscroll,#de-est .tscroll{overflow:visible}
 #t-est,#t-de-est{table-layout:fixed}
@@ -18735,20 +18735,40 @@ function taxDs(y){const L=taxDsAccs(y).map(a=>accDs(a).d).filter(Boolean).sort()
 // Graue Zeilen im Reiter (nicht in den Dateien): Konten, die für y wegfallen, aber Buchungen im Vorjahr haben
 function taxDsGone(y){const p=String(+y-1),inn=new Set(taxDsAccs(y));
   return taxAccs().filter(a=>!inn.has(a)&&Object.values(S.deals).some(x=>x.a===a&&x.t.slice(0,4)===p)).map(a=>`<p class="small">Konto ${esc(a)}: letzte Daten vom ${fD(accDs(a).d)}, für ${y} nicht berücksichtigt.</p>`).join('')}
-// Name in Zusammenfassung und Excel: eingetragen (S.taxName), sonst die Namen aus den Reports der zählenden Konten
-const taxHolders=()=>[...new Set(taxAccs().map(a=>String(S.accounts[a].holder||'').trim()).filter(Boolean))];
+// Gleicher Inhabername: Vergleich ohne Groß- und Kleinschreibung, Leerzeichen am Rand und mehrfache Leerzeichen egal.
+// Die eine Rechnung für Feld, Gruppen und den Hinweis zu verschiedenen Namen.
+const taxNameKey=v=>String(v||'').trim().replace(/\s+/g,' ').toLowerCase();
+// Gezeigte Schreibweise je Name (Map Schlüssel → Name), aus allen Konten mit diesem Namen, auch denen, die nicht zählen:
+// Ein Häkchen ändert die Schreibweise nie. Zuerst eine Schreibweise mit Groß- und Kleinbuchstaben, dann ganz klein, dann ganz groß;
+// bei Gleichstand das Konto mit der kleinsten Nummer. Mehrfache Leerzeichen innen als eines, die Buchstaben bleiben wie im Report.
+function taxNamenZeig(){const M=new Map();
+  for(const a of Object.keys(S.accounts).sort((p,q)=>p.localeCompare(q,undefined,{numeric:true}))){const h=String(S.accounts[a].holder||'').trim().replace(/\s+/g,' ');if(!h)continue;
+    const k=taxNameKey(h),up=h===h.toUpperCase(),lo=h===h.toLowerCase(),r=up&&!lo?2:lo&&!up?1:0;
+    if(!M.has(k)||r<M.get(k).r)M.set(k,{h,r})}
+  return new Map([...M].map(([k,v])=>[k,v.h]))}
+// Name in Zusammenfassung und Excel: eingetragen (S.taxName), sonst die Namen aus den Reports der zählenden Konten, jeder Name einmal
+const taxHolders=()=>{const M=taxNamenZeig();return [...new Set(taxAccs().map(a=>taxNameKey(S.accounts[a].holder)).filter(Boolean))].map(k=>M.get(k))};
 const taxNameUse=()=>String(S.taxName||'').trim()||taxHolders().join(', ');
-// Konten in Gruppen je Name aus den Reports (Vergleich ohne Groß- und Kleinschreibung, Leerzeichen am Rand egal), innen nach Kontonummer.
+// Breite eines Textfelds nach seinem Text, gemessen in der Schrift des Feldes, plus luft px zum Weitertippen.
+// Mindest- und Höchstbreite stehen im CSS des Feldes (min-width, max-width); ein längerer Text läuft im Feld weiter.
+// Ohne 2D-Canvas (gesperrt oder nicht vorhanden) bleibt die Breite aus dem CSS.
+function feldBreite(el,luft){if(!el)return;if(feldBreite.c===undefined){const v=document.createElement('canvas');feldBreite.c=v.getContext&&v.getContext('2d')||null}
+  const c=feldBreite.c;if(!c)return;const cs=getComputedStyle(el),px=k=>parseFloat(cs[k])||0;
+  c.font=`${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+  el.style.width=Math.ceil(c.measureText(el.value||el.placeholder||'').width+px('paddingLeft')+px('paddingRight')+px('borderLeftWidth')+px('borderRightWidth')+luft)+'px'}
+// Platz nach dem Namen im Feld „Name in Zusammenfassung und Excel“
+const TAX_NAME_LUFT=40;
+// Konten in Gruppen je Name aus den Reports (gleicher Name nach taxNameKey, Name der Gruppe aus taxNamenZeig), innen nach Kontonummer.
 // Oben die Gruppe zum selbst eingetragenen Namen (S.taxName), die anderen alphabetisch, Konten ohne Namen zuletzt. Eine einzige Gruppe = keine Gruppenzeile.
 // Nur S.taxName entscheidet, nicht der Text im Feld: Ohne eigenen Namen folgt der Text den zählenden Konten, ein Häkchen würde sonst die Gruppen umsortieren.
-const taxNameKey=v=>String(v||'').trim().toLowerCase();
-function taxAccGroups(){const G=new Map(),own=taxNameKey(S.taxName);
-  for(const a of Object.keys(S.accounts).sort((p,q)=>p.localeCompare(q,undefined,{numeric:true}))){const h=String(S.accounts[a].holder||'').trim(),k=h.toLowerCase();
-    if(!G.has(k))G.set(k,{k,name:h,accs:[]});G.get(k).accs.push(a)}
+function taxAccGroups(){const G=new Map(),own=taxNameKey(S.taxName),M=taxNamenZeig();
+  for(const a of Object.keys(S.accounts).sort((p,q)=>p.localeCompare(q,undefined,{numeric:true}))){const k=taxNameKey(S.accounts[a].holder);
+    if(!G.has(k))G.set(k,{k,name:k?M.get(k):'',accs:[]});G.get(k).accs.push(a)}
   return [...G.values()].sort((p,q)=>(!!own&&q.k===own)-(!!own&&p.k===own)||(!p.k)-(!q.k)||p.name.localeCompare(q.name,'de'))}
 // Karte „Konten für die Steuer“: Tabelle mit festen Spalten, alles Wechselnde darunter
 function renderTaxAcc(){const G=taxAccGroups(),accs=G.flatMap(g=>g.accs),many=G.length>1,y=S.ui.yTax,qBox=$('tax-acc-q');$('tx-acc').style.display=accs.length?'':'none';
   if(document.activeElement!==$('tax-name'))$('tax-name').value=taxNameUse();
+  feldBreite($('tax-name'),TAX_NAME_LUFT);
   const D={};for(const a of accs)D[a]=accDs(a);
   // Das „?“ behält seinen Platz, auch wenn das Konto nicht zählt, damit das Datum nicht wandert
   const row=a=>{const A=S.accounts[a],z=D[a],inn=taxIn(a);
@@ -18771,7 +18791,7 @@ function renderTaxAcc(){const G=taxAccGroups(),accs=G.flatMap(g=>g.accs),many=G.
 // Das Feld enthält den Namen als Text (aus den Reports oder selbst eingetragen). Gleich wie die Namen aus den Reports oder
 // leer = aus dem Report (S.taxName leer). Ohne Satz darunter; die Erklärung steht im (i).
 // Bei mehreren Gruppen bleibt der Name einer Gruppe eingetragen, auch wenn gerade nur sie zählt: Er bestimmt die Reihenfolge (taxAccGroups).
-$('tax-name').addEventListener('input',e=>{const v=e.target.value,G=taxAccGroups();S.taxName=v.trim()===taxHolders().join(', ')&&!(G.length>1&&G.some(g=>g.k===taxNameKey(v)))?'':v;save()});
+$('tax-name').addEventListener('input',e=>{const v=e.target.value,G=taxAccGroups();feldBreite(e.target,TAX_NAME_LUFT);S.taxName=v.trim()===taxHolders().join(', ')&&!(G.length>1&&G.some(g=>g.k===taxNameKey(v)))?'':v;save()});
 $('tax-name').addEventListener('change',()=>render());
 $('tx-acc').addEventListener('change',e=>{const t=e.target;
   if(t.dataset.taxin!=null){const A=S.accounts[t.dataset.taxin];if(!A)return;if(t.checked)delete A.taxEx;else A.taxEx={why:''};save();renderKeepFocus()}
@@ -19583,7 +19603,7 @@ $('btn-boot-wipe').onclick=()=>$('btn-wipe').onclick();
 // Ein Klick daneben schließt die Rückfrage wie „Abbrechen“, auch aus dem Hinweis beim Start.
 $('btn-wipe').onclick=async()=>{if(!(await askBox({title:'Alles löschen',text:'Wirklich alle Daten aus diesem Browser löschen?',ok:'Alles löschen',danger:true,more:ASK_BK})))return;BOOT_BAD=false;S=blank();steuerAusNeu(S);S.ui.tab='reports';save(true);try{sessionStorage.setItem(KEY+'-wiped','1')}catch(e){}location.reload()};
 // Version und Datum: bei der Weitergabe auf 1.0 und den Tag der Weitergabe setzen
-const VERSION='0.270',VDATE='07.12.2026',DL_URL='https://trading-bilanz.github.io';
+const VERSION='0.271',VDATE='07.12.2026',DL_URL='https://trading-bilanz.github.io';
 /* ================= TEXTE ZUM TAUSCHEN =================
    KOMMT: Punkte der Karte „Was vielleicht noch kommt“ im Reiter „Resonanz“, je Punkt ein Text in Anführungszeichen, getrennt mit Komma,
    z. B. const KOMMT=['Erster Punkt','Zweiter Punkt']. Solange die Liste leer ist, ist die ganze Karte unsichtbar.
