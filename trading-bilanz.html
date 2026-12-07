@@ -16783,11 +16783,11 @@ const GL={
   // fifo steht in der Jahresabrechnung für Deutschland (taxTabH).
   // DFX.swiss
   dxpend:{t:'Ausstehend',h:DX_PENDT+'\nLies die DFX-Datei neu ein, sobald DFX.swiss fertig ist.\nDie Coins zählen nicht mehr zum Bestand der Wallet, damit er zur Blockchain passt. Steuerlich ist das noch kein Vorgang. Sobald eine DFX-Datei den Verkauf mit diesem Hash zeigt, verknüpft das Tool ihn. In „Alle Vorgänge“ wählst du bei der Bewegung, wie es ausgegangen ist.'},
-  'k-ov':{t:'Überblick',h:'Die wichtigsten Zahlen für den gewählten Zeitraum und die gewählten Konten. Mit „Rendite ▾“ oder „Betrag ▾“ wechselst du, ob die Kacheln Prozent oder Beträge zeigen.\nDas Bild zeigt, was du oben eingestellt hast: Zeitraum, Konten und PF. Kontonamen stehen nie darin. „Betrag zeigen“ findest du unter „Bild“ rechts oben in der Karte (bei wenig Platz ein Bild-Symbol).'},
+  'k-ov':{t:'Überblick',h:'Die wichtigsten Zahlen für den gewählten Zeitraum und die gewählten Konten. Mit „Rendite ▾“ oder „Betrag ▾“ wechselst du, ob die Kacheln Prozent oder Beträge zeigen.\nMit „Bild“ speicherst oder teilst du den Überblick als Bild. Es zeigt, was du oben eingestellt hast: Zeitraum, Konten und PF. Kontonamen stehen nie darauf. Beträge zeigt es nur, wenn du „Betrag zeigen“ anhakst.'},
   'k-ms':{t:'Meilensteine',get h(){const I=MS_TXT.info;return esc(I.zaehlt)+'\n<ul class="glul">'+I.punkte.map(t=>`<li>${esc(t)}</li>`).join('')+'</ul>'}},
   'k-hl':{t:'Hochs und Tiefs',h:'Die besten und schwächsten Trades, Tage und Wochen, dazu Serien am Stück. Ein Datum führt dich zur Stelle in „Pro Woche“.'},
   'k-avg':{t:'Durchschnitt',h:'Was ein Handelstag, eine Woche, ein Monat und ein Trade im Schnitt gebracht haben, als Durchschnitt und als Median.'},
-  'k-graf':{t:'Grafiken',h:'Deine Ergebnisse als Grafik. Oben wählst du, was gezeigt wird, unter der Grafik steht, was sie bedeutet.\n„Vollbild“ zeigt die Grafik über den ganzen Bildschirm. Mit „Bild“ speicherst oder teilst du sie als Bild (PNG), immer quer und hell, ohne Kontonamen.\nDas Bild zeigt die Grafik so, wie du sie eingestellt hast. Willst du keine Beträge zeigen, stell die Einheit vorher auf %. Die Grafik „Investition“ zeigt immer Beträge.'},
+  'k-graf':{t:'Grafiken',h:'Deine Ergebnisse als Grafik. Oben wählst du, was gezeigt wird, unter der Grafik steht, was sie bedeutet.\n„Vollbild“ zeigt die Grafik über den ganzen Bildschirm. Mit „Bild“ speicherst oder teilst du sie als Bild (PNG), immer quer und hell, ohne Kontonamen.\nDas Bild zeigt die Grafik, die du gerade siehst. Willst du keine Beträge zeigen, stell die Einheit vorher auf %. Die Grafik „Investition“ zeigt immer Beträge.'},
   'k-acc':{t:'Pro Konto',h:'Jedes Konto einzeln und alle gewählten Konten zusammen.'},
   // Wortlaut fest: „in dem gehandelt wurde“ (Monate ohne Trade fehlen)
   'k-month':{t:'Pro Monat',h:'Jeder Monat im gewählten Zeitraum, in dem gehandelt wurde.'},
@@ -19390,7 +19390,7 @@ $('btn-boot-wipe').onclick=()=>$('btn-wipe').onclick();
 // Ein Klick daneben schließt die Rückfrage wie „Abbrechen“, auch aus dem Hinweis beim Start.
 $('btn-wipe').onclick=async()=>{if(!(await askBox({title:'Alles löschen',text:'Wirklich alle Daten aus diesem Browser löschen?',ok:'Alles löschen',danger:true,more:ASK_BK})))return;BOOT_BAD=false;S=blank();steuerAusNeu(S);S.ui.tab='reports';save(true);try{sessionStorage.setItem(KEY+'-wiped','1')}catch(e){}location.reload()};
 // Version und Datum: bei der Weitergabe auf 1.0 und den Tag der Weitergabe setzen
-const VERSION='0.259',VDATE='06.12.2026',DL_URL='https://trading-bilanz.github.io';
+const VERSION='0.261',VDATE='07.12.2026',DL_URL='https://trading-bilanz.github.io';
 /* ================= TEXTE ZUM TAUSCHEN =================
    KOMMT: Punkte der Karte „Was vielleicht noch kommt“ im Reiter „Resonanz“, je Punkt ein Text in Anführungszeichen, getrennt mit Komma,
    z. B. const KOMMT=['Erster Punkt','Zweiter Punkt']. Solange die Liste leer ist, ist die ganze Karte unsichtbar.
@@ -19449,8 +19449,8 @@ const MS_TXT={
     ex:'{Mal} so viel ausgezahlt wie eingezahlt',
     jm:'Dein bester Monat {j}',jrg:'{n} Gewinn-Trades am Stück',jrd:'{n} Tage am Stück im Plus',jrw:'{n} Plus-Wochen in Folge',jmw:'{n} Gewinn-Trades in einer Woche'},
   // Ein Satz und eine kurze Liste
-  // Wortlaut fest: zuerst der Absatz zaehlt (wonach Karte und Rückblick zählen)
-  info:{zaehlt:'So zählen diese Karte und der Rückblick: Zeitraum und Konten wählst du in den Menüs rechts. Alle Werte sind immer nach PF, und die Durchschnitte beinhalten alle Handelstage, auch die ohne Trade. Von der Filterzeile oben übernehmen sie nur die Währung.',
+  // Wortlaut fest: zuerst der Absatz zaehlt (wonach die Karte zählt)
+  info:{zaehlt:'Diese Karte ist eine Ausnahme: Sie folgt nicht der Filterzeile oben, sondern hat ihre eigenen Einstellungen. Zeitraum und Konten wählst du in den Menüs rechts, von der Filterzeile übernimmt sie nur die Währung. Alle Werte sind immer nach PF, und die Durchschnitte zählen alle Handelstage mit, auch die ohne Trade.',
     // Wortlaut fest
     punkte:['Die Stufen beim Netto-Gewinn zählen immer in USD, auch wenn du Euro gewählt hast.','Eine Woche zählt hier erst, wenn sie vorbei ist. Handeln die Konten dieser Karte nur von Montag bis Freitag, ist sie am Samstag vorbei. Handelt eines auch am Wochenende, erst am Montag. Gefeiert wird mit dem nächsten Report danach.',
     'Was du in den ersten zwei Wochen erreichst, ist dein Ausgangsstand. Es steht hier ohne Feier, sonst wäre am Anfang fast jeder Tag ein Rekord.',
