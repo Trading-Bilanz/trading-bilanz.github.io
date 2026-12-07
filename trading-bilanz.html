@@ -8703,11 +8703,18 @@ function parseDfx(text){const k=dxKind(text);if(k==='kompakt')return {err:DX_KOM
     rows.push(r)}
   const ds=rows.map(r=>r.date).sort();
   return {dx:1,rows,eur,other,unk,from:ds[0]||'',to:ds[ds.length-1]||''}}
-// Wallets zur Wahl für DFX.swiss: eigene Wallets ohne vorläufige und ohne Börsen. Vorgabe in der Vorschau ist „offen lassen“ ('~q'); die Wallet einer
-// Bewegung mit dem Hash einer Zeile setzt dxPlan. S.ui.dxW (früher die zuletzt gewählte Wallet) ist keine Vorgabe mehr und fällt beim Laden weg.
+// Wallets zur Wahl für DFX.swiss: eigene Wallets ohne vorläufige und ohne Börsen. Die Wallet einer Bewegung mit dem Hash einer Zeile setzt dxPlan.
+// S.ui.dxW (früher die zuletzt gewählte Wallet) ist keine Vorgabe mehr und fällt beim Laden weg: die Vorgabe kommt aus den Einträgen (dxLastW).
 const dxWallets=S=>S.wallets.filter(w=>!(typeof wProv==='function'&&wProv(w))&&!(S.wmeta&&S.wmeta[w]&&S.wmeta[w].kind==='boerse'));
-// Vorgabe oben in der Vorschau: die Wallet der ersten Bewegung mit einem Hash der Datei, sonst „offen lassen“
-function dxWallet(S,P){for(const r of (P&&P.rows)||[]){const k=dxMvOf(S,r);if(k){const w=dxMvW(S,k,r);if(w)return w}}return '~q'}
+// Wallet des jüngsten Kaufs oder Verkaufs von DFX.swiss mit Wallet (nach Datum, dann Uhrzeit, dann Nummer des Eintrags), die noch zur Wahl steht;
+// Einträge mit „Wallet offen“ (wq 'q') zählen nicht. Ohne solchen Eintrag ''.
+function dxLastW(S){const L=dxWallets(S);let b=null;
+  for(const c of S.cx||[]){if(!c.dx||(c.kind!=='kauf'&&c.kind!=='verkauf')||c.wq==='q'||!c.wallet||!L.includes(c.wallet))continue;
+    const k=[c.date||'',c.time||'',+c.id||0];if(!b||k[0]>b.k[0]||k[0]===b.k[0]&&(k[1]>b.k[1]||k[1]===b.k[1]&&k[2]>b.k[2]))b={k,w:c.wallet}}
+  return b?b.w:''}
+// Vorgabe oben in der Vorschau: die Wallet der ersten Bewegung mit einem Hash der Datei, sonst die Wallet des jüngsten Eintrags von DFX.swiss
+// mit Wallet (dxLastW), sonst „offen lassen“ ('~q', beim ersten Mal)
+function dxWallet(S,P){for(const r of (P&&P.rows)||[]){const k=dxMvOf(S,r);if(k){const w=dxMvW(S,k,r);if(w)return w}}return dxLastW(S)||'~q'}
 // Ist a eine Adresse von DFX.swiss laut Adressbuch? (Dienst mit Merker dfx oder mit dem Namen „DFX.swiss“)
 // nur über den Merker dfx (nameMarks setzt den Merker in älteren Ständen)
 const dxAddr=(S,a)=>{const x=S.addr&&S.addr[a];return !!(x&&x.br&&x.dfx)};
@@ -9840,8 +9847,8 @@ function bxPrevH(){const box=$('bxprev');if(!BXP){box.innerHTML='';return}if(BXP
   // „Übernehmen“ nie gesperrt, der Klick markiert den fehlenden Namen
   box.innerHTML=h+`<div class="row" data-act style="margin-top:10px"><button type="button" class="btn primary" id="btn-bxsave">Übernehmen</button><button type="button" class="btn" id="btn-bxcancel">Abbrechen</button></div></div>`;needRe(box)}
 // Vorschau und Übernehmen für DFX.swiss. Oben eine Frage nach der Wallet (füllt alle Zeilen), je Zeile änderbar (BXP.rw).
-// Vorgabe oben ist „offen lassen“ ('~q'): Eine Zeile, deren Hash zu einer Bewegung aus einer Wallet-Datei passt, bekommt deren Wallet (dxPlan),
-// die übrigen bleiben ohne Wallet („Wallet offen“, wq 'q'), bis du wählst oder eine Wallet-Datei mit ihrem Hash kommt (dxLink).
+// Vorgabe oben aus dxWallet (Hash, sonst Wallet des jüngsten Eintrags, sonst „offen lassen“ '~q'): Eine Zeile, deren Hash zu einer Bewegung aus einer Wallet-Datei passt, bekommt deren Wallet (dxPlan),
+// die übrigen bekommen die Wallet oben; steht oben „offen lassen“, bleiben sie ohne Wallet („Wallet offen“, wq 'q'), bis du wählst oder eine Wallet-Datei mit ihrem Hash kommt (dxLink).
 // Gehört der Hash einer Zeile zu einer Bewegung einer anderen Wallet, steht ein Hinweis; beim Übernehmen gilt die Wallet der Bewegung (Verknüpfung).
 const dxTop=()=>BXP?(W_NEWV(BXP.w)?BXP.nn.trim():BXP.w==='~q'?'':BXP.w):'';
 const dxRowW=i=>{const v=BXP&&BXP.rw[i];return v!=null?(v==='~q'||W_NEWV(v)?'':v):dxTop()};
@@ -19552,7 +19559,7 @@ $('btn-boot-wipe').onclick=()=>$('btn-wipe').onclick();
 // Ein Klick daneben schließt die Rückfrage wie „Abbrechen“, auch aus dem Hinweis beim Start.
 $('btn-wipe').onclick=async()=>{if(!(await askBox({title:'Alles löschen',text:'Wirklich alle Daten aus diesem Browser löschen?',ok:'Alles löschen',danger:true,more:ASK_BK})))return;BOOT_BAD=false;S=blank();steuerAusNeu(S);S.ui.tab='reports';save(true);try{sessionStorage.setItem(KEY+'-wiped','1')}catch(e){}location.reload()};
 // Version und Datum: bei der Weitergabe auf 1.0 und den Tag der Weitergabe setzen
-const VERSION='0.267',VDATE='07.12.2026',DL_URL='https://trading-bilanz.github.io';
+const VERSION='0.268',VDATE='07.12.2026',DL_URL='https://trading-bilanz.github.io';
 /* ================= TEXTE ZUM TAUSCHEN =================
    KOMMT: Punkte der Karte „Was vielleicht noch kommt“ im Reiter „Resonanz“, je Punkt ein Text in Anführungszeichen, getrennt mit Komma,
    z. B. const KOMMT=['Erster Punkt','Zweiter Punkt']. Solange die Liste leer ist, ist die ganze Karte unsichtbar.
