@@ -18727,7 +18727,9 @@ const taxHolders=()=>{const M=taxNamenZeig();return [...new Set(taxAccs().map(a=
 const taxNameUse=()=>String(S.taxName||'').trim()||taxHolders().join(', ');
 // Breite eines Textfelds nach seinem Text, gemessen in der Schrift des Feldes, plus luft px zum Weitertippen.
 // Mindest- und Höchstbreite stehen im CSS des Feldes (min-width, max-width); ein längerer Text läuft im Feld weiter.
-function feldBreite(el,luft){if(!el)return;const cs=getComputedStyle(el),c=feldBreite.c||(feldBreite.c=document.createElement('canvas').getContext('2d')),px=k=>parseFloat(cs[k])||0;
+// Ohne 2D-Canvas (gesperrt oder nicht vorhanden) bleibt die Breite aus dem CSS.
+function feldBreite(el,luft){if(!el)return;if(feldBreite.c===undefined){const v=document.createElement('canvas');feldBreite.c=v.getContext&&v.getContext('2d')||null}
+  const c=feldBreite.c;if(!c)return;const cs=getComputedStyle(el),px=k=>parseFloat(cs[k])||0;
   c.font=`${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
   el.style.width=Math.ceil(c.measureText(el.value||el.placeholder||'').width+px('paddingLeft')+px('paddingRight')+px('borderLeftWidth')+px('borderRightWidth')+luft)+'px'}
 // Platz nach dem Namen im Feld „Name in Zusammenfassung und Excel“
