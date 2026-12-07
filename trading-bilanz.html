@@ -3491,8 +3491,8 @@ for(const k of ['tag','cx','wallets','defCoin','rsrc','rown','rcov','tagDrop','t
   // vgMode älterer Stände fällt weg; Euro und Gewinn/Verlust nur mit „Mit Euro“ (vgEur, Standard aus)
   delete S.ui.vgMode;S.ui.vgEur=S.ui.vgEur===true;
   // Felder älterer Stände, die nichts mehr liest: ocSeen (gemerkte Fälle der Karte „Andere Coins“), _projW und _projAvg (Zwischenwerte der
-  // Hochrechnung im Reiter Steuer, heute lokal in renderTax)
-  delete S.ui.ocSeen;delete S.ui._projW;delete S.ui._projAvg;
+  // Hochrechnung im Reiter Steuer, heute lokal in renderTax), dxW (früher die zuletzt gewählte Wallet bei DFX.swiss)
+  delete S.ui.ocSeen;delete S.ui._projW;delete S.ui._projAvg;delete S.ui.dxW;
   // „Verstanden“ bei Lockadressen gilt je Lockadresse. Ein alter Eintrag gilt danach für jede
   // ihrer Lockadressen einzeln, es taucht also nichts neu auf. S.lookNo = {Lockadresse: echte Adresse} nach „Keine Lockadresse“.
   {const L=S.look&&typeof S.look==='object'?S.look:{};if(S.look!=null&&L!==S.look)S.look={};
@@ -8704,7 +8704,7 @@ function parseDfx(text){const k=dxKind(text);if(k==='kompakt')return {err:DX_KOM
   const ds=rows.map(r=>r.date).sort();
   return {dx:1,rows,eur,other,unk,from:ds[0]||'',to:ds[ds.length-1]||''}}
 // Wallets zur Wahl für DFX.swiss: eigene Wallets ohne vorläufige und ohne Börsen. Vorgabe in der Vorschau ist „offen lassen“ ('~q'); die Wallet einer
-// Bewegung mit dem Hash einer Zeile setzt dxPlan. S.ui.dxW (früher die zuletzt gewählte Wallet) ist keine Vorgabe mehr.
+// Bewegung mit dem Hash einer Zeile setzt dxPlan. S.ui.dxW (früher die zuletzt gewählte Wallet) ist keine Vorgabe mehr und fällt beim Laden weg.
 const dxWallets=S=>S.wallets.filter(w=>!(typeof wProv==='function'&&wProv(w))&&!(S.wmeta&&S.wmeta[w]&&S.wmeta[w].kind==='boerse'));
 // Vorgabe oben in der Vorschau: die Wallet der ersten Bewegung mit einem Hash der Datei, sonst „offen lassen“
 function dxWallet(S,P){for(const r of (P&&P.rows)||[]){const k=dxMvOf(S,r);if(k){const w=dxMvW(S,k,r);if(w)return w}}return '~q'}
@@ -9657,8 +9657,8 @@ function mvDelAsk(ks,done){ks=ks.filter(k=>S.wtx[k]);if(!ks.length)return;const 
     tx.length?(tx.length===1?'Dieser Eintrag zählt für die Steuer. Ohne ihn ändern sich deine Zahlen.':'Diese Einträge zählen für die Steuer. Ohne sie ändern sich deine Zahlen.'):''].filter(x=>x!=='').join('\n');
   askBox({title:one?'Bewegung löschen':'Bewegungen löschen',text:t,ok:'Löschen',danger:true,more:ASK_BK}).then(v=>{if(!v)return;const rd=wMvDel(S,ks,td);wSync();wDelStore(S,wDelDiff(S,rd.snap,ks));save();render();
     const Z=savedS(),n=ks.filter(k=>!(Z.wtx&&Z.wtx[k])).length;done(`Gelöscht: ${pl(n,'Bewegung','Bewegungen')}.`)})}
-function bxOpenDelAsk(id,done){const o=(S.bxOpen||{})[id];if(!o)return;const ein=o.dir==='ein';
-  askBox({title:'Zeile der Börse löschen',text:[`Die ${ein?'Einzahlung bei':'Auszahlung von'} ${o.w} vom ${dm(o.date)} über ${fmtNum(o.qty)} ${o.coin} löschen?`,'','Sie kommt auch beim nächsten Einlesen der Börsen-Datei nicht wieder. Zurückholen kannst du sie unter „＋ Daten“ → „Eingelesene Dateien“.',`Die Zeile zählt in der Rechnung. Ohne sie ändern sich Bestand und Zahlen bei ${o.w}.`].join('\n'),ok:'Löschen',danger:true,more:ASK_BK})
+function bxOpenDelAsk(id,done){const o=(S.bxOpen||{})[id];if(!o)return;
+  askBox({title:'Zeile der Börse löschen',text:[`Den ${bxOpenN(o)} vom ${dm(o.date)} über ${fmtNum(o.qty)} ${o.coin} löschen?`,'','Sie kommt auch beim nächsten Einlesen der Börsen-Datei nicht wieder. Zurückholen kannst du sie unter „＋ Daten“ → „Eingelesene Dateien“.',`Die Zeile zählt in der Rechnung. Ohne sie ändern sich Bestand und Zahlen bei ${o.w}.`].join('\n'),ok:'Löschen',danger:true,more:ASK_BK})
     .then(v=>{if(!v)return;const act=keepActive();bxOpenDel(S,id,todayLocal());naAfterDrop({},act);wSync();save();render();const Z=savedS();done(Z.bxOpen&&Z.bxOpen[id]?'Die Zeile ließ sich nicht löschen.':'Gelöscht: 1 Zeile der Börse.')})}
 // data-mvdel = 'k:' + Schlüssel einer Bewegung oder die id eines Vorgangs (alle seine Bewegungen bzw. seine offene Zeile der Börse)
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-mvdel]');if(!b)return;const x=b.dataset.mvdel||'',v=x.startsWith('k:')?null:vgBuild(S).find(y=>y.id===x);
