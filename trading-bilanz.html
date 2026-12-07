@@ -2793,7 +2793,7 @@ tr.wk.open .wl{display:block;height:0;overflow:hidden;visibility:hidden}
     <!-- Die Excel mit allen Daten hat keinen Steuerbezug mehr, die Zahlen für die Steuer stehen in der Steuer-Excel -->
     <!-- Wortlaut fest: nur bei Krypto-Steuer aus am Ende des Absatzes der Satz #exp-cxaus (render) -->
     <p class="hint"><b>Für alle, die tiefer blicken wollen:</b> In der Excel-Datei steckt alles, was das Tool weiß: Übersicht mit Summen und Annahmen, Durchschnitt, Monate, Wochen, Tage, Konten, alle Trades mit Haltedauer, deine Investition, alle MT5-Buchungen mit Wechselkurs und Kurs-Datum, deine Coins mit Gewinn und Verlust je Vorgang, die Tag-Wallet-Vorgänge, deine eigenen Einträge und alle verwendeten EZB-Kurse mit Quelle. Damit kannst du dir jede Auswertung selbst bauen, die das Tool nicht zeigt: eigene Durchschnitte, Filter, Diagramme, Vergleiche.<span id="exp-cxaus" hidden> Ist die Krypto-Steuer aus, fehlt die Rechnung deiner Coins. Deine Einträge und die Tag-Wallet-Vorgänge sind trotzdem dabei.</span></p>
-    <p class="hint">Die Zahlen für die Steuer findest du in der Steuer-Excel im Reiter „Steuer“.</p>
+    <p class="hint" id="exp-steuer">Die Zahlen für die Steuer findest du in der Steuer-Excel im Reiter „Steuer“.</p>
     <!-- auch die CSV beschreiben -->
     <p class="hint">Die CSV-Datei enthält nur deine MT5-Buchungen als einfache Liste: eine Zeile je Buchung mit Konto, Zeitpunkt, Art, Betrag, Kosten, Wechselkurs und Betrag in Euro. Krypto, Wallet und Auswertungen sind nicht dabei. Sie passt für Programme, die eine einfache Tabelle brauchen. Zurück ins Tool lädst du weder Excel noch CSV, dafür gibt es die Sicherung.</p>
     <div class="row"><button class="btn primary" id="btn-xlsxall">Excel mit allen Daten</button><button class="btn" id="btn-csvall">Alle Buchungen als CSV</button></div>
@@ -3524,7 +3524,7 @@ for(const k of ['tag','cx','wallets','defCoin','rsrc','rown','rcov','tagDrop','t
   if(S.ui.wkSort!=='new')S.ui.wkSort='old';if(S.ui.moSort!=='new')S.ui.moSort='old';
   // Assistent im Reiter Wallet. Mit bestehenden Daten gelten alle Schritte als erledigt, er öffnet sich nicht von selbst.
   {const z=S.ui.wz&&typeof S.ui.wz==='object'?S.ui.wz:{};S.ui.wz={st:z.st&&typeof z.st==='object'?z.st:{},seen:z.seen?1:0,bar:z.bar===true};
-   if(!S.ui.wz.seen&&(Object.keys(S.tag).length||S.cx.length||Object.keys(S.wtx).length)){S.ui.wz.seen=1;S.ui.wz.st={1:'ok',2:'ok',3:'ok',4:'ok'}}}
+   if(!S.ui.wz.seen&&(datenDa('tag')||datenDa('krypto'))){S.ui.wz.seen=1;S.ui.wz.st={1:'ok',2:'ok',3:'ok',4:'ok'}}}
   // Wallet-Datei (S.wtx Bewegungen, S.addr Adressbuch). Jeder eigene Eintrag bekommt eine feste id (Zähler S.cxNo), damit
   // Verknüpfungen auch nach dem Löschen anderer Einträge stimmen. Herkunft c.src fehlt = 'hand'.
   if(Array.isArray(S.wtx))S.wtx={};if(Array.isArray(S.addr))S.addr={};if(!(S.cxNo>=0))S.cxNo=0;
@@ -11627,7 +11627,7 @@ function renderWallet(){
   const L=cxLand(),DEw=landSicht()==='DE',rg=wRange(),today=todayLocal();
   // „Anderer Coin“ bleibt bis zum Speichern dieses Einfügens stehen (TAGC_OC)
   $('tagcoin').value=TAGC_OC?TAG_OC:S.defCoin==='USDT'?'USDT':'USDC';
-  const has=Object.keys(S.tag).length>0;
+  const has=datenDa('tag');
   // Feld immer 4 Zeilen hoch, mit und ohne Tag-Daten
   $('tagpaste').rows=4;
   // ohne Tag-Daten blau, sobald es Tag-Daten gibt grau wie die anderen Knöpfe „So …“, immer gleich
@@ -11646,7 +11646,7 @@ function renderWallet(){
   // Überblick (oben): Bestand mit Kontrolle, Zeile „Noch offen“. Sichtbar bei Vorgängen oder Bewegungen.
   // die Karte (und damit „Kontostände prüfen“) auch, sobald es eine selbst angelegte Wallet oder einen eingetragenen Stand gibt
   const showOv=C.n>0||Object.keys(S.wtx).length>0,showKb=showOv||wHasOwnW();
-  $('cxres-card').style.display=showKb?'':'none';$('vg-card').style.display=C.n||showOv||S.cx.length||Object.keys(S.tag).length?'':'none';
+  $('cxres-card').style.display=showKb?'':'none';$('vg-card').style.display=C.n||showOv||datenDa('krypto')||datenDa('tag')?'':'none';
   {const g=GL.dxpend;if(g){if(g.hDx==null)g.hDx=g.h;g.h=g.hDx.split('DFX.swiss').join(dxNameAll(S))}}   // Begriff „Ausstehend“ mit dem Namen des Diensts
   wiCxFill();const TD=renderTodo(C);renderVg(C,DEw,rg);renderOc(C,DEw,rg);
   if(!showKb)return;
@@ -13884,7 +13884,9 @@ function cxKarteGo(){const id=S.ui.country==='DE'?'de-cx':'tx-cx';goTo('tax',id)
 // der Karte „Krypto {Jahr}“. Zuerst die Wahl, weil „Noch offen“ die Punkte zur Krypto-Steuer erst bei Weg 1 zeigt (bei Weg 2 die, die die Krypto-Liste ändern). Mit Land der Link zur Karte
 // (cxKarteH), bei „Ohne Steuer“ der Punkt zum Einschalten mit dem Sprung in den Reiter „Steuer“.
 function wiCxFill(){const y=esc(String(S.ui.yTax||new Date().getFullYear()));
-  const wahl=!landSicht()?`<li><b>Schalte im Reiter „Steuer“ die Steuer ein.</b> Dann wählst du in der Karte „Krypto ${y}“, ob das Tool die Krypto-Steuer rechnet oder eine Liste für deine Steuerberatung erstellt.<br><button type="button" class="zlink" data-witax>Zum Reiter „Steuer“</button></li>`:
+  // „Ohne Steuer“: steht die Karte auch nach dem Einschalten nicht (cxKarteGrund), sagt ein grauer Satz warum
+  const g=cxKarteGrund();
+  const wahl=!landSicht()?`<li><b>Schalte im Reiter „Steuer“ die Steuer ein.</b> Dann wählst du in der Karte „Krypto ${y}“, ob das Tool die Krypto-Steuer rechnet oder eine Liste für deine Steuerberatung erstellt.<br>${g?`<span class="small cxkf">${CX_KARTE_FEHLT[g](y)}</span><br>`:''}<button type="button" class="zlink" data-witax>Zum Reiter „Steuer“</button></li>`:
     `<li><b>Wähle, ob das Tool die Krypto-Steuer rechnet oder eine Liste für deine Steuerberatung erstellt:</b> im Reiter „Steuer“, in der Karte „Krypto ${y}“.<br>${cxKarteH('data-wicx')}</li>`;
   $('wi-cx').innerHTML='<p><b>Nur für die Krypto-Steuer oder die Krypto-Liste</b></p><p>Hast du mit USDC oder USDT bei Tag eingezahlt, ist das steuerlich ein Verkauf dieser Coins. Eine Auszahlung von Tag ist ein Kauf. Soll das Tool die Krypto-Steuer rechnen oder eine Liste für deine Steuerberatung erstellen, geht es so weiter:</p><ul>'+wahl+
     '<li><b>Trage ein, woher die Coins kamen:</b> über „＋ Daten“, bei „Von Hand“ oder „Börsen“ (Käufe bei einer Börse und Überträge zwischen deinen Wallets). Wallet-Dateien sind ein zusätzlicher Weg für Fortgeschrittene.</li>'+
@@ -15743,7 +15745,7 @@ const cxWDaten=()=>Object.keys(S.wtx||{}).length>0;
 // cxKarteGrund() sagt für den Link in „Was du hier machst“ und „Noch offen“, ob die Karte steht ('') oder warum nicht: keine Reports, offene
 // Buchungsarten, fehlende Kurse im Jahr (dann zeigt der Reiter Steuer keine Karten)
 const cxKarteZeigt=()=>!!landSicht();
-function cxKarteGrund(){if(!Object.keys(S.accounts).length)return 'reports';if(status().unk)return 'arten';
+function cxKarteGrund(){if(!datenDa('mt5'))return 'reports';if(status().unk)return 'arten';
   const y=String(S.ui.yTax||new Date().getFullYear());if(missingRates({year:y,tax:1}).n)return 'kurse';
   return ''}
 // die drei Wege im eigenen Menü (Baustein wahlH),
@@ -15949,9 +15951,9 @@ setInterval(msGlTick,MS_GL_T);
 const herzH=t=>esc(t).replace(/💚\uFE0F?/g,HEART_G);
 const TABS=[['reports','Reports'],['rates','Kurse'],['wallet','Wallet'],['stats','Auswertung'],['tax','Steuer'],['data','Sicherung'],['support',HEART+' Resonanz']];
 function status(){
-  const accs=Object.keys(S.accounts);const unk=Object.keys(unknownKinds()).length;
+  const accs=Object.keys(S.accounts),has=datenDa('mt5');const unk=Object.keys(unknownKinds()).length;
   const nofac=accs.filter(a=>!S.accounts[a].factor).length;const mr=missingRates({hy:1}).n;
-  return {reports:accs.length>0&&unk===0&&nofac===0,rates:accs.length>0&&mr===0,ready:accs.length>0&&unk===0,unk,nofac,mr};
+  return {reports:has&&unk===0&&nofac===0,rates:has&&mr===0,ready:has&&unk===0,unk,nofac,mr};
 }
 const TAX_MQ=window.matchMedia('(max-width:699px)');
 // mit „Ohne Steuer“: „Steuer (aus)“, am Handy „Steuer aus“
@@ -15990,9 +15992,9 @@ function renderTabs(st){
   const btns=TABS.map(([k,l],i)=>{
     let dot='';
     if(k==='reports')dot=`<span class="dot ${st.reports?'ok':'todo'}">${st.reports?'✓':'1'}</span>`;
-    else if(k==='rates')dot=`<span class="dot ${st.rates?'ok':(Object.keys(S.accounts).length?'todo':'')}">${st.rates?'✓':'2'}</span>`;
+    else if(k==='rates')dot=`<span class="dot ${st.rates?'ok':(datenDa('mt5')?'todo':'')}">${st.rates?'✓':'2'}</span>`;
     // „!“, solange Börsen- oder Wallet-Dateien in „＋ Daten“ warten
-    else if(k==='wallet'){const has=Object.keys(S.tag).length;const ok=has&&(C0=>!C0.short.some(cxOpenF(C0)))(cryptoCalc())&&!wOpenN();dot=dtWaitN()?`<span class="dot wait" role="img" aria-label="${dtWaitF()?'Dateien warten':'Tag-Daten warten'}">!</span>`:`<span class="dot ${ok?'ok':(has?'todo':'')}">${ok?'✓':'3'}</span>`}
+    else if(k==='wallet'){const has=datenDa('tag');const ok=has&&(C0=>!C0.short.some(cxOpenF(C0)))(cryptoCalc())&&!wOpenN();dot=dtWaitN()?`<span class="dot wait" role="img" aria-label="${dtWaitF()?'Dateien warten':'Tag-Daten warten'}">!</span>`:`<span class="dot ${ok?'ok':(has?'todo':'')}">${ok?'✓':'3'}</span>`}
     const lab=k==='tax'?taxLabel():l;
     // Schmetterling am Reiter „Auswertung“, solange es einen neuen, noch nicht angesehenen Meilenstein gibt
     // ein Tipp auf den Schmetterling öffnet das Feier-Fenster (Fläche zum Tippen größer als das Bild, ohne mehr Platz zu nehmen),
@@ -16312,9 +16314,15 @@ function renderRates(){
   h+='</div>';
   $('rt-stand').innerHTML=h;
 }
+// Sätze oben in der Auswertung und im Reiter Steuer, solange es keine MT5-Reports gibt. Wortlaut fest.
+const GUARD_AUSW='Die Auswertung zeigt deine Trades, sobald du MT5-Reports geladen hast.',
+  GUARD_STEUER='Die Steuer rechnet das Tool, sobald du MT5-Reports geladen hast. Erst dann wählst du hier auch die Krypto-Steuer.';
+// In den Reiter Reports springen, das Feld für die Report-Dateien leuchtet auf
+function rpLaden(){goTo('reports','drop');aufleuchten($('drop'))}
 function guard(id){
   const st=status();const parts=[];
-  if(!Object.keys(S.accounts).length)parts.push('Lade zuerst im Reiter „Reports“ deine MT5-Reports.');
+  // ohne MT5-Reports: Satz je Reiter, dazu der Link „Reports laden“ (rpLaden)
+  if(!datenDa('mt5'))parts.push((id==='tax-guard'?GUARD_STEUER:GUARD_AUSW)+' <button type="button" class="zlink" data-rpladen>Reports laden</button>');
   else if(st.unk)parts.push(`Im Reiter „Reports“ ${st.unk===1?'ist':'sind'} in „Buchungsarten“ noch ${st.unk} ${st.unk===1?'Buchungsart':'Buchungsarten'} offen. <button type="button" class="zlink" data-mapgo>Zu den Buchungsarten</button>`);
   // Buchungen „noch unklar“ sperren nichts, oben steht dann ein Hinweis (unklarH)
   // nur in der Auswertung; im Reiter Steuer steht er in der Karte „Jahresabrechnung“ (unklarSteuerH)
@@ -16373,7 +16381,7 @@ function hyNoteH(L,sel,rg){const nT=L.filter(isTrade).length,nE=L.filter(r=>r.ca
   for(const a of K)T.push((sel.length>1?`Konto ${esc(accName(a))}: `:'')+'Die Investition zeigt den Stand des letzten Reports der Kontohistorie. Im Bericht vom Handy ging mehr Geld vom Konto, als an Gewinn offen war, vielleicht ein Kapitalabzug.');
   return T.length?`<div class="card"><p class="sigl" style="margin:0">${T.join(' ')}</p></div>`:''}
 // auch der Link „Buchungsarten“ im Hinweis „noch unklar“ der Jahresabrechnung (#tax-unklar, #de-unklar)
-for(const id of ['stats-guard','tax-guard','tax-unklar','de-unklar'])$(id).addEventListener('click',e=>{if(e.target.closest('[data-mapgo]'))goTo('reports','map-card')});
+for(const id of ['stats-guard','tax-guard','tax-unklar','de-unklar'])$(id).addEventListener('click',e=>{if(e.target.closest('[data-mapgo]'))goTo('reports','map-card');else if(e.target.closest('[data-rpladen]'))rpLaden()});
 function yearOptions(sel,ys,withAll,cur){
   sel.innerHTML=(withAll?'<option value="all">Gesamter Zeitraum</option>':'')+ys.map(y=>`<option value="${y}">${y}</option>`).join('');
   sel.value=(cur&&(cur==='all'?withAll:ys.includes(cur)))?cur:(withAll?'all':ys[ys.length-1]);
@@ -19071,6 +19079,8 @@ function render(){
   window.__rows=rows;renderStale();msGlSync();
   // Satz zum Excel mit allen Daten bei Krypto-Steuer aus, auch bei „Ohne Steuer“ (taxOff; Reiter Sicherung, Absatz „Export“)
   $('exp-cxaus').hidden=!taxOff();
+  // Satz zur Steuer-Excel nur, wenn die Steuer an ist
+  $('exp-steuer').hidden=!landSicht();
   updateNavH();
   // Die Karte „keine Trades“ (st-leer) zählt wie „Überblick“: War man bei ihr und hat die Auswahl jetzt Trades, geht die Seite ganz nach oben
   if(anc&&anc.el.id==='st-leer'&&anc.tab===S.ui.tab&&!$('st-leer'))window.scrollTo(0,0);else keepAnchor(anc);
@@ -19466,8 +19476,16 @@ $('yr-tax').onchange=e=>{S.ui.yTax=e.target.value;delete S.ui.yTaxA;save();rende
 $('other').oninput=e=>{S.ui.other=e.target.value;save();render()};
 $('btn-print').onclick=()=>{window.print();maybeDonate('steuer',S.ui.yTax)};   // Steuer-Export (Knopf im Reiter „Steuer“)
 $('btn-csvall').onclick=()=>{csv(window.__rows,'Trading-Buchungen-alle.csv');maybeDonate('export')};
+// Gibt es Daten? Eine Wurzel für jede Stelle, die danach fragt; die Einstellung sagt, welche Art Daten die Stelle braucht:
+// 'mt5' MT5-Reports (Konten), 'tag' Tag-Daten, 'krypto' Krypto-Daten (Einträge, Bewegungen aus Wallet-Dateien, Börsen-Dateien und ihre offenen Zeilen),
+// 'irgend' irgendetwas davon oder sonst etwas, das der Nutzer angelegt hat (Buchungen, Handy-Berichte, ignorierte Bewegungen, Adressen, eigene Kurse, eigene Wallets).
+function datenDa(art,s){s=s||S;const n=o=>!!o&&Object.keys(o).length>0;
+  if(art==='mt5')return n(s.accounts);
+  if(art==='tag')return n(s.tag);
+  if(art==='krypto')return (s.cx||[]).length>0||n(s.wtx)||(s.bxF||[]).length>0||n(s.bxOpen);
+  return datenDa('mt5',s)||datenDa('tag',s)||datenDa('krypto',s)||n(s.deals)||!!s.hy||n(s.wign)||n(s.addr)||n(s.rown)||(s.wallets||[]).some(w=>w!=='Meine Wallet')}
 // Steht schon etwas im Tool (Reports, Krypto, eigene Kurse, Wallets)? Dann fragt „Sicherung laden“ nach.
-const stateHasData=()=>!!(Object.keys(S.accounts).length||Object.keys(S.deals).length||!!S.hy||S.cx.length||Object.keys(S.tag).length||Object.keys(S.wtx).length||Object.keys(S.wign||{}).length||(S.bxF||[]).length||Object.keys(S.addr).length||Object.keys(S.rown).length||S.wallets.some(w=>w!=='Meine Wallet'));
+const stateHasData=()=>datenDa('irgend');
 // Ließ sich der gespeicherte Stand beim Start nicht laden (BOOT_BAD), sichert „Sicherung speichern“ (in der Rückfrage zu „Alles löschen“) ihn so,
 // wie er im Speicher steht, nicht den leeren Stand im Fenster
 function saveBackup(){const fn=`Trading-Bilanz-Sicherung-${new Date().toISOString().slice(0,10)}.json`;if(BOOT_BAD){download(fn,BOOT_RAW||JSON.stringify(S),'application/json');return}
@@ -19514,8 +19532,10 @@ async function bkLoad(f,o){o=o||{};
     bad(`Die Sicherung „${esc(f.name)}“ ließ sich nicht laden. Sie ist vielleicht beschädigt. Deine bisherigen Daten sind unverändert. Probiere eine andere Sicherung.`);return false}
   // Ein noch offener Toast („Rückgängig“) gehört zum alten Stand: schließen, sonst nähme „Rückgängig“ das Laden zurück
   SAVE_OFF=false;SAVE_DUE=false;if(BOOT_BAD){BOOT_BAD=false;BOOT_RAW='';modalOn($('boot-modal'),false)}save(true);toastHide();rateGoneToast();leerMerkWeg();
-  const nA=Object.keys(S.accounts).length,nD=Object.keys(S.deals).length;
-  msg('datamsg','ok',`Sicherung geladen: ${nA} ${nA===1?'Konto':'Konten'}, ${nD} ${nD===1?'Buchung':'Buchungen'}.`);
+  // Meldung nennt, was geladen ist: mit MT5-Reports Konten und Buchungen, sonst Tag-Zeilen und Krypto-Einträge (Einträge und offene Zeilen der Börsen)
+  const nA=Object.keys(S.accounts).length,nD=Object.keys(S.deals).length,nT=Object.keys(S.tag).length,nK=S.cx.length+Object.keys(S.bxOpen||{}).length,
+    zl=(n,a,b)=>`${fI.format(n)}\u00a0${n===1?a:b}`,was=datenDa('mt5')?[zl(nA,'Konto','Konten'),zl(nD,'Buchung','Buchungen')]:[nT?zl(nT,'Tag-Zeile','Tag-Zeilen'):'',nK?zl(nK,'Krypto-Eintrag','Krypto-Einträge'):''].filter(Boolean);
+  msg('datamsg','ok',`Sicherung geladen${was.length?': '+was.join(', '):''}.`);
   // Fehlende Kurse wie beim Start: mit dem Häkchen „Fehlende Kurse automatisch laden“, nur wenn Kurse fehlen. Die Liste der schon versuchten
   // Lücken gilt für den alten Stand, deshalb versucht es das Tool für die geladene Sicherung neu.
   AUTO_DONE.clear();autoRates();return true}
@@ -19532,7 +19552,7 @@ $('btn-boot-wipe').onclick=()=>$('btn-wipe').onclick();
 // Ein Klick daneben schließt die Rückfrage wie „Abbrechen“, auch aus dem Hinweis beim Start.
 $('btn-wipe').onclick=async()=>{if(!(await askBox({title:'Alles löschen',text:'Wirklich alle Daten aus diesem Browser löschen?',ok:'Alles löschen',danger:true,more:ASK_BK})))return;BOOT_BAD=false;S=blank();steuerAusNeu(S);S.ui.tab='reports';save(true);try{sessionStorage.setItem(KEY+'-wiped','1')}catch(e){}location.reload()};
 // Version und Datum: bei der Weitergabe auf 1.0 und den Tag der Weitergabe setzen
-const VERSION='0.266',VDATE='07.12.2026',DL_URL='https://trading-bilanz.github.io';
+const VERSION='0.267',VDATE='07.12.2026',DL_URL='https://trading-bilanz.github.io';
 /* ================= TEXTE ZUM TAUSCHEN =================
    KOMMT: Punkte der Karte „Was vielleicht noch kommt“ im Reiter „Resonanz“, je Punkt ein Text in Anführungszeichen, getrennt mit Komma,
    z. B. const KOMMT=['Erster Punkt','Zweiter Punkt']. Solange die Liste leer ist, ist die ganze Karte unsichtbar.
@@ -20108,9 +20128,10 @@ const STEP_GO=[null,['guide','connect'],['guide','save'],['reports','acc-card'],
 // Status je Schritt: 'ok' erledigt, 'todo' offen, '' neutral (6 ohne Tag-Daten, 5 und 7 immer). Schritt 1 kann das Tool nicht prüfen, er gilt wie 2.
 // 8: erledigt, wenn nach dem letzten Laden von Reports bzw. Einfügen von Tag-Daten (S.ui.lastLoad) eine Sicherung gespeichert wurde (S.ui.lastBackup).
 function stepState(){
-  const accs=Object.keys(S.accounts),has=accs.length>0,u=S.ui,ok=b=>b?'ok':'todo';
-  return [ok(has),ok(has),ok(has&&accs.every(a=>S.accounts[a].factor)),ok(has&&missingRates({hy:1}).n===0),'',Object.keys(S.tag).length?'ok':'','',
-    ok(has&&!!u.lastBackup&&(!u.lastLoad||u.lastBackup>=u.lastLoad))];
+  const accs=Object.keys(S.accounts),has=datenDa('mt5'),u=S.ui,ok=b=>b?'ok':'todo';
+  // Schritt 8 „Sicherung“: erledigt, sobald es irgendwelche Daten gibt und sie gesichert sind (auch ohne Reports)
+  return [ok(has),ok(has),ok(has&&accs.every(a=>S.accounts[a].factor)),ok(has&&missingRates({hy:1}).n===0),'',datenDa('tag')?'ok':'','',
+    ok(datenDa('irgend')&&!!u.lastBackup&&(!u.lastLoad||u.lastBackup>=u.lastLoad))];
 }
 // Inhalt von „Erste Schritte“. Die Schritte sind Knöpfe, die in den passenden Reiter springen. Die Begrüßung verweist nur hierher.
 // Schritte „Jeden Monat“ je Gerät. Am Handy wählt man die Reports über das Feld im Reiter „Reports“, statt sie zu
@@ -20619,7 +20640,8 @@ for(const id of ['steps-modal']){const m=$(id);m.addEventListener('click',e=>{
     if(tab==='guide'){closeModal();S.ui.tab='reports';save();render();guideOpen(el);MODAL_FROM=$('btn-steps');return}
     // Schritt „Tag Wallet“ öffnet „＋ Daten“ beim ersten offenen Bereich
     if(tab==='wallet'){closeModal();MODAL_FROM=null;const n=[1,2,3].find(n=>!wzOk(n));dtOpen(n?DT_STEPS[n-1]:'');return}
-    MODAL_FROM=null;goTo(tab,el)}})}
+    // Schritt 3 „Trading Benefit“ braucht die Karte „Deine Konten“; ohne MT5-Reports gibt es sie nicht, dann zum Feld für die Reports
+    MODAL_FROM=null;if(el==='acc-card'&&!datenDa('mt5')){rpLaden();return}goTo(tab,el)}})}
 // Anleitungs-Fenster öffnen (k = 'connect', 'save' oder 'tag'), mit dem Reiter des erkannten Geräts. gh = zum Schritt „Ganze Historie“ scrollen und ihn
 // kurz hervorheben; am Handy dann der Reiter Windows, weil unter „Handy“ nur „Das geht nur am Computer“ steht.
 function guideTab(m,os,focus){m.querySelectorAll('.gtab').forEach(b=>{const on=b.dataset.os===os;b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1;if(on&&focus)b.focus()});
@@ -20642,7 +20664,7 @@ for(const id of ['gc-modal','gs-modal','gt-modal']){const m=$(id);
     if(j<0)return;e.preventDefault();guideTab(m,GD_OS[j],true)})}
 for(const id of ['guide-btns','tag-guide-btns'])$(id).addEventListener('click',e=>{const b=e.target.closest('[data-guide]');if(b)guideOpen(b.dataset.guide)});
 // Knöpfe zu den Anleitungen: ohne Konto groß und blau, sobald ein Konto geladen ist klein und dezent
-function renderGuideBtns(){const has=Object.keys(S.accounts).length>0;$('guide-btns').classList.toggle('lite',has);$('guide-btns').querySelectorAll('.btn').forEach(b=>b.classList.toggle('primary',!has))}
+function renderGuideBtns(){const has=datenDa('mt5');$('guide-btns').classList.toggle('lite',has);$('guide-btns').querySelectorAll('.btn').forEach(b=>b.classList.toggle('primary',!has))}
 // Esc schließt das oberste: zuerst Tafel oder Menü (die halten das Ereignis an bzw. setzen defaultPrevented), dann das Fenster
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&MODAL&&!e.defaultPrevented){e.preventDefault();if(MODAL.id==='td-modal')tdLeave(closeModal);else closeModal()}});
 $('btn-steps').onclick=()=>openModal('steps-modal');
@@ -20650,7 +20672,7 @@ $('btn-privacy').onclick=()=>openModal('privacy-modal');
 // „Nächster Schritt“ am Ende der Reiter Reports, Wallet und Kurse: der erste offene Schritt (wie stepState), vorher offene Buchungsarten.
 // Ohne Konten kein Hinweis. Fehlende Kurse sind kein Pflichtschritt: die Auswertung geht in USD, darunter klein „Für Euro und Steuer: Kurse laden“.
 function renderNext(){
-  const has=Object.keys(S.accounts).length>0,st=has?stepState():null,unk=has?Object.keys(unknownKinds()).length:0;
+  const has=datenDa('mt5'),st=has?stepState():null,unk=has?Object.keys(unknownKinds()).length:0;
   for(const tab of ['reports','wallet','rates']){
     const here=tab==='reports',nx=(t,b,go)=>`<div class="card"><p style="margin:0 0 10px"><b>Als Nächstes:</b> ${t}</p><button type="button" class="btn primary" data-go="${go}">${b}</button></div>`;
     let h='';
@@ -20667,11 +20689,10 @@ for(const tab of ['reports','wallet','rates'])$('next-'+tab).addEventListener('c
 // „Für offline herunterladen“: nur in der Online-Version (http/https). Holt die eigene Datei (Adresse ohne #) und speichert sie als trading-bilanz.html.
 if(/^https?:$/.test(location.protocol))$('offline-card').style.display='';
 // Gleiche Funktion für alle Knöpfe mit data-offdl (Kopf, Begrüßung, Erste Schritte, Sicherung). Danach das Fenster off-modal.
-const hasData=()=>!!(Object.keys(S.accounts).length||Object.keys(S.tag).length||S.cx.length||Object.keys(S.rown).length);
 async function offlineDL(){try{const r=await fetch(location.href.split('#')[0],{cache:'no-cache'});if(!r.ok)throw new Error('HTTP '+r.status);
   download('trading-bilanz.html',await r.text(),'text/html;charset=utf-8');offShow(true)}
   catch(e){offShow(false,e.message)}}
-function offShow(ok,err){const has=hasData();
+function offShow(ok,err){const has=datenDa('irgend');
   $('off-t').textContent=ok?'Datei gespeichert':'Herunterladen hat nicht geklappt';
   // Satz zu neuen Versionen (der Browser speichert eine neue Version oft als „trading-bilanz (1).html“).
   // Vier Absätze: Ort und Öffnen; DATEI_ORT („Manche Browser …“); neue Version (DATEI_NEU); nur mit Daten „Hast du hier schon Daten? …“
