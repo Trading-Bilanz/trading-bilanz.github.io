@@ -723,8 +723,8 @@ ol.steps{padding-left:20px;margin:6px 0} ol.steps li{margin:3px 0}
 footer{max-width:1180px;margin:0 auto;padding:0 16px 40px;color:var(--muted);font-size:var(--fs-s)}
 tr.hide{display:none}
 /* Reiter Steuer. Karte „Konten für die Steuer“: feste Spalten, Häkchen in jeder Zeile an derselben Stelle (Gruppe: „alle“ hängt rechts daran) */
-#tax-name{display:block;width:100%;max-width:320px;margin-top:4px}
-@media(max-width:700px){#tax-name{max-width:none}}
+/* Breite nach dem Namen (feldBreite), mindestens 200 px, höchstens so breit wie die Tabelle darunter (100 % der Karte) */
+#tax-name{display:block;width:200px;min-width:200px;max-width:100%;margin-top:4px}
 /* „Steuer geschätzt“ ohne seitliches Scrollen: feste Spalten, die erste bricht um */
 #tx-est .tscroll,#de-est .tscroll{overflow:visible}
 #t-est,#t-de-est{table-layout:fixed}
@@ -18725,6 +18725,13 @@ function taxNamenZeig(){const M=new Map();
 // Name in Zusammenfassung und Excel: eingetragen (S.taxName), sonst die Namen aus den Reports der zählenden Konten, jeder Name einmal
 const taxHolders=()=>{const M=taxNamenZeig();return [...new Set(taxAccs().map(a=>taxNameKey(S.accounts[a].holder)).filter(Boolean))].map(k=>M.get(k))};
 const taxNameUse=()=>String(S.taxName||'').trim()||taxHolders().join(', ');
+// Breite eines Textfelds nach seinem Text, gemessen in der Schrift des Feldes, plus luft px zum Weitertippen.
+// Mindest- und Höchstbreite stehen im CSS des Feldes (min-width, max-width); ein längerer Text läuft im Feld weiter.
+function feldBreite(el,luft){if(!el)return;const cs=getComputedStyle(el),c=feldBreite.c||(feldBreite.c=document.createElement('canvas').getContext('2d')),px=k=>parseFloat(cs[k])||0;
+  c.font=`${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+  el.style.width=Math.ceil(c.measureText(el.value||el.placeholder||'').width+px('paddingLeft')+px('paddingRight')+px('borderLeftWidth')+px('borderRightWidth')+luft)+'px'}
+// Platz nach dem Namen im Feld „Name in Zusammenfassung und Excel“
+const TAX_NAME_LUFT=40;
 // Konten in Gruppen je Name aus den Reports (gleicher Name nach taxNameKey, Name der Gruppe aus taxNamenZeig), innen nach Kontonummer.
 // Oben die Gruppe zum selbst eingetragenen Namen (S.taxName), die anderen alphabetisch, Konten ohne Namen zuletzt. Eine einzige Gruppe = keine Gruppenzeile.
 // Nur S.taxName entscheidet, nicht der Text im Feld: Ohne eigenen Namen folgt der Text den zählenden Konten, ein Häkchen würde sonst die Gruppen umsortieren.
@@ -18735,6 +18742,7 @@ function taxAccGroups(){const G=new Map(),own=taxNameKey(S.taxName),M=taxNamenZe
 // Karte „Konten für die Steuer“: Tabelle mit festen Spalten, alles Wechselnde darunter
 function renderTaxAcc(){const G=taxAccGroups(),accs=G.flatMap(g=>g.accs),many=G.length>1,y=S.ui.yTax,qBox=$('tax-acc-q');$('tx-acc').style.display=accs.length?'':'none';
   if(document.activeElement!==$('tax-name'))$('tax-name').value=taxNameUse();
+  feldBreite($('tax-name'),TAX_NAME_LUFT);
   const D={};for(const a of accs)D[a]=accDs(a);
   // Das „?“ behält seinen Platz, auch wenn das Konto nicht zählt, damit das Datum nicht wandert
   const row=a=>{const A=S.accounts[a],z=D[a],inn=taxIn(a);
@@ -18757,7 +18765,7 @@ function renderTaxAcc(){const G=taxAccGroups(),accs=G.flatMap(g=>g.accs),many=G.
 // Das Feld enthält den Namen als Text (aus den Reports oder selbst eingetragen). Gleich wie die Namen aus den Reports oder
 // leer = aus dem Report (S.taxName leer). Ohne Satz darunter; die Erklärung steht im (i).
 // Bei mehreren Gruppen bleibt der Name einer Gruppe eingetragen, auch wenn gerade nur sie zählt: Er bestimmt die Reihenfolge (taxAccGroups).
-$('tax-name').addEventListener('input',e=>{const v=e.target.value,G=taxAccGroups();S.taxName=v.trim()===taxHolders().join(', ')&&!(G.length>1&&G.some(g=>g.k===taxNameKey(v)))?'':v;save()});
+$('tax-name').addEventListener('input',e=>{const v=e.target.value,G=taxAccGroups();feldBreite(e.target,TAX_NAME_LUFT);S.taxName=v.trim()===taxHolders().join(', ')&&!(G.length>1&&G.some(g=>g.k===taxNameKey(v)))?'':v;save()});
 $('tax-name').addEventListener('change',()=>render());
 $('tx-acc').addEventListener('change',e=>{const t=e.target;
   if(t.dataset.taxin!=null){const A=S.accounts[t.dataset.taxin];if(!A)return;if(t.checked)delete A.taxEx;else A.taxEx={why:''};save();renderKeepFocus()}
