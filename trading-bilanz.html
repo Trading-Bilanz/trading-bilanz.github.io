@@ -3442,8 +3442,11 @@ function rvScan(){
 }
 // Gelber Hinweis in der Karte „Buchungsarten“ zu einem Paar mit unpassendem Trading Benefit (p aus rvScan().bad), Zahlen aus den Buchungen
 const rvVerh=p=>String(Math.round(S.deals[p.u].prof/-S.deals[p.x].prof*100)/100).replace('.',',');
-function rvBadTxt(p){const xa=S.deals[p.x],xu=S.deals[p.u],n2=v=>fN.format(Math.abs(v));
-  return `Reinvest erkannt, aber der Trading Benefit passt nicht: Upgrade ${n2(xu.prof)} ÷ Adjust ${n2(xa.prof)} = ${rvVerh(p)}, eingetragen ist ${facT(p.f)}. Ohne den richtigen Trading Benefit stimmen Investition und Rendite nicht.`}
+// Ohne html der reine Text; mit html dasselbe als HTML, „{Adjust} = {Verhältnis}“ in span.nw, damit die Zeile nie mit „=“ beginnt.
+// Der Text bleibt Zeichen für Zeichen gleich (normale Leerzeichen), so findet ihn auch die Suche im Browser.
+function rvBadTxt(p,html){const xa=S.deals[p.x],xu=S.deals[p.u],n2=v=>fN.format(Math.abs(v)),e=html?esc:String,
+    nw=t=>html?`<span class="nw">${esc(t)}</span>`:t;
+  return `Reinvest erkannt, aber der Trading Benefit passt nicht: Upgrade ${e(n2(xu.prof))} ÷ Adjust ${nw(n2(xa.prof)+' = '+rvVerh(p))}, eingetragen ist ${e(facT(p.f))}. Ohne den richtigen Trading Benefit stimmen Investition und Rendite nicht.`}
 // Satz unter „bitte wählen“ zu einer Hälfte ohne Paar (s = 'ad' oder 'up'); die empfohlene Art aus RV_ART, die Minuten aus RV_FENSTER
 function rvHalbTxt(s){return `Das ist wahrscheinlich die Hälfte eines Reinvests. Das Tool findet das passende ${s==='ad'?'Upgrade':'Adjust'} nicht (gleiches Konto, höchstens ${RV_FENSTER/60} Minuten Abstand). Hast du bei Tag auf Reinvest gedrückt, wähle hier „${catKurz(RV_ART[s])}“.`}
 // Fassung des Hinweises zur Steuer (#taxack-modal). Ändert sich sein Text, Zahl erhöhen: Dann fragt das Tool alle wieder,
@@ -16331,7 +16334,7 @@ $('chainmsg').addEventListener('toggle',e=>{const d=e.target.closest&&e.target.c
 // solange etwas auf „bitte wählen“ steht. Kommt eine neue unbekannte oder unklare Art oder ein neues Paar mit unpassendem Trading Benefit dazu,
 // klappt die Karte einmal auf, ohne den gemerkten Zustand zu ändern (S.ui.mapSeen). Am Handy (bis 700 px) macht das CSS aus jeder Zeile einen Block.
 // Paare mit unpassendem Trading Benefit: eine Zeile je Konto und Verhältnis (Upgrade ÷ Adjust), ohne Menü und ohne Summe, mit dem Hinweis aus
-// rvBadTxt (Zahlen aus dem frühesten Paar der Zeile) und dem Knopf „Zum Trading Benefit“ (tbGo mit dem Konto).
+// rvBadTxt als HTML (Zahlen aus dem frühesten Paar der Zeile) und dem Knopf „Zum Trading Benefit“ (tbGo mit dem Konto).
 function rvZeilen(){const Z={};
   for(const p of rvScan().bad){const k='rv:'+p.a+'|'+rvVerh(p),t=[S.deals[p.x].t,S.deals[p.u].t].sort()[0],z=Z[k]||(Z[k]={k,rv:1,p,t,n:0});z.n++;if(t<z.t){z.p=p;z.t=t}}
   return Object.values(Z).sort((a,b)=>a.p.a<b.p.a?-1:a.p.a>b.p.a?1:a.t<b.t?-1:1)}
@@ -16355,7 +16358,7 @@ function renderMap(){
   const rvZeile=z=>{const xa=S.deals[z.p.x],xu=S.deals[z.p.u],la=mapLabel(xa),lu=mapLabel(xu),ex=xa.t<=xu.t?xa:xu,oa=String(xa.cmt||'').trim(),ou=String(xu.cmt||'').trim();
     return `<tr class="mapy"><td class="l mapl"><b>${esc(la)} und ${esc(lu)}</b></td><td class="mapn">${fI.format(z.n)} ${z.n===1?'Reinvest':'Reinvests'}</td><td></td>`+
       `<td class="mapx">${dt(ex)}, <span class="nw">Konto ${esc(z.p.a)}</span>${oa!==la||ou!==lu?` <span class="nw">(„${esc(oa)}“</span> und <span class="nw">„${esc(ou)}“)</span>`:''}</td>`+
-      `<td class="mapc"><span class="maph">${esc(rvBadTxt(z.p))}</span><button type="button" class="btn maphb" data-tbgo="${esc(z.p.a)}">Zum Trading Benefit</button></td></tr>`};
+      `<td class="mapc"><span class="maph">${rvBadTxt(z.p,true)}</span><button type="button" class="btn maphb" data-tbgo="${esc(z.p.a)}">Zum Trading Benefit</button></td></tr>`};
   for(const e of E)if(o(e)===0)h+=zeile(e);
   for(const z of RZ)h+=rvZeile(z);
   for(const e of E)if(o(e)>0)h+=zeile(e);
@@ -19677,7 +19680,7 @@ $('btn-boot-wipe').onclick=()=>$('btn-wipe').onclick();
 // Ein Klick daneben schließt die Rückfrage wie „Abbrechen“, auch aus dem Hinweis beim Start.
 $('btn-wipe').onclick=async()=>{if(!(await askBox({title:'Alles löschen',text:'Wirklich alle Daten aus diesem Browser löschen?',ok:'Alles löschen',danger:true,more:ASK_BK})))return;BOOT_BAD=false;S=blank();steuerAusNeu(S);S.ui.tab='reports';save(true);try{sessionStorage.setItem(KEY+'-wiped','1')}catch(e){}location.reload()};
 // Version und Datum: bei der Weitergabe auf 1.0 und den Tag der Weitergabe setzen
-const VERSION='0.275',VDATE='08.12.2026',DL_URL='https://trading-bilanz.github.io';
+const VERSION='0.277',VDATE='08.12.2026',DL_URL='https://trading-bilanz.github.io';
 /* ================= TEXTE ZUM TAUSCHEN =================
    KOMMT: Punkte der Karte „Was vielleicht noch kommt“ im Reiter „Resonanz“, je Punkt ein Text in Anführungszeichen, getrennt mit Komma,
    z. B. const KOMMT=['Erster Punkt','Zweiter Punkt']. Solange die Liste leer ist, ist die ganze Karte unsichtbar.
