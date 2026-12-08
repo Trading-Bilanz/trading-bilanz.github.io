@@ -11050,18 +11050,32 @@ function tagPrevH(){
   // Kontrolle mit den Summen oben auf der Tag-Seite: alle durchgeführten Vorgänge der Art im Tool nach dem Speichern
   const RP=new Set(M.hand.filter(([h])=>D.rep[h]!==false).map(([h])=>h)),all=Object.values(M.T).filter(t=>!RP.has(t.id));
   const chk=[];
+  // „danach“, wenn die Vorschau Zeilen dazubringt, sonst „jetzt“ (der Stand im Tool ändert sich mit „Speichern“ nicht)
+  const wann=M.add.length?'danach':'jetzt';
+  // Ältere Kopie der Seite: Zeilen der Art der Seite aus eingefügten Tag-Seiten (nicht von Hand) liegen nach dem letzten Tag der Seite, und
+  // die Summe bei Tag ist die Summe aller durchgeführten Zeilen dieser Art bis zu diesem Tag. Tage in österreichischer Zeit wie in der
+  // Kopfzeile (bis = ihr letzter Tag). Zeilen von Hand zählen nicht als später, damit eine doppelte Zeile von Hand nicht wie eine alte Kopie aussieht.
+  const bis=ds[ds.length-1];let alt=null;
+  if(P.sums&&bis){const kH=P.page==='wd'?'aus':'ein',tg=kH==='ein'?P.sums.dep:P.sums.wd,L=all.filter(t=>t.kind===kH&&t.status==='ok');
+    const sp=L.filter(t=>!t.hand&&tagAT(t).date>bis).map(t=>tagAT(t).date).sort().pop();
+    if(tg!=null&&sp&&Math.abs(L.filter(t=>tagAT(t).date<=bis).reduce((s,t)=>s+t.usd,0)-tg)<0.005)alt={k:kH,sp}}
   if(P.sums){
     for(const [k,tag,word] of [['ein',P.sums.dep,'Einzahlungen'],['aus',P.sums.wd,'Auszahlungen']]){
       if(tag==null)continue;
+      if(alt&&alt.k===k){chk.push(`<p data-pz><b>Die eingefügte Seite reicht nur bis ${fD(bis)}, im Tool stehen schon ${word} bis ${fD(alt.sp)}.</b> Ist das eine ältere Kopie? Kopiere die Seite neu bei Tag.</p>`);continue}
       const L=all.filter(t=>t.kind===k),have=L.filter(t=>t.status==='ok').reduce((s,t)=>s+t.usd,0);
-      if(Math.abs(have-tag)<0.005){chk.push(`<p>Tag zeigt ${usd(tag)} ${word}, im Tool stehen danach ${fN.format(have)} <span class="ok" aria-label="stimmt">✓</span></p>`);continue}
+      if(Math.abs(have-tag)<0.005){chk.push(`<p>Tag zeigt ${usd(tag)} ${word}, im Tool stehen ${wann} ${fN.format(have)} <span class="ok" aria-label="stimmt">✓</span></p>`);continue}
       if(!L.length){chk.push(`<p>Tag zeigt ${usd(tag)} ${word}. Füge noch die Seite „${TAG_PAGE[k]}“ ein.</p>`);continue}
       const d=tag-have;let why;
+      // Bei einer älteren Kopie sind auch die Summen der anderen Art alt: ein Zuviel dieser Art sagt dann nichts, der Satz fällt weg
+      if(d<0&&alt)continue;
       const here=(P.page==='wd'&&k==='aus')||(P.page==='hist'&&k==='ein');
-      if(here&&P.count&&P.count.to-P.count.from+1<P.count.of)why=`Auf der Seite stehen ${fI.format(P.count.to-P.count.from+1)} von ${fI.format(P.count.of)} Einträgen. Stelle bei „Show“ die größte Zahl ein oder kopiere auch die nächste Seite.`;
+      // Mehr als bei Tag: eine fehlende Zeile kann das nicht erklären, nur eine doppelte
+      if(d<0)why='Prüfe in „Alle Vorgänge“, ob eine Ein- oder Auszahlung doppelt steht.';
+      else if(here&&P.count&&P.count.to-P.count.from+1<P.count.of)why=`Auf der Seite stehen ${fI.format(P.count.to-P.count.from+1)} von ${fI.format(P.count.of)} Einträgen. Stelle bei „Show“ die größte Zahl ein oder kopiere auch die nächste Seite.`;
       else if(here)why=k==='ein'?'Ist das Datum bei „From“ früh genug?':'Stelle bei „Show“ die größte Zahl ein, damit alle Auszahlungen auf der Seite stehen.';
       else why=`Füge die Seite „${TAG_PAGE[k]}“ noch einmal ein.`;
-      chk.push(`<p data-pz><b>Tag zeigt ${usd(tag)} ${word}, im Tool stehen danach ${fN.format(have)}.</b> ${d>0?`Es fehlen ${usd(d)}.`:`Das sind ${usd(-d)} mehr als bei Tag.`} ${why}</p>`);
+      chk.push(`<p data-pz><b>Tag zeigt ${usd(tag)} ${word}, im Tool stehen ${wann} ${fN.format(have)}.</b> ${d>0?`Es fehlen ${usd(d)}.`:`Das sind ${usd(-d)} mehr als bei Tag.`} ${why}</p>`);
     }
   }else chk.push(`<p class="small">Die Prüfung mit den Summen bei Tag fehlt, weil oben auf der eingefügten Seite keine Summen stehen. Kopiere die ganze Seite. ${TAG_WHY}</p>`);
   const ign=P.skip.prop+P.skip.other;
