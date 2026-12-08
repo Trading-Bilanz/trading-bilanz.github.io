@@ -2443,8 +2443,8 @@ tr.wk.open .wl{display:block;height:0;overflow:hidden;visibility:hidden}
     <!-- Titel und Spaltenköpfe des Bestands stehen (Kopie der Kopfzeile wie in der Auswertung).
          Die Karte heißt „Bestand jetzt“ (bzw. „Bestand am …“), mit (i) und rechts dem blauen Knopf „Kontostände prüfen“ wie in der Auswertung.
          Die Karte heißt „Bestand“ (bzw. „Bestand am …“) und ist eine Zeile mit den Summen je
-         Coin, dem Einkaufswert und der Zahl der Wallets, rechts der blaue Knopf „Bestand ansehen und prüfen“ (am Stichtag „Bestand ansehen“). Die Tabelle, der
-         Kasten „Im Tool fehlen Coins“ und alle Sätze darunter stehen im Fenster (kb-modal). -->
+         Coin, dem Einkaufswert und der Zahl der Wallets, rechts der blaue Knopf „Bestand ansehen und prüfen“ (am Stichtag „Bestand ansehen“). Die Tabelle und
+         alle Sätze darunter (#kb-notes) stehen im Fenster (kb-modal). -->
     <div class="sthd"><h2 class="hx"><span id="pots-h">Bestand</span> <button type="button" class="ib" data-gl="k-cxres" aria-expanded="false" aria-controls="glpop" aria-label="Über diese Karte: Bestand">i</button><span class="tbtns"><button type="button" class="btn h2btn noprint" id="btn-kb">Bestand ansehen und prüfen</button></span></h2></div>
     <p class="potline" id="pots-line"></p>
   </div>
@@ -3196,7 +3196,7 @@ tr.wk.open .wl{display:block;height:0;overflow:hidden;visibility:hidden}
     <!-- Coin gilt für alle Zeilen dieses Einfügens, merkt sich den letzten Wert (S.defCoin).
          Frage in einem sanften Rahmen (Rand --line, Fläche --bg wie das Feld zum Ziehen), direkt vor „Übernehmen“.
          Der Satz „Hast du USDC und USDT gemischt? …“ fällt weg. -->
-    <div class="tagcf"><p class="tagcq"><b id="tagcoin-q">Mit welchem <span class="gl" data-gl="tagcoin" tabindex="0" role="button" aria-expanded="false" aria-controls="glpop">Coin</span> hast du mit Krypto ein- und ausgezahlt?</b> <select id="tagcoin" aria-labelledby="tagcoin-q"><option>USDC</option><option>USDT</option><option value="ANDERER">Anderer Coin</option></select></p><p class="small">Das Tool erkennt Zahlungen per Bank selbst. Der Coin gilt nur für die Zeilen mit Krypto, du kannst ihn danach bei jeder Zeile ändern.</p></div>
+    <div class="tagcf"><p class="tagcq"><b id="tagcoin-q">Mit welchem <span class="gl" data-gl="tagcoin" tabindex="0" role="button" aria-expanded="false" aria-controls="glpop">Coin</span> hast du mit Krypto ein- und ausgezahlt?</b> <select id="tagcoin" aria-labelledby="tagcoin-q"><option>USDC</option><option>USDT</option><option value="ANDERER">Anderer Coin</option></select></p><p class="small">Einzahlungen per Bank erkennt das Tool selbst. Den Coin kannst du danach bei jeder Zeile ändern.</p></div>
     <div class="row tagrow" data-act><button class="btn primary" id="btn-tagpaste">Übernehmen</button></div>
     <div id="tagmsg"></div>
     <!-- Vorschau vor dem Speichern (renderTagPrev) -->
@@ -10917,6 +10917,8 @@ function pasteTag(){
   msg('tagmsg','','');
   // Ohne Betrag kann eine Zeile nur weggelassen werden, das ist dann schon entschieden
   TAGP={P,unk,old,dec:unk.map(u=>u.usd>0&&u.date?null:'skip'),rep:{},meth:{}};
+  // Seite „Withdrawals“ und alle Einzahlungen per Bank: neue Zeilen stehen schon auf „Bank“ (vorbelegt und gesehen, nach „Speichern“ deine Wahl)
+  if(P.page==='wd'&&tagNurBank()){const Z=tagBkZiel(TAGP,tagMerge(tagPRows()));TAGP.wsel={};for(const id of Z.neu)TAGP.wsel[id]='~b';TAGP.vb=Z.neu}
   renderTagPrev();
   // die Vorschau leuchtet kurz auf
   const b=$('tagprev').querySelector('.tprev');if(b){aufleuchten(b);b.scrollIntoView({behavior:'smooth',block:'nearest'})}
@@ -10979,17 +10981,46 @@ $('tm-table').addEventListener('change',e=>{const s=e.target.closest&&e.target.c
 function tagPRows(){const D=TAGP,src=D.P.page==='wd'?'wd':'hist';
   return [...D.P.rows.map(r=>r.meth&&!/crypto|krypto/i.test(r.meth)?Object.assign({},r,{fiat:tagMethBank(D,r.meth)}):r),...D.unk.map((u,i)=>D.dec[i]==='ein'||D.dec[i]==='aus'?{id:u.id,date:u.date,time:u.time,kind:D.dec[i],usd:u.usd,status:'ok',src,fiat:false}:null).filter(Boolean)]}
 const TAG_PAGE={ein:'Transaction History',aus:'Withdrawals'};
+// Auszahlungen per Bank in der Vorschau der Seite „Withdrawals“ (sie hat keine Spalte „Method“, das Tool kann Bank dort nicht erkennen).
+// tagNurBank: Gibt es mindestens eine durchgeführte Einzahlung bei Tag und sind alle per Bank? Zeilen aus geldZeilen (aus den Tag-Daten und
+// von Hand, auch fremdes Geld). Dann stehen die neuen Zeilen der Vorschau schon auf „Bank“ (TAGP.vb, Satz darüber); gemischt rät das Tool nicht.
+const tagNurBank=()=>{const L=geldZeilen(Object.values(S.tag)).filter(x=>x.t.kind==='ein');return L.length>0&&L.every(x=>x.t.fiat)};
+// Zeilen, die der Knopf „Alle auf „Bank“ stellen“ umstellen kann: neue Zeilen der Vorschau ohne Bank (auch mit „Anderer Coin“ im Rahmen, noch nichts
+// gespeichert; nicht die, die eine Zeile von Hand ersetzen) und schon gespeicherte Auszahlungen derselben Seite mit Krypto. Gespeicherte Zeilen bleiben,
+// wenn du sie selbst zugeordnet hast (tagMethOwn), wenn Tag in „Transaction History“ eine Methode nennt (meth) oder wenn sie mit einer Bewegung aus
+// einer Wallet-Datei verknüpft sind (tagMethLk).
+function tagBkZiel(D,M){const rep=new Set(M.hand.filter(([h])=>D.rep[h]!==false).map(([,r])=>r)),W=D.wsel||{};
+  const neu=M.add.filter(r=>!r.fiat&&!rep.has(r.id)&&W[r.id]!=='~b').map(r=>r.id);
+  const ex=tagPRows().map(r=>S.tag[r.id]).filter(t=>t&&t.kind==='aus'&&!t.hand&&!t.fiat&&!t.meth&&!tagMethOwn(t)&&!tagMethLk(t)).map(t=>t.id);
+  return {neu,ex:[...new Set(ex)]}}
+// Block über der Tabelle „Woher und wohin?“, nur bei der Seite „Withdrawals“ (Wortlaute fest): der Satz der Vorauswahl, nach dem Klick die Zahl
+// der Auszahlungen per Bank mit „Rückgängig“ (solange die Vorschau offen ist), sonst der Knopf, wenn er mindestens eine Zeile umstellen kann.
+// Der Klick ist eine einmalige Aktion für dieses Einfügen und wird nicht gemerkt.
+function tagBkH(D,M){if(D.P.page!=='wd')return '';const o=[];
+  if(D.vb&&D.vb.length)o.push('<p>Alle deine Einzahlungen waren per Bank, deshalb steht hier „Bank“. Tag zahlt zuerst dorthin zurück, woher das Geld kam.</p>');
+  if(D.bk){const n=D.bk.n;o.push(`<p>${fI.format(n)}\u00a0${n===1?'Auszahlung':'Auszahlungen'} per Bank. ${n===1?'Sie braucht keine Wallet und zählt':'Sie brauchen keine Wallet und zählen'} nicht für die Krypto-Steuer. <button type="button" class="zlink" data-tpbku>Rückgängig</button></p>`)}
+  else{const Z=tagBkZiel(D,M);if(Z.neu.length+Z.ex.length)o.push('<div class="row" style="margin:6px 0 8px"><button type="button" class="btn" data-tpbk>Alle auf „Bank“ stellen</button></div>')}
+  return o.join('')}
+// Klick: neue Zeilen auf „Bank“ (TAGP.wsel, wie die Wahl je Zeile), gespeicherte merken (TAGP.bk.ex, umgestellt erst mit „Speichern“).
+// „Rückgängig“ stellt die Wahl je Zeile von vorher wieder her.
+function tagBkDo(){const D=TAGP;if(!D)return;const Z=tagBkZiel(D,tagMerge(tagPRows())),W=D.wsel||(D.wsel={}),vor={};
+  for(const id of Z.neu){vor[id]=W[id];W[id]='~b'}
+  D.bk={vor,ex:Z.ex,n:Z.neu.length+Z.ex.length};renderTagPrev();const b=$('tagprev').querySelector('[data-tpbku]');if(b)b.focus()}
+function tagBkUndo(){const D=TAGP;if(!D||!D.bk)return;const W=D.wsel||(D.wsel={});
+  for(const [id,v] of Object.entries(D.bk.vor)){if(v==null)delete W[id];else W[id]=v}
+  D.bk=null;renderTagPrev();const b=$('tagprev').querySelector('[data-tpbk]');if(b)b.focus()}
 // in der Vorschau je neuer Krypto-Zeile „Woher kamen die Coins?“ bzw. „Wohin gingen die Coins?“ (freiwillig, Vorgabe „offen lassen“).
 // Zeilen, die eine Zeile von Hand ersetzen, behalten deren Wallet und fragen nicht.
 // mit „Anderer Coin“ im Rahmen keine Frage nach Woher und Wohin (keine Wallet, keine Krypto-Rechnung)
 // Der Satz darunter gilt auf jedem Weg: Jede Zeile mit „Wallet offen“ hat in „Alle Vorgänge“ einen Stift zum Fenster mit der Wallet-Wahl.
-function tagPrevW(D,M){const rep=new Set(M.hand.filter(([h])=>D.rep[h]!==false).map(([,r])=>r)),L=TAGC_OC?[]:M.add.filter(r=>!r.fiat&&!rep.has(r.id));if(!L.length)return '';
+function tagPrevW(D,M){const rep=new Set(M.hand.filter(([h])=>D.rep[h]!==false).map(([,r])=>r)),L=TAGC_OC?[]:M.add.filter(r=>!r.fiat&&!rep.has(r.id)),bk=tagBkH(D,M);
+  if(!L.length)return bk?`<div style="margin-top:10px">${bk}</div>`:'';
   // am Handy je Zeile ein Block: „15.07.26 · Einzahlung · 1.129,86 USD“, darunter die Frage und die Auswahl in voller Breite (CSS #tagprev)
   const q=r=>r.kind==='ein'?'Woher kamen die Coins?':'Wohin gingen die Coins?';
   // bei „Geschenk“ darunter der Baustein „Geschenk“ (tpg; Eingaben in TAGP.wgift, damit sie beim Neuzeichnen bleiben)
   // Datum und Uhrzeit umgerechnet (tagPrevAT), die Uhrzeit als Begriff „Uhrzeit“ (tagZeitH) wie an den
   // anderen Stellen. Am Handy steht in dieser Tabelle nur das Datum (.tpt).
-  return `<p style="margin-top:10px"><b>Woher und wohin?</b> <span class="small">(optional)</span></p><div class="bxw"><table class="bxt tpw"><tr class="tph"><th class="l">Datum</th><th>Art</th><th>Betrag</th><th>Woher / Wohin</th></tr>${L.map((r,i)=>`<tr><td class="l">${(a=>dS(a.date)+(a.time?`<span class="tpt"> ${tagZeitH(r,a)}</span>`:''))(tagPrevAT(r))}</td><td>${r.kind==='ein'?'Einzahlung':'Auszahlung'}<span class="tpq"><br><span class="small">${q(r)}</span></span></td><td>${usd(r.usd)}</td><td><span class="tpm">${q(r)}</span>${tagWSel(r.kind,`data-tpw="${esc(r.id)}"`,(D.wsel||{})[r.id]||'~q')}<div class="tpg" data-tpg="${esc(r.id)}"${(D.wsel||{})[r.id]==='~g'?'':' hidden'}>${giftH('tp'+i,r.kind)}</div></td></tr>`).join('')}</table></div>
+  return `<p style="margin-top:10px"><b>Woher und wohin?</b> <span class="small">(optional)</span></p>${bk}<div class="bxw"><table class="bxt tpw"><tr class="tph"><th class="l">Datum</th><th>Art</th><th>Betrag</th><th>Woher / Wohin</th></tr>${L.map((r,i)=>`<tr><td class="l">${(a=>dS(a.date)+(a.time?`<span class="tpt"> ${tagZeitH(r,a)}</span>`:''))(tagPrevAT(r))}</td><td>${r.kind==='ein'?'Einzahlung':'Auszahlung'}<span class="tpq"><br><span class="small">${q(r)}</span></span></td><td>${usd(r.usd)}</td><td><span class="tpm">${q(r)}</span>${tagWSel(r.kind,`data-tpw="${esc(r.id)}"`,(D.wsel||{})[r.id]||'~q')}<div class="tpg" data-tpg="${esc(r.id)}"${(D.wsel||{})[r.id]==='~g'?'':' hidden'}>${giftH('tp'+i,r.kind)}</div></td></tr>`).join('')}</table></div>
     <p class="small">Die Wallet kannst du auch später noch eintragen. Findet das Tool die Bewegung in einer Wallet-Datei, ordnet es sie selbst zu.</p>`}
 // nach dem Neuzeichnen die Marken fehlender Entscheidungen wieder setzen
 // Beginnt oder endet das Warten der Tag-Vorschau, zeichnet das Tool Kacheln, Reiter „Wallet“ und Knopf „＋ Daten“ neu („!“)
@@ -11053,7 +11084,9 @@ $('tagprev').addEventListener('change',e=>{if(TAGP&&e.target.dataset.tpw){const 
 for(const ev of ['input','change'])$('tagprev').addEventListener(ev,e=>{const P=TAGP&&e.target.closest&&e.target.closest('[data-tpg]');if(P)(TAGP.wgift||(TAGP.wgift={}))[P.dataset.tpg]=giftRead(giftOf(P))});
 $('tagprev').addEventListener('click',e=>{
   if(e.target.closest('#btn-tagcancel')){TAGP=null;needReset($('tagprev'));renderTagPrev();msg('tagmsg','','');return}
-  if(e.target.closest('#btn-tagsave'))saveTag()});
+  if(e.target.closest('#btn-tagsave'))saveTag();
+  if(e.target.closest('[data-tpbk]'))tagBkDo();
+  if(e.target.closest('[data-tpbku]'))tagBkUndo()});
 // Satz für die Meldung nach dem Speichern: gespeicherte Zeilen, die durch die andere Tag-Seite zur Bank-Zahlung wurden (L = ihre Methoden)
 // lk = davon mit gelöster Verknüpfung zu einer Wallet-Datei
 // Datei immer mit Namen: offene Bewegungen vor wSync, danach die Wallet-Dateien der Bewegungen, die wSync verknüpft hat
@@ -11081,6 +11114,8 @@ function saveTag(){
   const bkM=[],bkL=[];for(const [a,b] of M.pair)if(S.tag[a]){S.tag[a].pair=b;const r=rows.find(x=>x.id===b),o=S.tag[a],own=o.man&&(o.man.w||o.man.b);if(r&&r.fiat&&!o.fiat&&!own){
     if(tagMethLk(o)){const k=o.wk;if(S.wtx[k])bkL.push(Object.assign({},S.wtx[k]));naRec(S,'unl','',()=>wUnlink(k))}o.fiat=true;o.coin='EUR';if(r.meth)o.meth=r.meth;bkM.push(r.meth||'')}}
   for(const [a,t] of M.times)if(S.tag[a]&&!S.tag[a].time){S.tag[a].time=t;S.tag[a].tz='tag'}
+  // „Alle auf „Bank“ stellen“: schon gespeicherte Auszahlungen wie die Wahl „Bank“ im Fenster der Tag-Zeile (tagWSet); die Meldung zählt sie mit (bkM)
+  if(D.bk)for(const id of D.bk.ex){const t=S.tag[id];if(t&&!t.fiat&&!tagMethOwn(t)&&!tagMethLk(t)){tagWSet(t,'~b');bkM.push('')}}
   for(const m of tagMethNew(D))S.tagMeth[m]=tagMethBank(D,m)?'bank':'crypto';
   // mit „Anderer Coin“ (TAGC_OC) Coin TAG_OC, keine Wallet und keine Frage „Woher/Wohin“; S.defCoin bleibt USDC oder USDT
   const oc=TAGC_OC,coin=oc?TAG_OC:$('tagcoin').value==='USDT'?'USDT':'USDC';if(!oc)S.defCoin=coin;
@@ -11090,7 +11125,8 @@ function saveTag(){
   // „Bank“ in der Vorschau ('~b') macht die Zeile zur Bank-Zahlung, von Hand gewählt (man.b, man.w), die Menge merkt sich qPre
   // Eine Wallet aus der Vorschau gilt als Wahl der Person (man.w), auch die erste Wallet. Die Person hat sie gesehen und
   // gespeichert. Vorher galt „Meine Wallet“ danach als „vom Tool gewählt“ (tagSilent, W-49)
-  for(const r of M.add){const q=r.net>0?r.net:r.usd;delete r.net;const v=r.fiat||oc?'':(D.wsel&&D.wsel[r.id])||'~q',bk=v==='~b',wv=S.wallets.includes(v);if(bk)r.fiat=true;
+  // „Bank“ aus der Vorschau gilt auch mit „Anderer Coin“ im Rahmen
+  for(const r of M.add){const q=r.net>0?r.net:r.usd;delete r.net;const ws=D.wsel&&D.wsel[r.id],v=r.fiat?'':ws==='~b'?'~b':oc?'':ws||'~q',bk=v==='~b',wv=S.wallets.includes(v);if(bk)r.fiat=true;
     S.tag[r.id]=Object.assign(r,{coin:r.fiat?'EUR':coin,qty:q,own:true,wallet:wv?v:'',batch:S.tagBatch,man:bk?{w:1,b:1}:wv?{w:1}:{}},bk?{qPre:q}:{},r.time?{tz:'tag'}:{},v==='~q'||v==='~g'?{wq:v.slice(1)}:{});
     // Angaben zum Geschenk wie im Fenster der Tag-Zeile (gEur, gd, gEurU, gdU, pn)
     const g=v==='~g'&&GP[r.id];if(g){const t=S.tag[r.id];if(g.v.pn)t.pn=g.v.pn;if(g.ein){if(g.v.unkp)t.gEurU=1;else t.gEur=g.C.eur;if(g.v.unkd)t.gdU=1;else t.gd=g.C.gd}}}
@@ -12709,7 +12745,7 @@ function sugInfo(s){
     // Fehlbetrag später (x.gap): „Übertrag nach „Meine Karte“, 100 USDC gehen aus „Meine Wallet“ weg, dort fehlen 100 USDC (von Hand)“
     const gc=x=>x.key[0]==='c'?S.cx.find(c=>'c:'+c.id===x.key):null;
     const gWas=x=>{const c=gc(x);if(!c)return 'Einzahlung zu Tag';return c.kind==='uebertrag'?`Übertrag nach „${esc(c.to)}“`:esc(kindL(c)||c.kind)};
-    // der Zusatz „für …“ kommt aus fuerWas (eine Wurzel mit dem Kasten „Im Tool fehlen Coins“)
+    // der Zusatz „für …“ kommt aus fuerWas
     const gFuer=x=>fuerWas(gc(x),x.key[0]==='g');
     const ln=x=>{if(x.key[0]==='m'){const m=S.wtx[x.key.slice(2)];if(m){const r=mvLine(m);return [tl(m.date,m.time),r[1]]}}
       if(x.gap!=null){const c=gc(x);return [tl(x.d,x.tm),`${gWas(x)}, ${fmtNum(x.q)} ${cn} gehen aus „${esc(x.w)}“ weg, dort fehlen ${fmtNum(x.gap)} ${cn}${c?' ('+esc(cxOrigN(c))+')':''}`]}
@@ -15742,18 +15778,16 @@ function taxTabH(X,teil){const DE=X.DE;let g='';const L=taxRows(X,1).filter(x=>{
 // steht auf Weg 3, ein alter Stand ohne Feld auf Weg 1. Weg 2 ohne Zeilen im Jahr: grauer Satz darunter (S-61). Nicht im Druck.
 const CX_WEGE=[['Krypto-Steuer mit diesem Tool rechnen','Gewinn und Verlust deiner USDC und USDT, in Zusammenfassung und Excel. Das passt, wenn du nie Netzwerkgebühren in anderen Coins (z. B. ETH, BNB) bezahlt hast.'],
   ['Nur eine Krypto-Liste für die Steuerberatung','Ein Blatt in der Steuer-Excel zum Weitergeben: alle Vorgänge deiner USDC und USDT außer Überträgen zwischen deinen Wallets, ohne Steuerrechnung. Das passt, wenn deine Steuerberatung die Krypto-Steuer rechnet.'],
-  ['Krypto hier weglassen','Du rechnest deine Kryptos mit einem Tool für Krypto-Steuern. Lass sie hier weg, sonst zählen deine USDC und USDT doppelt.']];
+  ['Krypto hier weglassen','Das passt, wenn du gar keine Kryptos hast, z. B. weil du nur per Bank einzahlst. Oder wenn du sie mit einem Tool für Krypto-Steuern rechnest, sonst zählen deine USDC und USDT doppelt. Krypto-Gewinne können trotzdem steuerpflichtig sein.']];
 const cxWeg=()=>S.ui.cxIncl!==false?1:S.ui.cxListe===true?2:3;
 // Weg 2 mit Land: Die Krypto-Liste kommt in die Steuer-Excel („Noch offen“ zeigt dann die Punkte, die sie ändern)
 const klWeg=()=>!!landSicht()&&cxWeg()===2;
 // Weg 3 und „Ohne Steuer“: das Tool führt nur den Bestand (keine Krypto-Rechnung, keine Krypto-Liste); Sätze sagen dann nur, was mit Bestand
 // und Einkaufswert passiert
 const nurBestand=()=>taxOff()&&!klWeg();
-// Gibt es Wallet-Dateien (Bewegungen)? Für den Satz zu „aus“ in der Karte „Krypto {Jahr}“ (cxUsdDaten)
-const cxWDaten=()=>Object.keys(S.wtx||{}).length>0;
 // eine Wurzel dafür, ob die Karte „Krypto {Jahr}“ im Reiter Steuer
 // steht. cxKarteZeigt() ist die Bedingung in renderTax und renderTaxDECx: Die Karte steht immer, wenn ein Land gewählt ist, auch ohne Daten mit
-// USDC oder USDT (dann mit dem Satz und dem Link in den Reiter Wallet unter dem Menü, taxCxWegH).
+// USDC oder USDT (dann bei Weg 1 und 2 mit dem Satz und dem Link in den Reiter Wallet unter dem Menü, taxCxWegH).
 // cxKarteGrund() sagt für den Link in „Was du hier machst“ und „Noch offen“, ob die Karte steht ('') oder warum nicht: keine Reports, offene
 // Buchungsarten, fehlende Kurse im Jahr (dann zeigt der Reiter Steuer keine Karten)
 const cxKarteZeigt=()=>!!landSicht();
@@ -15762,16 +15796,16 @@ function cxKarteGrund(){if(!datenDa('mt5'))return 'reports';if(status().unk)retu
   return ''}
 // die drei Wege im eigenen Menü (Baustein wahlH),
 // angebunden über ein unsichtbares Auswahlfeld mit data-cxweg (Wert 1, 2 oder 3).
-// Unter dem Menü: bei Weg 3 der Satz für das Tool für Krypto-Steuern (CX_W3), dann ohne Daten mit USDC oder USDT im Jahr (cxUsdDaten mit Jahr)
-// grau der Satz mit dem Link in den Reiter Wallet, sonst bei Weg 2 ohne Zeilen der Krypto-Liste S-61. Wortlaute fest.
-const CX_W3='Wichtig für dein Tool für Krypto-Steuern: Markiere dort eine Einzahlung bei Tag als Verkauf deiner USDC oder USDT und eine Auszahlung von Tag als Kauf. Kläre das mit deiner Steuerberatung.';
-const taxCxWegH=(k,y)=>{const w=cxWeg(),da=cxUsdDaten(false,y);return wahlH('cxw-'+k,{label:'Krypto in der Steuer',sel:'data-cxweg',cls:'noprint',val:w,opts:CX_WEGE.map(([n,t],i)=>[i+1,n,t])})+
-  (w===3?`<p class="txweg-leer noprint">${CX_W3}</p>`:'')+
-  (!da?`<p class="small txweg-leer noprint">Für ${y} gibt es noch keine Daten mit USDC oder USDT. Du trägst sie im Reiter „Wallet“ ein. <button type="button" class="zlink" data-cxwgo>Zum Reiter „Wallet“</button></p>`:
+// Unter dem Menü bei Weg 1 und 2: ohne Daten mit USDC oder USDT im Jahr (cxUsdDaten) grau der Satz mit dem Link in den Reiter Wallet,
+// sonst bei Weg 2 ohne Zeilen der Krypto-Liste S-61. Bei Weg 3 steht hier nichts; die Sätze darunter kommen aus cxWarnH. Wortlaute fest.
+const taxCxWegH=(k,y)=>{const w=cxWeg(),da=cxUsdDaten(y);return wahlH('cxw-'+k,{label:'Krypto in der Steuer',sel:'data-cxweg',cls:'noprint',val:w,opts:CX_WEGE.map(([n,t],i)=>[i+1,n,t])})+
+  (w===3?'':!da?`<p class="small txweg-leer noprint">Für ${y} gibt es noch keine Daten mit USDC oder USDT. Du trägst sie im Reiter „Wallet“ ein. <button type="button" class="zlink" data-cxwgo>Zum Reiter „Wallet“</button></p>`:
     w===2&&!klZeilen(y).length?`<p class="small txweg-leer noprint">In ${y} gibt es keine Vorgänge für die Krypto-Liste.</p>`:'')};
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-cxwgo]'))goTo('wallet')});
-// Satz der Karte bei „aus“ (S-24, S-25). Unten in der Karte, nur bei Weg 2
-// und 3 mit Daten mit USDC oder USDT (cxWarnH), ohne „Die Krypto-Steuer ist in diesem Tool aus.“ (die Wahl darüber sagt es)
+// Satz der Karte bei Weg 2 (S-24, S-25). Unten in der Karte, nur mit Daten mit USDC oder USDT im Steuerjahr (cxWarnH),
+// ohne „Die Krypto-Steuer ist in diesem Tool aus.“ (die Wahl darüber sagt es)
+// Bei Weg 3 statt dessen ein Satz für beide Länder (CX_W3), ebenfalls nur mit Daten im Steuerjahr, gelber Strich, auch im Druck
+const CX_W3='Eine Einzahlung bei Tag mit USDC oder USDT ist steuerlich ein Verkauf dieser Coins, eine Auszahlung ein Kauf. Markiere sie in deinem Tool für Krypto-Steuern so und kläre das mit deiner Steuerberatung.';
 const TAX_CX_AUS={AT:'Eine Einzahlung bei Tag mit USDC oder USDT ist steuerlich ein Verkauf dieser Coins. Krypto-Gewinne sind trotzdem steuerpflichtig.',
   DE:'Eine Einzahlung bei Tag mit USDC oder USDT ist steuerlich ein Verkauf dieser Coins. Gewinne aus Coins, die du höchstens ein Jahr gehalten hast, können trotzdem steuerpflichtig sein.'};
 // Begriff oder (i) mit Zusatz, der von den Daten abhängt; der feste Text bleibt in h0
@@ -18829,19 +18863,17 @@ function tagOcJahr(y){return Object.values(S.tag).filter(t=>tagAnders(t)&&t.stat
 // nach dem Satz „Diese Werte können sich noch ändern …“ und vor den grauen Sätzen
 const TAG_OC_STEUER='Ein- und Auszahlungen bei Tag mit anderen Coins (z. B. BTC) rechnet das Tool nicht. Sie sind steuerlich wahrscheinlich ein Verkauf bzw. Kauf dieses Coins. Nutze dafür ein Tool für Krypto-Steuern oder frag deine Steuerberatung.';
 const tagOcNoteH=y=>tagOcJahr(y).length?`<p class="sigl y">${TAG_OC_STEUER}</p>`:'';
-// Gibt es Daten mit USDC oder USDT? Krypto-Daten in der Rechnung des Landes (has), Wallet-Dateien
-// oder durchgeführte Tag-Zeilen mit USDC oder USDT, auch wenn sie nicht in der Rechnung sind (z. B. „offen lassen“)
-// Einstellung y (Steuerjahr als Text): nur Daten dieses Jahres mit USDC oder USDT (Einträge, Bewegungen aus Wallet-Dateien, fertige Tag-Zeilen); ohne y wie
-// bisher alle Jahre, mit has (Krypto-Daten in der Rechnung des Landes) und allen Wallet-Dateien
-const cxUsdDaten=(has,y)=>{if(y==null)return has||cxWDaten()||Object.values(S.tag).some(t=>tagKx(t)&&t.status==='ok');
-  const u=c=>c==='USDC'||c==='USDT',j=d=>String(d||'').slice(0,4)===String(y);
+// Gibt es im Steuerjahr y (Text) Daten mit USDC oder USDT? Einträge, Bewegungen aus Wallet-Dateien und durchgeführte Tag-Zeilen
+// mit USDC oder USDT, auch wenn sie nicht in der Rechnung sind (z. B. „offen lassen“). Zeilen per Bank und mit anderen Coins zählen nicht.
+// Eine Wurzel für alle Sätze unter dem Menü der Karte „Krypto {Jahr}“ (taxCxWegH, cxWarnH)
+const cxUsdDaten=y=>{const u=c=>c==='USDC'||c==='USDT',j=d=>String(d||'').slice(0,4)===String(y);
   return S.cx.some(c=>j(c.date)&&(u(c.coin)||u(c.coin2)))||Object.values(S.wtx||{}).some(m=>j(m.date)&&u(m.coin))||Object.values(S.tag).some(t=>tagKx(t)&&t.status==='ok'&&j(tagD(t)))};
 // Baustein für die Sätze unter dem Menü der Karte „Krypto {Jahr}“, für Österreich und Deutschland (L 'AT' oder 'DE').
 // Weg 1: mit Krypto-Daten taxCxNote (darin der Satz zu anderen Coins), sonst nur der Satz zu anderen Coins.
-// Weg 2 und 3: zuerst der Satz zu „aus“ (TAX_CX_AUS), nur mit Daten mit USDC oder USDT (cxUsdDaten),
+// Weg 2 und 3: nur mit Daten mit USDC oder USDT im Steuerjahr (cxUsdDaten) zuerst bei Weg 2 TAX_CX_AUS, bei Weg 3 CX_W3,
 // danach der Satz zu anderen Coins, sobald es im Jahr Tag-Zeilen mit anderen Coins gibt.
 // Zuletzt grau die Jahressumme „Bezahlungen in Coins erhalten“ (nur mit Krypto-Daten).
-function cxWarnH(y,C,has,L){const w=S.ui.cxIncl!==false?(has?taxCxNote(C,y):tagOcNoteH(y)):(cxUsdDaten(has)?'<p class="sigl y">'+TAX_CX_AUS[L]+'</p>':'')+tagOcNoteH(y);
+function cxWarnH(y,C,has,L){const w=S.ui.cxIncl!==false?(has?taxCxNote(C,y):tagOcNoteH(y)):(cxUsdDaten(y)?'<p class="sigl y">'+(cxWeg()===3?CX_W3:TAX_CX_AUS[L])+'</p>':'')+tagOcNoteH(y);
   return w+(has?bzLine(C,y):'')}
 function taxCxNote(C,y){const L=S.ui.country==='DE'?'DE':'AT',fx=s=>s.e.t==='v'||s.e.t==='tv',op=cxOpenF(C),sho=C.short.filter(s=>s.e.d.slice(0,4)===y&&fx(s)&&op(s)).length,mv=wOpenN(),
     inc=S.cx.filter(c=>c.date&&c.date.slice(0,4)===y&&cxMissing(c).length&&!['u','w','t0','x'].includes((KX_ART[c.kind]||{})[L])).length,kt=keptText(C,y,fx),p=[];
@@ -19603,7 +19635,7 @@ $('btn-boot-wipe').onclick=()=>$('btn-wipe').onclick();
 // Ein Klick daneben schließt die Rückfrage wie „Abbrechen“, auch aus dem Hinweis beim Start.
 $('btn-wipe').onclick=async()=>{if(!(await askBox({title:'Alles löschen',text:'Wirklich alle Daten aus diesem Browser löschen?',ok:'Alles löschen',danger:true,more:ASK_BK})))return;BOOT_BAD=false;S=blank();steuerAusNeu(S);S.ui.tab='reports';save(true);try{sessionStorage.setItem(KEY+'-wiped','1')}catch(e){}location.reload()};
 // Version und Datum: bei der Weitergabe auf 1.0 und den Tag der Weitergabe setzen
-const VERSION='0.271',VDATE='07.12.2026',DL_URL='https://trading-bilanz.github.io';
+const VERSION='0.273',VDATE='08.12.2026',DL_URL='https://trading-bilanz.github.io';
 /* ================= TEXTE ZUM TAUSCHEN =================
    KOMMT: Punkte der Karte „Was vielleicht noch kommt“ im Reiter „Resonanz“, je Punkt ein Text in Anführungszeichen, getrennt mit Komma,
    z. B. const KOMMT=['Erster Punkt','Zweiter Punkt']. Solange die Liste leer ist, ist die ganze Karte unsichtbar.
