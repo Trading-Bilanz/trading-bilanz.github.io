@@ -230,6 +230,9 @@ section.on{display:block}
 #map-table td.mapc{white-space:normal}
 #map-table .mapv{max-width:24em}
 #map-table .mapw{display:block;color:var(--ink2);margin-top:2px}
+/* Satz zur Hälfte eines Reinvests unter „bitte wählen“ und Hinweis zum Trading Benefit in normaler Schrift, darunter der Knopf */
+#map-table .maph{display:block;max-width:24em;margin-top:4px}
+#map-table .maphb{margin-top:8px}
 #map-table .mapm{display:none}
 #map-table tr.mapr>td:first-child{box-shadow:inset 3px 0 0 var(--sig-r)}
 #map-table tr.mapy>td:first-child{box-shadow:inset 3px 0 0 var(--sig-y)}
@@ -258,6 +261,7 @@ section.on{display:block}
   #map-table td.maps::before{content:' · '}
   #map-table .mapm{display:inline}
   #map-table td.mapc{margin-top:8px}
+  #map-table .maph{max-width:none}
   #map-table select{width:100%}
 }
 .small{font-size:var(--fs-s);color:var(--muted)}
@@ -3400,42 +3404,48 @@ function mapLabel(x){return String(x.cmt||x.type||'').trim().replace(MAP_NUM,'�
 function mapKey(x){return mapLabel(x).toLowerCase()}
 // Reinvest bei Tag. Der Knopf „Reinvest“ bucht zwei balance-Zeilen: „Adjust-…“ (negativ, der abgeschöpfte Gewinn)
 // und „Upgrade-…“ (positiv, derselbe Betrag × Trading Benefit). Das „-“ im Kommentar ist kein Vorzeichen, der Betrag kommt aus Profit.
-// Passt Upgrade ≈ |Adjust| × Trading Benefit des Kontos (± 0,01 USD), gilt ohne Frage: Adjust = Gewinnauszahlung, Upgrade = Einzahlung von Kapital.
-// Das geht vor eigenen Zuordnungen. Passt der Faktor nicht oder fehlt der Trading Benefit, ordnet das Tool nichts zu (die Zeilen gehen über S.map,
-// ohne Zuordnung „bitte wählen“), und bad trägt den Hinweis für die Karte „Buchungsarten“ (immer mit den Zahlen). Ein Adjust ohne Upgrade
-// (oder umgekehrt): kein Paar, kein Hinweis.
-// Ein Paar ist dasselbe Konto, ein negatives „Adjust…“ und
-// ein positives „Upgrade…“, höchstens 5 Minuten auseinander (RV_FENSTER, auch über Mitternacht), egal welches zuerst kommt. Jede Buchung gehört
-// zu höchstens einem Paar. Reihenfolge: zuerst die Paare mit passendem Faktor, darunter das zeitlich
-// nächste; danach unter den übrigen Buchungen das zeitlich nächste Paar für den Hinweis. Bei gleichem Abstand gilt die Reihenfolge im Report
-// (erst das Adjust, dann das Upgrade).
+// Ein Paar ist dasselbe Konto, ein negatives „Adjust…“ und ein positives „Upgrade…“, höchstens 5 Minuten auseinander (RV_FENSTER, auch über
+// Mitternacht), egal welches zuerst kommt. Jedes Paar zählt ohne Frage als Reinvest, auch wenn der Trading Benefit fehlt oder nicht passt:
+// Adjust und Upgrade bekommen die Arten aus RV_ART (die eine Stelle für diese Zuordnung, auch für die Sätze in der Karte „Buchungsarten“).
+// Das geht vor eigenen Zuordnungen (S.map); diese gelten nur noch für Buchungen ohne Paar.
+// Jede Buchung gehört zu höchstens einem Paar. Reihenfolge: zuerst die Paare, bei denen Upgrade ≈ |Adjust| × Trading Benefit (± 0,01 USD),
+// darunter das zeitlich nächste; danach unter den übrigen Buchungen das zeitlich nächste Paar. Bei gleichem Abstand gilt die Reihenfolge im
+// Report (erst das Adjust, dann das Upgrade).
+// Rückgabe: ok = Art je Buchung eines Paars; bad = Paare mit eingetragenem, aber unpassendem Trading Benefit (für den gelben Hinweis in der Karte,
+// Zahlen aus den Buchungen); allein = negatives Adjust bzw. positives Upgrade ohne Paar ('ad' oder 'up', für den Satz unter „bitte wählen“).
+// Fehlt der Trading Benefit, steht das Paar nur in ok: Das Fehlen zeigt das Tool an seinen eigenen Stellen.
 // RV = Zwischenspeicher, gilt für dieses S.deals und bis zum nächsten save() bzw. render().
 let RV=null,RV_D=null;
-const RV_AD=/^adjust(?![a-z])/i,RV_UP=/^upgrade(?![a-z])/i,RV_FENSTER=300;
+const RV_AD=/^adjust(?![a-z])/i,RV_UP=/^upgrade(?![a-z])/i,RV_FENSTER=300,RV_ART={ad:'gewinnauszahlung',up:'einzahlung'};
+// Name einer Art ohne Klammer („Gewinnauszahlung (Profit Withdrawal)“ → „Gewinnauszahlung“)
+const catKurz=c=>CATS[c].replace(/ \(.*\)$/,'');
 // Zeitpunkt einer MT5-Buchung („2026.10.05 18:30:12“) in Sekunden, ohne Zeitzone (nur für Abstände)
 function rvSek(t){const m=String(t||'').match(/^(\d{4})[.-](\d\d)[.-](\d\d)[ T](\d\d):(\d\d)(?::(\d\d))?/);return m?Date.UTC(+m[1],m[2]-1,+m[3],+m[4],+m[5],+(m[6]||0))/1000:NaN}
 function rvScan(){
   if(RV&&RV_D===S.deals)return RV;
-  const ok={},bad={},by={};
+  const ok={},bad=[],allein={},by={};
   for(const [k,x] of Object.entries(S.deals)){if(!x||x.type!=='balance')continue;const c=String(x.cmt||'').trim(),ad=RV_AD.test(c)&&x.prof<0,up=RV_UP.test(c)&&x.prof>0;if(!ad&&!up)continue;
     const s=rvSek(x.t);if(!isFinite(s))continue;(by[x.a]||(by[x.a]={ad:[],up:[]}))[ad?'ad':'up'].push({k,s,i:0})}
-  const n2=v=>fN.format(Math.abs(v)),q=v=>String(Math.round(v*100)/100).replace('.',',');
   for(const [a,G] of Object.entries(by)){
-    if(!G.ad.length||!G.up.length)continue;
     G.ad.forEach((o,i)=>o.i=i);G.up.forEach((o,i)=>o.i=i);
     const f=(S.accounts[a]||{}).factor,used=new Set();
     // Alle möglichen Paare im Fenster, das zeitlich nächste zuerst (bei gleichem Abstand: Reihenfolge im Report)
     const P=[];for(const x of G.ad)for(const u of G.up){const d=Math.abs(u.s-x.s);if(d<=RV_FENSTER)P.push({x,u,d})}
     P.sort((p,r)=>p.d-r.d||p.x.i-r.x.i||p.u.i-r.u.i);
-    const frei=p=>!used.has(p.x.k)&&!used.has(p.u.k),nimm=p=>{used.add(p.x.k);used.add(p.u.k)};
-    if(f>0)for(const p of P){if(!frei(p)||Math.abs(S.deals[p.u.k].prof+S.deals[p.x.k].prof*f)>0.0100001)continue;nimm(p);ok[p.x.k]='gewinnauszahlung';ok[p.u.k]='einzahlung'}
-    for(const p of P){if(!frei(p))continue;nimm(p);const xa=S.deals[p.x.k],xu=S.deals[p.u.k];
-      // auch ohne Trading Benefit mit den Zahlen, damit man den Faktor gleich sieht
-      const h=`Upgrade ${n2(xu.prof)} ÷ Adjust ${n2(xa.prof)} = ${q(xu.prof/-xa.prof)}, `+(f>0?`eingestellt ist ${facT(f)}.`:'Trading Benefit für dieses Konto fehlt.');
-      bad[p.x.k]=h;bad[p.u.k]=h}
+    const frei=p=>!used.has(p.x.k)&&!used.has(p.u.k),nimm=p=>{used.add(p.x.k);used.add(p.u.k);ok[p.x.k]=RV_ART.ad;ok[p.u.k]=RV_ART.up};
+    if(f>0)for(const p of P){if(!frei(p)||Math.abs(S.deals[p.u.k].prof+S.deals[p.x.k].prof*f)>0.0100001)continue;nimm(p)}
+    // die übrigen Paare: mit eingetragenem Trading Benefit passt er hier nicht (sonst hätte die erste Runde sie genommen)
+    for(const p of P){if(!frei(p))continue;nimm(p);if(f>0)bad.push({a,x:p.x.k,u:p.u.k,f})}
+    for(const s of ['ad','up'])for(const o of G[s])if(!used.has(o.k))allein[o.k]=s;
   }
-  RV={ok,bad};RV_D=S.deals;return RV;
+  RV={ok,bad,allein};RV_D=S.deals;return RV;
 }
+// Gelber Hinweis in der Karte „Buchungsarten“ zu einem Paar mit unpassendem Trading Benefit (p aus rvScan().bad), Zahlen aus den Buchungen
+const rvVerh=p=>String(Math.round(S.deals[p.u].prof/-S.deals[p.x].prof*100)/100).replace('.',',');
+function rvBadTxt(p){const xa=S.deals[p.x],xu=S.deals[p.u],n2=v=>fN.format(Math.abs(v));
+  return `Reinvest erkannt, aber der Trading Benefit passt nicht: Upgrade ${n2(xu.prof)} ÷ Adjust ${n2(xa.prof)} = ${rvVerh(p)}, eingetragen ist ${facT(p.f)}. Ohne den richtigen Trading Benefit stimmen Investition und Rendite nicht.`}
+// Satz unter „bitte wählen“ zu einer Hälfte ohne Paar (s = 'ad' oder 'up'); die empfohlene Art aus RV_ART, die Minuten aus RV_FENSTER
+function rvHalbTxt(s){return `Das ist wahrscheinlich die Hälfte eines Reinvests. Das Tool findet das passende ${s==='ad'?'Upgrade':'Adjust'} nicht (gleiches Konto, höchstens ${RV_FENSTER/60} Minuten Abstand). Hast du bei Tag auf Reinvest gedrückt, wähle hier „${catKurz(RV_ART[s])}“.`}
 // Fassung des Hinweises zur Steuer (#taxack-modal). Ändert sich sein Text, Zahl erhöhen: Dann fragt das Tool alle wieder,
 // die eine ältere Fassung bestätigt haben (S.ui.taxAck). Hier oben, weil render() es braucht.
 // Fassung 2 („von einer Steuerberatung“ statt „von einer Steuerberaterin“)
@@ -4173,21 +4183,21 @@ function catOf(x){
   return v==='ignorieren'?'unklar':v;
 }
 // Inhalt der Karte „Buchungsarten“ je Schlüssel: unbekannte Buchungen (cat null) und Buchungen mit eigener Zuordnung (S.map).
-// Nicht dabei: Trades, erkannte Reinvest-Paare, Buchungen, die nur über DEFAULT_MAP zählen. ex = früheste Buchung, hints = Hinweise zum Paar.
+// Nicht dabei: Trades, Reinvest-Paare, Buchungen, die nur über DEFAULT_MAP zählen. ex = früheste Buchung. halb = 'ad' oder 'up', wenn die Art
+// auf „bitte wählen“ steht und alle ihre Buchungen Hälften eines Reinvests ohne Paar sind (rvScan().allein), sonst ''.
 // sign = sanfter Hinweis „Prüfe die Art: …“ (keine Rückfrage: die gibt es nur in den Fragen an die Steuerberatung), wenn die
 // gewählte Art nicht zum Vorzeichen passt (MAP_SIGN: Einzahlung soll +, Kapitalabzug und Gewinnauszahlung sollen − sein). Nur für eigene
 // Zuordnungen (S.map), nicht für „Performance Fee / Gebühr“ (kann in einer Verlustwoche + sein), „noch unklar“ und „bitte wählen“. Gerechnet wird weiter mit dem Vorzeichen aus dem Report. Betrag 0 zählt nicht.
 const MAP_SIGN={einzahlung:1,kapitalabzug:-1,gewinnauszahlung:-1};
 function mapSign(e){const want=MAP_SIGN[e.cat];if(!want||S.map[e.k]!==e.cat)return '';
   const L=e.deals.filter(x=>x.prof*want<0);if(!L.length)return '';
-  const sum=L.reduce((a,x)=>a+x.prof,0),v=(zeigtPlus(sum,2)?'+':'')+usd(sum),art=CATS[e.cat].replace(/ \(.*\)$/,'');
+  const sum=L.reduce((a,x)=>a+x.prof,0),v=(zeigtPlus(sum,2)?'+':'')+usd(sum),art=catKurz(e.cat);
   return `Prüfe die Art: Bei „${art}“ erwartet das Tool ein ${want>0?'Plus':'Minus'}, ${L.length===1?`hier steht aber ${v}`:`hier stehen aber ${fI.format(L.length)} Buchungen mit zusammen ${v}`}.`}
 function mapKinds(){const m={},R=rvScan();
   for(const [dk,x] of Object.entries(S.deals)){if(x.type==='buy'||x.type==='sell'||R.ok[dk])continue;const k=mapKey(x);
     if(S.map[k]==null&&DEFAULT_MAP[k])continue;
-    const e=m[k]||(m[k]={k,label:mapLabel(x),n:0,sum:0,ex:x,cat:catOf(x),hints:[],deals:[],sign:''});e.n++;e.sum+=x.prof;e.deals.push(x);if(x.t<e.ex.t)e.ex=x;
-    const h=R.bad[dk];if(h&&!e.hints.includes(h))e.hints.push(h)}
-  for(const e of Object.values(m))e.sign=mapSign(e);
+    const e=m[k]||(m[k]={k,label:mapLabel(x),n:0,sum:0,ex:x,cat:catOf(x),deals:[],dk:[],sign:'',halb:''});e.n++;e.sum+=x.prof;e.deals.push(x);e.dk.push(dk);if(x.t<e.ex.t)e.ex=x}
+  for(const e of Object.values(m)){e.sign=mapSign(e);const h=R.allein[e.dk[0]];if(e.cat===null&&h&&e.dk.every(d=>R.allein[d]===h))e.halb=h}
   return m}
 function unknownKinds(){const m={};for(const [k,e] of Object.entries(mapKinds()))if(e.cat===null)m[k]=e;return m}
 // alle Buchungen „noch unklar“ (für die Hinweise oben in Auswertung und Steuer)
@@ -4696,8 +4706,8 @@ document.addEventListener('animationend',e=>{if(e.animationName!=='hl'&&e.animat
 function goUnder(c,find){glClose();closeFpanel();S.ui.tab='reports';unfold(c);save();render();const el=find();if(!el)return null;
   const top=navBottom()+c.querySelector('.sthd').getBoundingClientRect().height;
   window.scrollBy(0,el.getBoundingClientRect().top-top-8);aufleuchten(el);return el}
-// Sprung zur ersten Zeile ohne Trading Benefit in „Deine Konten“, Fokus in ihre Auswahl
-function tbGo(){const row=goUnder($('acc-card'),()=>{const L=[...$('acc-table').querySelectorAll('select[data-fac]')],s=L.find(x=>!x.value)||L[0];return s?s.closest('tr'):null});
+// Sprung zur ersten Zeile ohne Trading Benefit in „Deine Konten“, Fokus in ihre Auswahl; mit Konto a zur Zeile dieses Kontos
+function tbGo(a){const row=goUnder($('acc-card'),()=>{const L=[...$('acc-table').querySelectorAll('select[data-fac]')],s=(a&&L.find(x=>x.dataset.fac===a))||L.find(x=>!x.value)||L[0];return s?s.closest('tr'):null});
   if(row){const L=[...row.querySelectorAll('select[data-fac]')];if(L[0])L[0].focus({preventScroll:true})}}
 // Sprung zum Hinweis eines Kontos unter „MT5-Reports laden“. k = 'gap' (Lücke, zeigt ausgeblendete wieder, wie der Link „Lücke“),
 // 'start' (Anfang fehlt, nimmt „Absichtlich so“ zurück, wie der Link „Anfang fehlt“), 'bad' (wie 'start', Notlösung offen, Fokus ins Feld „Invested“).
@@ -4705,7 +4715,7 @@ function tbGo(){const row=goUnder($('acc-card'),()=>{const L=[...$('acc-table').
 function chGo(k,a){const A=S.accounts[a];if(!A)return;if(k==='gap')A.gapOk=[];else{A.partialOk=false;CH_OPEN.add(a)}
   const m=goUnder(document.querySelector('[data-fold="rp-load"]'),()=>document.querySelector(`#chainmsg [data-${k==='gap'?'chgap':'cha'}="${a}"]`));
   if(m&&k==='bad'){const i=m.querySelector(`[data-chi="${a}"]`);if(i)i.focus({preventScroll:true})}}
-document.addEventListener('click',e=>{if(!e.target.closest)return;if(e.target.closest('[data-tbgo]')){e.preventDefault();tbGo();return}
+document.addEventListener('click',e=>{if(!e.target.closest)return;const tb=e.target.closest('[data-tbgo]');if(tb){e.preventDefault();tbGo(tb.dataset.tbgo||undefined);return}
   const g=e.target.closest('[data-chgo]');if(g){e.preventDefault();const [k,a]=g.dataset.chgo.split('|');chGo(k,a)}});
 // Grund in den längeren Texten (Grafik, Rechner): Lücke oder fehlender Anfang
 function invWhy(accs,start){return accs.some(a=>INV[a]==='gap')?'in einem Report Buchungen fehlen':start}
@@ -15999,7 +16009,9 @@ const TABS=[['reports','Reports'],['rates','Kurse'],['wallet','Wallet'],['stats'
 function status(){
   const accs=Object.keys(S.accounts),has=datenDa('mt5');const unk=Object.keys(unknownKinds()).length;
   const nofac=accs.filter(a=>!S.accounts[a].factor).length;const mr=missingRates({hy:1}).n;
-  return {reports:has&&unk===0&&nofac===0,rates:has&&mr===0,ready:has&&unk===0,unk,nofac,mr};
+  // tbx = Reinvest-Paare mit unpassendem Trading Benefit: Der Punkt am Reiter „Reports“ bleibt offen, gesperrt wird nichts
+  const tbx=rvScan().bad.length;
+  return {reports:has&&unk===0&&nofac===0&&tbx===0,rates:has&&mr===0,ready:has&&unk===0,unk,nofac,tbx,mr};
 }
 const TAX_MQ=window.matchMedia('(max-width:699px)');
 // mit „Ohne Steuer“: „Steuer (aus)“, am Handy „Steuer aus“
@@ -16298,27 +16310,41 @@ $('chainmsg').addEventListener('click',e=>{const t=e.target;
 $('chainmsg').addEventListener('keydown',e=>{const i=e.target.closest('[data-chi]');if(i&&e.key==='Enter'){e.preventDefault();applyInvNow(i.dataset.chi)}});
 $('chainmsg').addEventListener('toggle',e=>{const d=e.target.closest&&e.target.closest('[data-chd]');if(d){if(d.open)CH_OPEN.add(d.dataset.chd);else CH_OPEN.delete(d.dataset.chd)}
   const r=e.target.closest&&e.target.closest('[data-chr]');if(r){if(r.open)CHR_OPEN.add(r.dataset.chr);else CHR_OPEN.delete(r.dataset.chr)}},true);
-// Karte „Buchungsarten“. Oben „bitte wählen“ (roter Rand links, sperrt Auswertung und Steuer) und „noch unklar“ (gelber Rand), darunter die
-// eigenen Zuordnungen, jede mit Menü und jederzeit änderbar. Nicht dabei: DEFAULT_MAP und erkannte Reinvest-Paare (mapKinds). Unter dem Menü
-// grau „Prüfe die Art: …“ (mapSign), ohne Sperre und ohne Rand, am Handy damit im Block unter dem Auswahlmenü. Der Erklärungssatz steht nur,
-// solange etwas auf „bitte wählen“ steht. Kommt eine neue unbekannte oder unklare Art dazu, klappt die Karte einmal auf, ohne den gemerkten Zustand
-// zu ändern (S.ui.mapSeen). Am Handy (bis 700 px) macht das CSS aus jeder Zeile einen Block.
+// Karte „Buchungsarten“. Oben „bitte wählen“ (roter Rand links, sperrt Auswertung und Steuer), dann Reinvest-Paare mit unpassendem Trading
+// Benefit und „noch unklar“ (gelber Rand), darunter die eigenen Zuordnungen, jede mit Menü und jederzeit änderbar. Nicht dabei: DEFAULT_MAP und
+// Reinvest-Paare mit passendem oder fehlendem Trading Benefit (mapKinds). Unter dem Menü grau „Prüfe die Art: …“ (mapSign), ohne Sperre und ohne
+// Rand; bei einer Hälfte eines Reinvests ohne Paar unter „bitte wählen“ der Satz aus rvHalbTxt in normaler Schrift. Der Erklärungssatz steht nur,
+// solange etwas auf „bitte wählen“ steht. Kommt eine neue unbekannte oder unklare Art oder ein neues Paar mit unpassendem Trading Benefit dazu,
+// klappt die Karte einmal auf, ohne den gemerkten Zustand zu ändern (S.ui.mapSeen). Am Handy (bis 700 px) macht das CSS aus jeder Zeile einen Block.
+// Paare mit unpassendem Trading Benefit: eine Zeile je Konto und Verhältnis (Upgrade ÷ Adjust), ohne Menü und ohne Summe, mit dem Hinweis aus
+// rvBadTxt (Zahlen aus dem frühesten Paar der Zeile) und dem Knopf „Zum Trading Benefit“ (tbGo mit dem Konto).
+function rvZeilen(){const Z={};
+  for(const p of rvScan().bad){const k='rv:'+p.a+'|'+rvVerh(p),t=[S.deals[p.x].t,S.deals[p.u].t].sort()[0],z=Z[k]||(Z[k]={k,rv:1,p,t,n:0});z.n++;if(t<z.t){z.p=p;z.t=t}}
+  return Object.values(Z).sort((a,b)=>a.p.a<b.p.a?-1:a.p.a>b.p.a?1:a.t<b.t?-1:1)}
 function renderMap(){
-  const card=$('map-card'),E=Object.values(mapKinds()),o=e=>e.cat===null?0:e.cat==='unklar'?1:2;
-  if(!E.length){card.style.display='none';return}
+  const card=$('map-card'),E=Object.values(mapKinds()),RZ=rvZeilen(),o=e=>e.cat===null?0:e.cat==='unklar'?1:2;
+  if(!E.length&&!RZ.length){card.style.display='none';return}
   card.style.display='';
   E.sort((a,b)=>o(a)-o(b)||(a.label.toLowerCase()<b.label.toLowerCase()?-1:1));
-  // ein neuer Hinweis „Prüfe die Art“ klappt die Karte ebenso einmal auf (Eintrag „v:“ + Schlüssel in S.ui.mapSeen)
-  {const O=[...E.filter(e=>o(e)<2).map(e=>e.k),...E.filter(e=>e.sign).map(e=>'v:'+e.k)].sort(),seen=S.ui.mapSeen||[],nu=O.some(k=>!seen.includes(k));if(nu)card.classList.remove('closed');if(nu||O.length!==seen.length){S.ui.mapSeen=O;save()}}
+  // ein neuer Hinweis „Prüfe die Art“ klappt die Karte ebenso einmal auf (Eintrag „v:“ + Schlüssel in S.ui.mapSeen), ein neues Paar mit
+  // unpassendem Trading Benefit mit seinem Schlüssel „rv:“ + Konto + Verhältnis
+  {const O=[...E.filter(e=>o(e)<2).map(e=>e.k),...E.filter(e=>e.sign).map(e=>'v:'+e.k),...RZ.map(z=>z.k)].sort(),seen=S.ui.mapSeen||[],nu=O.some(k=>!seen.includes(k));if(nu)card.classList.remove('closed');if(nu||O.length!==seen.length){S.ui.mapSeen=O;save()}}
   $('map-txt').hidden=!E.some(e=>e.cat===null);
   const dt=x=>`${fD(dOf(x.t))} ${String(x.t).slice(11,16)}`;
   let h=`<thead><tr><th class="l">Buchungstext im Report</th><th>Anzahl</th><th>Summe</th><th>Beispiel</th><th>Bedeutung</th></tr></thead><tbody>`;
-  for(const e of E){const x=e.ex,org=String(x.cmt||'').trim(),cls=e.cat===null?'mapr':e.cat==='unklar'?'mapy':'';
+  const zeile=e=>{const x=e.ex,org=String(x.cmt||'').trim(),cls=e.cat===null?'mapr':e.cat==='unklar'?'mapy':'';
     const opts=(e.cat===null?'<option value="" selected>bitte wählen</option>':'')+Object.entries(CATS).map(([c,l])=>`<option value="${c}"${c===e.cat?' selected':''}>${l}</option>`).join('');
-    h+=`<tr${cls?` class="${cls}"`:''}><td class="l mapl"><b>${esc(e.label)}</b>${e.hints.map(t=>`<span class="small mapw">Nicht als Reinvest erkannt: ${esc(t)}</span>`).join('')}</td>`+
+    return `<tr${cls?` class="${cls}"`:''}><td class="l mapl"><b>${esc(e.label)}</b></td>`+
       `<td class="mapn">${fI.format(e.n)}<span class="mapm"> ${e.n===1?'Buchung':'Buchungen'}</span></td><td class="maps">${usd(e.sum)}</td>`+
       `<td class="mapx">${dt(x)}, <span class="nw">Konto ${esc(x.a)}</span>${org&&org!==e.label?` <span class="nw">(„${esc(org)}“)</span>`:''}</td>`+
-      `<td class="mapc"><select data-map="${esc(e.k)}" aria-label="Bedeutung von ${esc(e.label)}">${opts}</select>${e.sign?`<span class="small mapw mapv">${esc(e.sign)}</span>`:''}</td></tr>`}
+      `<td class="mapc"><select data-map="${esc(e.k)}" aria-label="Bedeutung von ${esc(e.label)}">${opts}</select>${e.halb?`<span class="maph">${esc(rvHalbTxt(e.halb))}</span>`:''}${e.sign?`<span class="small mapw mapv">${esc(e.sign)}</span>`:''}</td></tr>`};
+  const rvZeile=z=>{const xa=S.deals[z.p.x],xu=S.deals[z.p.u],la=mapLabel(xa),lu=mapLabel(xu),ex=xa.t<=xu.t?xa:xu,oa=String(xa.cmt||'').trim(),ou=String(xu.cmt||'').trim();
+    return `<tr class="mapy"><td class="l mapl"><b>${esc(la)} und ${esc(lu)}</b></td><td class="mapn">${fI.format(z.n)} ${z.n===1?'Reinvest':'Reinvests'}</td><td></td>`+
+      `<td class="mapx">${dt(ex)}, <span class="nw">Konto ${esc(z.p.a)}</span>${oa!==la||ou!==lu?` <span class="nw">(„${esc(oa)}“</span> und <span class="nw">„${esc(ou)}“)</span>`:''}</td>`+
+      `<td class="mapc"><span class="maph">${esc(rvBadTxt(z.p))}</span><button type="button" class="btn maphb" data-tbgo="${esc(z.p.a)}">Zum Trading Benefit</button></td></tr>`};
+  for(const e of E)if(o(e)===0)h+=zeile(e);
+  for(const z of RZ)h+=rvZeile(z);
+  for(const e of E)if(o(e)>0)h+=zeile(e);
   $('map-table').innerHTML=h+'</tbody>';
   $('map-table').querySelectorAll('[data-map]').forEach(s=>s.onchange=()=>{if(s.value){S.map[s.dataset.map]=s.value;save();renderKeepFocus()}});
 }
@@ -16994,7 +17020,9 @@ const GL={
   // (i) der Karte „Buchungsarten“, Wortlaut fest
   // Titel wie die Überschrift der Liste
   'k-tagmeth':{t:'Per Bank oder mit Krypto?',h:'Tag nennt bei jeder Ein- und Auszahlung eine Methode. Kennt das Tool eine Methode noch nicht, fragt es beim Einfügen einmal, ob sie per Bank oder mit Krypto lief, und merkt sich die Antwort.\nHier kannst du die Antwort später ändern. Sie gilt dann für alle Buchungen mit dieser Methode, außer für die, die du schon selbst zugeordnet hast, und die mit „Anderer Coin“. Vorher fragt das Tool nach.\n<b>Per Bank</b> heißt: Überweisung in Euro, keine Wallet, keine Krypto-Steuer. <b>Mit Krypto</b> heißt: Die Buchung braucht eine Wallet und zählt für die Krypto-Steuer, wenn sie an ist.'},
-  'k-buchungsarten':{t:'Buchungsarten',h:'Jede Buchung im MT5-Report, die kein Trade ist, braucht eine Bedeutung. Danach rechnet das Tool:\n• Einzahlung von Kapital (z. B. Deposit, Reinvestition): Geld, das auf dein MT5-Konto kommt, mit Trading Benefit. Die Investition steigt um Betrag ÷ Trading Benefit. Das ist kein Gewinn.\n• Kapitalabzug: Du nimmst eingesetztes Geld wieder vom Konto, zum Beispiel wenn du ein Konto verkleinerst oder auflöst. Die Investition sinkt. Das ist kein Verlust.\n• Gewinnauszahlung (Profit Withdrawal): Du hebst Gewinn vom MT5-Konto ab. Ergebnis und Investition bleiben gleich. Versteuert werden die Trades, nicht die Auszahlung.\n• Performance Fee / Gebühr (z. B. PF Deduction): Sie mindert deinen Gewinn. Ob sie auch die Steuer mindert, hängt vom Land ab. Das steht im Reiter Steuer.\n• Noch unklar: Die Buchung zählt vorerst nirgends, und das Tool zeigt einen Hinweis. Ordne sie zu, sobald du weißt, was sie ist.'},
+  'k-buchungsarten':{t:'Buchungsarten',h:`Jede Buchung im MT5-Report, die kein Trade ist, braucht eine Bedeutung. Danach rechnet das Tool:\n• Einzahlung von Kapital (z. B. Deposit, Reinvestition): Geld, das auf dein MT5-Konto kommt, mit Trading Benefit. Die Investition steigt um Betrag ÷ Trading Benefit. Das ist kein Gewinn.\n• Kapitalabzug: Du nimmst eingesetztes Geld wieder vom Konto, zum Beispiel wenn du ein Konto verkleinerst oder auflöst. Die Investition sinkt. Das ist kein Verlust.\n• Gewinnauszahlung (Profit Withdrawal): Du hebst Gewinn vom MT5-Konto ab. Ergebnis und Investition bleiben gleich. Versteuert werden die Trades, nicht die Auszahlung.\n• Performance Fee / Gebühr (z. B. PF Deduction): Sie mindert deinen Gewinn. Ob sie auch die Steuer mindert, hängt vom Land ab. Das steht im Reiter Steuer.\n• Noch unklar: Die Buchung zählt vorerst nirgends, und das Tool zeigt einen Hinweis. Ordne sie zu, sobald du weißt, was sie ist.\n`+
+    // Arten des Reinvests aus RV_ART, wie in rvScan
+    `Einen Reinvest bei Tag (Adjust und Upgrade kurz nacheinander) ordnet das Tool selbst zu: Adjust als ${catKurz(RV_ART.ad)}, Upgrade als ${catKurz(RV_ART.up)}.`},
   'k-konten':{t:'Deine Konten',h:'Alle Konten aus deinen Reports. Wähle bei jedem den Trading Benefit und, wenn du möchtest, eine Strategie und einen Namen.'},
   strat:{t:'Strategie',h:'Nur nötig, wenn du mehrere Strategien gleichzeitig nutzt: Dann zählt das Tool ihre Trades getrennt. Sonst lass das Feld leer.'},
   'k-kurse':{t:'Wechselkurse',h:`Ohne Kurse funktioniert die Auswertung in USD vollständig. Für Euro und für die Steuer braucht das Tool den Kurs jedes Tages, an dem du eine Buchung hast. Es rechnet jede Buchung mit dem Referenzkurs der Europäischen Zentralbank (EZB) vom Tag der Buchung um. An Wochenenden und Feiertagen gilt der letzte Kurs davor.
@@ -19635,7 +19663,7 @@ $('btn-boot-wipe').onclick=()=>$('btn-wipe').onclick();
 // Ein Klick daneben schließt die Rückfrage wie „Abbrechen“, auch aus dem Hinweis beim Start.
 $('btn-wipe').onclick=async()=>{if(!(await askBox({title:'Alles löschen',text:'Wirklich alle Daten aus diesem Browser löschen?',ok:'Alles löschen',danger:true,more:ASK_BK})))return;BOOT_BAD=false;S=blank();steuerAusNeu(S);S.ui.tab='reports';save(true);try{sessionStorage.setItem(KEY+'-wiped','1')}catch(e){}location.reload()};
 // Version und Datum: bei der Weitergabe auf 1.0 und den Tag der Weitergabe setzen
-const VERSION='0.273',VDATE='08.12.2026',DL_URL='https://trading-bilanz.github.io';
+const VERSION='0.275',VDATE='08.12.2026',DL_URL='https://trading-bilanz.github.io';
 /* ================= TEXTE ZUM TAUSCHEN =================
    KOMMT: Punkte der Karte „Was vielleicht noch kommt“ im Reiter „Resonanz“, je Punkt ein Text in Anführungszeichen, getrennt mit Komma,
    z. B. const KOMMT=['Erster Punkt','Zweiter Punkt']. Solange die Liste leer ist, ist die ganze Karte unsichtbar.
