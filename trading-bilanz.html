@@ -715,6 +715,8 @@ td,.v{font-variant-numeric:tabular-nums}
 select,input[type=text],input[type=number],input[type=date],input[type=time],textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:5px 8px}
 /* das Uhrzeit-Feld wie die anderen Felder */
 textarea{width:100%;min-height:110px}
+/* Sparer-Pauschbetrag ohne Pfeile: Firefox zeigt sie bei Zahlenfeldern immer, dann ist für den Platzhalter „leer = 1.000“ zu wenig Platz */
+#de-pb{-moz-appearance:textfield;appearance:textfield}
 details{margin:6px 0}
 summary{cursor:pointer;color:var(--accent);font-weight:600}
 ol.steps{padding-left:20px;margin:6px 0} ol.steps li{margin:3px 0}
@@ -3364,7 +3366,7 @@ const standNeuer=j=>standV(j)>STAND_V;
 /*KURSE-START*/
 // Eingebaute EZB-Referenzkurse (USD je 1 EUR) ab 01.01.2023, geschrieben von einem Skript, nicht von Hand ändern.
 // stand = Tag des Abrufs, bis = bis hier vollständig (ein Werktag ohne Kurs bis dahin ist ein Feiertag). m: je Monat „JJJJ-MM TT:Kurs …“
-const RB={stand:'2026-10-12',bis:'2026-10-12',m:`
+const RB={stand:'2026-12-08',bis:'2026-12-08',m:`
 2023-01 02:1.0683 03:1.0545 04:1.0599 05:1.0601 06:1.05 09:1.0696 10:1.0723 11:1.0747 12:1.0772 13:1.0814 16:1.0812 17:1.0843 18:1.0839 19:1.0815 20:1.0826 23:1.0871 24:1.0858 25:1.0878 26:1.0895 27:1.0865 30:1.0903 31:1.0833
 2023-02 01:1.0894 02:1.0988 03:1.0937 06:1.0776 07:1.07 08:1.0735 09:1.0771 10:1.069 13:1.0686 14:1.0759 15:1.07 16:1.07 17:1.0625 20:1.0674 21:1.0664 22:1.0644 23:1.0616 24:1.057 27:1.0554 28:1.0619
 2023-03 01:1.0684 02:1.0605 03:1.0615 06:1.0646 07:1.0665 08:1.0545 09:1.0554 10:1.0586 13:1.0706 14:1.0737 15:1.0549 16:1.0595 17:1.0623 20:1.0717 21:1.0776 22:1.0785 23:1.0879 24:1.0745 27:1.0773 28:1.0841 29:1.0847 30:1.0886 31:1.0875
@@ -3410,7 +3412,9 @@ const RB={stand:'2026-10-12',bis:'2026-10-12',m:`
 2026-07 01:1.1383 02:1.1399 03:1.1448 06:1.1415 07:1.1433 08:1.1404 09:1.1435 10:1.143 13:1.1424 14:1.1405 15:1.1406 16:1.1467 17:1.1435 20:1.1426 21:1.1418 22:1.1408 23:1.1392 24:1.1377 27:1.1389 28:1.1367 29:1.138 30:1.1476 31:1.1485
 2026-08 03:1.1535 04:1.1515 05:1.1554 06:1.1542 07:1.1535 10:1.1555 11:1.154 12:1.1545 13:1.1534 14:1.1567 17:1.1593 18:1.1576 19:1.1605 20:1.1681 21:1.1699 24:1.1664 25:1.1662 26:1.1669 27:1.1645 28:1.1643 31:1.1596
 2026-09 01:1.159 02:1.1578 03:1.1615 04:1.1622 07:1.1622 08:1.1614 09:1.1652 10:1.1616 11:1.1592 14:1.1551 15:1.1539 16:1.1537 17:1.1481 18:1.146 21:1.149 22:1.1463 23:1.1411 24:1.1367 25:1.1403 28:1.1378 29:1.1355 30:1.1355
-2026-10 01:1.1298 02:1.1225 05:1.1204 06:1.1269 07:1.1177 08:1.1186 09:1.1206 12:1.1181
+2026-10 01:1.1298 02:1.1225 05:1.1204 06:1.1269 07:1.1177 08:1.1186 09:1.1206 12:1.1181 13:1.1188 14:1.1195 15:1.1208 16:1.1253 19:1.1225 20:1.1215 21:1.1234 22:1.1205 23:1.1193 26:1.1188 27:1.115 28:1.1133 29:1.113 30:1.1172
+2026-11 02:1.1216 03:1.1179 04:1.1267 05:1.1224 06:1.1165 09:1.1193 10:1.1214 11:1.1127 12:1.1081 13:1.1052 16:1.1014 17:1.0989 18:1.0968 19:1.0992 20:1.099 23:1.0939 24:1.0963 25:1.0935 26:1.0975 27:1.0957 30:1.0894
+2026-12 01:1.0907 02:1.0856 03:1.0827 04:1.0801 07:1.0865 08:1.0846
 `};
 /*KURSE-ENDE*/
 // Eingebaute Kurse als Datum → Kurs. Sie bleiben in der Datei und kommen nie in den Browser-Speicher (S.rates).
@@ -3805,14 +3809,14 @@ function tagGuide(os){
   const mob=os==='mobile',Kl=mob?'Tippe':'Klicke',kl=mob?'tippe':'klicke';
   const s1=mob?'Tippe im Tag-Portal rechts oben auf die drei Striche und dann auf <b>„Tag Wallet“</b>.':'Klicke im Tag-Portal links auf <b>„Tag Wallet“</b>.';
   const s2=mob?'Scrolle hinunter zur „Banking Zone“, tippe dort auf <b>„Transaction History“</b>':'Öffne links in der „Banking Zone“ <b>„Transaction History“</b>';
-  const s5=mob?'Tippe in der „Banking Zone“ auf <b>„Withdrawals“</b> und dann auf':'Öffne links in der „Banking Zone“ <b>„Withdrawals“</b> und klicke auf';
   return `<ol class="steps">
   <li>${s1}</li>
-  <li><b>Einzahlungen:</b> ${s2} und wähle bei <b>„From“</b> ein Datum vor deiner ersten Einzahlung.</li>
+  <li><b>Einzahlungen:</b> ${s2}, wähle bei <b>„Type“</b> „All“ und bei <b>„From“</b> ein Datum vor deiner ersten Einzahlung.</li>
   <li>${Kl} auf <b>„More Filters“</b>, wähle bei „Method“ <b>„PSP“</b> und ${kl} auf <b>„Submit“</b>. Wähle bei <b>„Show“</b> die größte Zahl.</li>
   <li>Kopiere die ganze Seite und füge sie ins Feld <b>„Hier einfügen“</b> ein. ${Kl} dann auf <b>„Übernehmen“</b>. <button type="button" class="zlink" data-gtwhy aria-expanded="false" aria-controls="gt-why-${os}">Wozu?</button>
     <p class="small" id="gt-why-${os}" hidden style="margin:2px 0 4px">${TAG_WHY}</p><div class="small">${cp}</div></li>
-  <li><b>Auszahlungen:</b> ${s5} <b>„Display Processed Withdrawals“</b> (danach steht dort „Hide Processed Withdrawals“). Wähle bei <b>„Show“</b> die größte Zahl, kopiere die ganze Seite und füge sie ins Feld <b>„Hier einfügen“</b> ein. ${Kl} dann auf <b>„Übernehmen“</b>.</li>
+  <li><b>Auszahlungen:</b> Wähle bei <b>„Type“</b> „Wallet Withdrawal“ und bei <b>„From“</b> ein Datum vor deiner ersten Auszahlung. Steht unter <b>„More Filters“</b> bei „Method“ noch <b>„PSP“</b>, wähle dort „All“. ${Kl} auf <b>„Submit“</b> und wähle bei <b>„Show“</b> die größte Zahl.</li>
+  <li>Kopiere wieder die ganze Seite, füge sie ins Feld <b>„Hier einfügen“</b> ein und ${kl} auf <b>„Übernehmen“</b>.</li>
   <li>Du kannst jederzeit wieder alles einfügen. Das Tool erkennt, was schon da ist.</li>
 </ol>`;
 }
@@ -6772,8 +6776,8 @@ function ovImgShare(){const n=ovFile(),go=b=>{const f=new File([b],n,{type:'imag
 
 /* ---------------- Tag Wallet und Krypto ---------------- */
 /*TAG-LESER-START*/
-// Liest den eingefügten Text der Tag-Seiten „Withdrawals“ (page 'wd') und „Transaction History“ (page 'hist'), ganze Seite oder nur
-// die Tabelle. Ohne DOM, damit ein Test diesen Block auch in node prüfen kann.
+// Liest den eingefügten Text der Tag-Seite „Transaction History“ (page 'hist', Ein- und Auszahlungen) und ältere Kopien der Seite
+// „Withdrawals“ (page 'wd'), ganze Seite oder nur die Tabelle. Ohne DOM, damit ein Test diesen Block auch in node prüfen kann.
 // Spalten über die Kopfzeile (Tabulatoren, Groß- und Kleinschreibung egal). Ohne erkennbare Kopfzeile die Mustersuche.
 // Rückgabe: rows = erkannte Ein- und Auszahlungen, skip = bekannte Auslassungen (Prop Deposit/Withdrawal, Provisionen),
 // unk = alles andere (auch Zeilen ohne lesbaren Betrag), sums = Summen oben auf der Seite {dep, wd} (USD), count = „Showing 1 to 4 of 4“.
@@ -10103,7 +10107,7 @@ function wAskHTML(k,m,q){const K=esc(k),b=(a,t,id,cls)=>`<button type="button" c
   if(q.ty==='pay')return '';
   if(q.ty==='xin')return sugBox({fq:1,multi:q.l.length,frage:q.l.length>1?'Zu welchem Übertrag gehört dieser Eingang?':`Ist das der Eingang deines Übertrags von ${esc(q.l[0].wallet)} vom ${dm(q.l[0].date)}?`,name:'Eingang eines Übertrags',kurz:q1,warum:[ml,['','Zu diesen Überträgen fehlt noch die Seite, die ankam.']],wenn:'die Bewegung ist die Seite, die ankam.',
     btns:pick(xinOrd(m,q.l),'xpick',c=>xinTxt(k,m,c),'xnone',q.l.map(c=>c.id).join(','))});
-  if(q.ty==='tagmiss')return `<div class="msg info" style="margin:2px 0">${q.side==='in'?'Das kam von Tag. Fehlt die Seite „Withdrawals“? Füge sie noch einmal ein.':'Das ging an Tag. Fehlt die Seite „Transaction History“? Füge sie noch einmal ein.'}<div class="row">${b('tpairs','gehört zu …')}</div></div>`;
+  if(q.ty==='tagmiss')return `<div class="msg info" style="margin:2px 0">${q.side==='in'?'Das kam von Tag. Fehlen Auszahlungen aus „Transaction History“? Füge sie noch einmal ein.':'Das ging an Tag. Fehlen Einzahlungen aus „Transaction History“? Füge sie noch einmal ein.'}<div class="row">${b('tpairs','gehört zu …')}</div></div>`;
   if(q.ty==='tagfix'){const t=q.t;
     if(!q.diff.length)return sugBox({fq:1,frage:tagFr(t),name:'Zuordnung zu Tag',kurz:q1,warum:[ml,tg(t)],wenn:'ein Vorgang statt zwei.',btns:`<div class="row">${b('tagyes','Übernehmen',t.id,'primary')}${b('tagno','Nein',t.id)}</div>`});
     return sugBox({fq:1,frage:tagFr(t),name:'Zuordnung zu Tag mit Korrektur',kurz:q.diff.map(([f,a,c])=>`${f} ${esc(a)} → ${esc(c)}`).join(', '),warum:[ml,tg(t)],wenn:'ein Vorgang statt zwei, die Tag-Zeile bekommt die Werte aus der Wallet-Datei.',
@@ -10953,7 +10957,7 @@ function tagMerge(rows){
 let TAGP=null;
 // Meldung zu eingefügtem Text aus CopyX (auch gemischt mit Text aus dem Tag-Portal): nichts eingelesen. Der Link öffnet das Fenster
 // „So kopierst du die Daten aus Tag“ (geht auch ohne Internet, oben dort die Anleitung mit Bildern). Die Adresse ist Text, kein Link.
-const TAG_COPYX='Das ist die Seite von CopyX. Das Tool liest die Tag-Daten aus dem Tag-Portal (portal.tagmarkets.com): „Transaction History“ und „Withdrawals“ im Reiter „Tag Wallet“. <button type="button" class="zlink" data-tagcx>Hier geht es zur Anleitung dafür&nbsp;›</button>';
+const TAG_COPYX='Das ist die Seite von CopyX. Das Tool liest die Tag-Daten aus dem Tag-Portal (portal.tagmarkets.com): „Transaction History“ im Reiter „Tag Wallet“. <button type="button" class="zlink" data-tagcx>Hier geht es zur Anleitung dafür&nbsp;›</button>';
 $('tagmsg').addEventListener('click',e=>{if(e.target.closest('[data-tagcx]'))guideOpen('tag')});
 function pasteTag(){
   if(!$('tagpaste').value.trim()){msg('tagmsg','warn','Das Feld ist noch leer. Kopiere zuerst die Daten aus Tag (siehe „So kopierst du die Daten aus Tag“) und füge sie hier ein.');return needMark($('tw-paste'),[['#tagpaste','']])}
@@ -10962,13 +10966,13 @@ function pasteTag(){
   const unk=P.unk.filter(u=>!S.tagSkip.includes(u.id)&&!S.tag[u.id]),old=P.unk.length-unk.length;
   if(!P.rows.length&&!unk.length){
     const ign=P.skip.prop+P.skip.other;
-    msg('tagmsg','warn',ign?`Nur interne Überträge oder Provisionen gefunden (${ign} ${ign===1?'Zeile':'Zeilen'}), keine Ein- oder Auszahlungen. Setze bei „Transaction History“ den Filter Method „PSP“.`:old?`Hier stehen nur Zeilen, die du früher weggelassen hast (${old}).`:`Im eingefügten Text wurden keine Vorgänge gefunden. Kopiere die ganze Seite noch einmal (${copyShortHTML()}) und füge sie hier ein.`);
+    msg('tagmsg','warn',ign?`Nur interne Überträge oder Provisionen gefunden (${ign} ${ign===1?'Zeile':'Zeilen'}), keine Ein- oder Auszahlungen. Setze bei „Transaction History“ für Einzahlungen „Method“ „PSP“, für Auszahlungen „Type“ „Wallet Withdrawal“.`:old?`Hier stehen nur Zeilen, die du früher weggelassen hast (${old}).`:`Im eingefügten Text wurden keine Vorgänge gefunden. Kopiere die ganze Seite noch einmal (${copyShortHTML()}) und füge sie hier ein.`);
     renderTagPrev();return}
   msg('tagmsg','','');
   // Ohne Betrag kann eine Zeile nur weggelassen werden, das ist dann schon entschieden
   TAGP={P,unk,old,dec:unk.map(u=>u.usd>0&&u.date?null:'skip'),rep:{},meth:{}};
-  // Seite „Withdrawals“ und alle Einzahlungen per Bank: neue Zeilen stehen schon auf „Bank“ (vorbelegt und gesehen, nach „Speichern“ deine Wahl)
-  if(P.page==='wd'&&tagNurBank()){const Z=tagBkZiel(TAGP,tagMerge(tagPRows()));TAGP.wsel={};for(const id of Z.neu)TAGP.wsel[id]='~b';TAGP.vb=Z.neu}
+  // Seite nur mit Auszahlungen (tagSeite) und alle Einzahlungen per Bank: neue Zeilen stehen schon auf „Bank“ (vorbelegt und gesehen, nach „Speichern“ deine Wahl)
+  if(tagSeite(P)==='aus'&&tagNurBank()){const Z=tagBkZiel(TAGP,tagMerge(tagPRows()));TAGP.wsel={};for(const id of Z.neu)TAGP.wsel[id]='~b';TAGP.vb=Z.neu}
   renderTagPrev();
   // die Vorschau leuchtet kurz auf
   const b=$('tagprev').querySelector('.tprev');if(b){aufleuchten(b);b.scrollIntoView({behavior:'smooth',block:'nearest'})}
@@ -11030,8 +11034,13 @@ function renderTagMeth(){const box=$('tm-box'),M=Object.keys(S.tagMeth||{}).sort
 $('tm-table').addEventListener('change',e=>{const s=e.target.closest&&e.target.closest('[data-tmeth]');if(s)tagMethSet(s.dataset.tmeth,s.value)});
 function tagPRows(){const D=TAGP,src=D.P.page==='wd'?'wd':'hist';
   return [...D.P.rows.map(r=>r.meth&&!/crypto|krypto/i.test(r.meth)?Object.assign({},r,{fiat:tagMethBank(D,r.meth)}):r),...D.unk.map((u,i)=>D.dec[i]==='ein'||D.dec[i]==='aus'?{id:u.id,date:u.date,time:u.time,kind:D.dec[i],usd:u.usd,status:'ok',src,fiat:false}:null).filter(Boolean)]}
-const TAG_PAGE={ein:'Transaction History',aus:'Withdrawals'};
-// Auszahlungen per Bank in der Vorschau der Seite „Withdrawals“ (sie hat keine Spalte „Method“, das Tool kann Bank dort nicht erkennen).
+// Wo die Zeilen einer Art bei Tag stehen, für die Sätze der Summen-Prüfung: beide in „Transaction History“, Einzahlungen mit dem Filter
+// „Method“, Auszahlungen mit dem Filter „Type“.
+const TAG_WEG={ein:'„Transaction History“ mit „Method“ „PSP“',aus:'„Transaction History“ mit „Type“ „Wallet Withdrawal“'};
+// Art der Seite: 'aus', wenn die eingefügte Seite nur Auszahlungen bringt (die Seite „Withdrawals“ oder „Transaction History“ mit „Type“
+// „Wallet Withdrawal“), sonst 'ein'. Die eine Stelle für die Summen-Prüfung (ältere Kopie, Satz bei fehlendem Betrag) und für „Bank“ in der Vorschau.
+const tagSeite=P=>P.page==='wd'||(P.rows.length>0&&P.rows.every(r=>r.kind==='aus'))?'aus':'ein';
+// Auszahlungen per Bank in der Vorschau einer Seite nur mit Auszahlungen (tagSeite): Dort steht keine Methode, das Tool kann Bank nicht erkennen.
 // tagNurBank: Gibt es mindestens eine durchgeführte Einzahlung bei Tag und sind alle per Bank? Zeilen aus geldZeilen (aus den Tag-Daten und
 // von Hand, auch fremdes Geld). Dann stehen die neuen Zeilen der Vorschau schon auf „Bank“ (TAGP.vb, Satz darüber); gemischt rät das Tool nicht.
 const tagNurBank=()=>{const L=geldZeilen(Object.values(S.tag)).filter(x=>x.t.kind==='ein');return L.length>0&&L.every(x=>x.t.fiat)};
@@ -11043,10 +11052,10 @@ function tagBkZiel(D,M){const rep=new Set(M.hand.filter(([h])=>D.rep[h]!==false)
   const neu=M.add.filter(r=>!r.fiat&&!rep.has(r.id)&&W[r.id]!=='~b').map(r=>r.id);
   const ex=tagPRows().map(r=>S.tag[r.id]).filter(t=>t&&t.kind==='aus'&&!t.hand&&!t.fiat&&!t.meth&&!tagMethOwn(t)&&!tagMethLk(t)).map(t=>t.id);
   return {neu,ex:[...new Set(ex)]}}
-// Block über der Tabelle „Woher und wohin?“, nur bei der Seite „Withdrawals“ (Wortlaute fest): der Satz der Vorauswahl, nach dem Klick die Zahl
+// Block über der Tabelle „Woher und wohin?“, nur bei einer Seite nur mit Auszahlungen (tagSeite; Wortlaute fest): der Satz der Vorauswahl, nach dem Klick die Zahl
 // der Auszahlungen per Bank mit „Rückgängig“ (solange die Vorschau offen ist), sonst der Knopf, wenn er mindestens eine Zeile umstellen kann.
 // Der Klick ist eine einmalige Aktion für dieses Einfügen und wird nicht gemerkt.
-function tagBkH(D,M){if(D.P.page!=='wd')return '';const o=[];
+function tagBkH(D,M){if(tagSeite(D.P)!=='aus')return '';const o=[];
   if(D.vb&&D.vb.length)o.push('<p>Alle deine Einzahlungen waren per Bank, deshalb steht hier „Bank“. Tag zahlt zuerst dorthin zurück, woher das Geld kam.</p>');
   if(D.bk){const n=D.bk.n;o.push(`<p>${fI.format(n)}\u00a0${n===1?'Auszahlung':'Auszahlungen'} per Bank. ${n===1?'Sie braucht keine Wallet und zählt':'Sie brauchen keine Wallet und zählen'} nicht für die Krypto-Steuer. <button type="button" class="zlink" data-tpbku>Rückgängig</button></p>`)}
   else{const Z=tagBkZiel(D,M);if(Z.neu.length+Z.ex.length)o.push('<div class="row" style="margin:6px 0 8px"><button type="button" class="btn" data-tpbk>Alle auf „Bank“ stellen</button></div>')}
@@ -11096,7 +11105,7 @@ function tagPrevH(){
   // die Summe bei Tag ist die Summe aller durchgeführten Zeilen dieser Art bis zu diesem Tag. Tage in österreichischer Zeit wie in der
   // Kopfzeile (bis = ihr letzter Tag). Zeilen von Hand zählen nicht als später, damit eine doppelte Zeile von Hand nicht wie eine alte Kopie aussieht.
   const bis=ds[ds.length-1];let alt=null;
-  if(P.sums&&bis){const kH=P.page==='wd'?'aus':'ein',tg=kH==='ein'?P.sums.dep:P.sums.wd,L=all.filter(t=>t.kind===kH&&t.status==='ok');
+  if(P.sums&&bis){const kH=tagSeite(P),tg=kH==='ein'?P.sums.dep:P.sums.wd,L=all.filter(t=>t.kind===kH&&t.status==='ok');
     const sp=L.filter(t=>!t.hand&&tagAT(t).date>bis).map(t=>tagAT(t).date).sort().pop();
     if(tg!=null&&sp&&Math.abs(L.filter(t=>tagAT(t).date<=bis).reduce((s,t)=>s+t.usd,0)-tg)<0.005)alt={k:kH,sp}}
   if(P.sums){
@@ -11105,16 +11114,17 @@ function tagPrevH(){
       if(alt&&alt.k===k){chk.push(`<p data-pz><b>Die eingefügte Seite reicht nur bis ${fD(bis)}, im Tool stehen schon ${word} bis ${fD(alt.sp)}.</b> Ist das eine ältere Kopie? Kopiere die Seite neu bei Tag.</p>`);continue}
       const L=all.filter(t=>t.kind===k),have=L.filter(t=>t.status==='ok').reduce((s,t)=>s+t.usd,0);
       if(Math.abs(have-tag)<0.005){chk.push(`<p>Tag zeigt ${usd(tag)} ${word}, im Tool stehen ${wann} ${fN.format(have)} <span class="ok" aria-label="stimmt">✓</span></p>`);continue}
-      if(!L.length){chk.push(`<p>Tag zeigt ${usd(tag)} ${word}. Füge noch die Seite „${TAG_PAGE[k]}“ ein.</p>`);continue}
+      if(!L.length){chk.push(`<p>Tag zeigt ${usd(tag)} ${word}. Füge noch die ${word} ein: ${TAG_WEG[k]}.</p>`);continue}
       const d=tag-have;let why;
       // Bei einer älteren Kopie sind auch die Summen der anderen Art alt: ein Zuviel dieser Art sagt dann nichts, der Satz fällt weg
       if(d<0&&alt)continue;
-      const here=(P.page==='wd'&&k==='aus')||(P.page==='hist'&&k==='ein');
+      const here=tagSeite(P)===k;
       // Mehr als bei Tag: eine fehlende Zeile kann das nicht erklären, nur eine doppelte
       if(d<0)why='Prüfe in „Alle Vorgänge“, ob eine Ein- oder Auszahlung doppelt steht.';
       else if(here&&P.count&&P.count.to-P.count.from+1<P.count.of)why=`Auf der Seite stehen ${fI.format(P.count.to-P.count.from+1)} von ${fI.format(P.count.of)} Einträgen. Stelle bei „Show“ die größte Zahl ein oder kopiere auch die nächste Seite.`;
-      else if(here)why=k==='ein'?'Ist das Datum bei „From“ früh genug?':'Stelle bei „Show“ die größte Zahl ein, damit alle Auszahlungen auf der Seite stehen.';
-      else why=`Füge die Seite „${TAG_PAGE[k]}“ noch einmal ein.`;
+      // die Seite „Withdrawals“ (ältere Kopie) hat kein „From“
+      else if(here)why=P.page==='wd'?'Stelle bei „Show“ die größte Zahl ein, damit alle Auszahlungen auf der Seite stehen.':'Ist das Datum bei „From“ früh genug?';
+      else why=`Füge die ${word} noch einmal ein (${TAG_WEG[k]}).`;
       chk.push(`<p data-pz><b>Tag zeigt ${usd(tag)} ${word}, im Tool stehen ${wann} ${fN.format(have)}.</b> ${d>0?`Es fehlen ${usd(d)}.`:`Das sind ${usd(-d)} mehr als bei Tag.`} ${why}</p>`);
     }
   }else chk.push(`<p class="small">Die Prüfung mit den Summen bei Tag fehlt, weil oben auf der eingefügten Seite keine Summen stehen. Kopiere die ganze Seite. ${TAG_WHY}</p>`);
@@ -19803,7 +19813,7 @@ $('btn-boot-save').onclick=()=>{saveBackup();msg('boot-msg','ok','Sicherung gesp
 // Ein Klick daneben schließt die Rückfrage wie „Abbrechen“, auch aus dem Hinweis beim Start.
 $('btn-wipe').onclick=async()=>{if(!(await askBox({title:'Alles löschen',text:'Wirklich alle Daten aus diesem Browser löschen?',ok:'Alles löschen',danger:true,more:ASK_BK})))return;BOOT_BAD=false;S=blank();steuerAusNeu(S);S.ui.tab='reports';save(true);try{sessionStorage.setItem(KEY+'-wiped','1')}catch(e){}location.reload()};
 // Version und Datum: bei der Weitergabe auf 1.0 und den Tag der Weitergabe setzen
-const VERSION='0.279',VDATE='08.12.2026',DL_URL='https://trading-bilanz.github.io';
+const VERSION='1.0',VDATE='09.12.2026',DL_URL='https://trading-bilanz.github.io';
 /* ================= TEXTE ZUM TAUSCHEN =================
    KOMMT: Punkte der Karte „Was vielleicht noch kommt“ im Reiter „Resonanz“, je Punkt ein Text in Anführungszeichen, getrennt mit Komma,
    z. B. const KOMMT=['Erster Punkt','Zweiter Punkt']. Solange die Liste leer ist, ist die ganze Karte unsichtbar.
