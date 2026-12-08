@@ -406,7 +406,8 @@ button.ib:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
    der ersten Zeile und scrollt mit dem Menü. Die erste Zeile (fx1, gesetzt in openFpanel) lässt rechts 24 px frei, damit das × keinen Text
    überdeckt; die Höhe richtet fpX nach ihr aus. #glpop und #adpop behalten das stehende × (.tx oben). */
 .fpan>.fpx{position:absolute;top:6px;right:8px;margin:0;background:transparent}
-.fpan .fx1{margin-right:24px!important} /* !important: die Zeile „Alle“ hat ihren Abstand im style-Attribut */
+/* !important: die Zeile „Alle“ hat ihren Abstand im style-Attribut */
+.fpan .fx1{margin-right:24px!important}
 .fpan button.wopt.fx1{width:calc(100% - 24px)}
 /* Menü „Inhalt“: Die Fläche von „Du bist hier“ geht über die ganze Breite; bei der ersten Zeile hält nur der Text Abstand zum ×,
    das × liegt durchsichtig auf der Fläche */
@@ -550,7 +551,8 @@ button.zlink{border:0;background:none;padding:0;font:inherit;cursor:pointer}
 #wbar.on{display:block}
 #wbar .fin{max-width:1180px;margin:0 auto;padding:5px 16px;display:flex;gap:8px;align-items:center;flex-wrap:nowrap}
 /* Leiste „Zeitraum · Wallets · ＋ Daten · Noch offen · Land“ in einer Zeile; Stufen wählt fitWbar (#wbar[data-st]) */
-#wbar .wbb{flex:none;font-weight:600} /* Knöpfe ohne Beschriftung fett wie in der Filterzeile der Auswertung (.fsel .ft) */
+/* Knöpfe ohne Beschriftung fett wie in der Filterzeile der Auswertung (.fsel .ft) */
+#wbar .wbb{flex:none;font-weight:600}
 #wbar.meas .fdd,#wbar.meas .fsel{flex:none!important;max-width:none!important}#wbar.meas .fsel .ft{white-space:nowrap!important}
 #wbar[data-st] .fsel .ft{white-space:nowrap}
 /* Zahl in der Leiste des Reiters Wallet wie die Zahl am Reiter (Knopfblau, Zahl weiß) */
@@ -3617,7 +3619,8 @@ for(const k of ['tag','cx','wallets','defCoin','rsrc','rown','rcov','tagDrop','t
   // Ein eigener Kurs fällt weiter weg, sobald es für den Tag einen EZB-Kurs gibt. Wie viele es waren, merkt sich RATE_GONE,
   // der Start und „Sicherung laden“ sagen es einmal als Toast (rateGoneToast). Danach ist der Kurs aus dem Stand, der Hinweis kommt nicht wieder.
   RATE_GONE=0;for(const d of Object.keys(S.rown))if(S.rates[d]!=null||RBM[d]!=null){delete S.rown[d];RATE_GONE++}
-  for(const A of Object.values(S.accounts))delete A.pfOk; // ältere Stände: Ausblenden je Konto, jetzt gemeinsam in S.pfOk
+  // ältere Stände: Ausblenden je Konto, jetzt gemeinsam in S.pfOk
+  for(const A of Object.values(S.accounts))delete A.pfOk;
   // Tag des App-Stands je Wallet|Coin (S.wbalD), nur als Objekt
   if(S.wbalD!=null&&(typeof S.wbalD!=='object'||Array.isArray(S.wbalD)))delete S.wbalD;
   // „So lassen“ am Punkt „Bestand passt nicht“ (S.balKeep, Liste von Schlüsseln Wallet|Coin|Quelle|Unterschied); ohne die Wallet fällt der Eintrag weg
@@ -3695,7 +3698,8 @@ function fmtDec(v,dec){
   let neg=v<0;
   v=Math.abs(v);
   let s=v.toFixed(dec);
-  if(parseFloat(s)===0)neg=false; // "-0,00" vermeiden
+  // "-0,00" vermeiden
+  if(parseFloat(s)===0)neg=false;
   let [ip,fp]=s.split('.');
   ip=ip.replace(/\B(?=(\d{3})+(?!\d))/g,'.');
   return (neg?'-':'')+ip+(fp!=null?','+fp:'');
@@ -3714,7 +3718,8 @@ const fI={format:v=>{const r=fmtDec(v,0);return r==null?'unbekannt':r}};
 // Zahl mit dec Stellen oder „unbekannt“ (nie null)
 const fDec=(v,dec)=>{const r=fmtDec(v,dec);return r==null?'unbekannt':r};
 const fP={format:v=>{if(v==null||isNaN(v))return '–';return fmtDec(v*100,1)+' %'}};
-const fR={format:v=>{if(v==null||isNaN(v))return '–';return fmtDec(v*100,2)+' %'}}; // nur für die Rendite je Trade (2 Nachkommastellen)
+// nur für die Rendite je Trade (2 Nachkommastellen)
+const fR={format:v=>{if(v==null||isNaN(v))return '–';return fmtDec(v*100,2)+' %'}};
 function eur(v,cls=true){if(v==null)return '–';if(isNaN(v))return '<span class="unk">unbekannt</span>';const c=cls?(zeigtMinus(v,2)?' class="neg"':''):'';return `<span${c}>${fE.format(v)}</span>`}
 function usd(v){if(v==null||isNaN(v))return '–';return fN.format(v)+' USD'}
 // Beträge der Auswertung in der Währung des Schalters (S.ui.flt.cur): „1.234,56 €“ bzw. „1.234,56 USD“. Steuer und Krypto nutzen weiter eur() und usd().
@@ -4248,7 +4253,8 @@ function unklarListe(X,max){const n=X.length,A=[...new Set(X.map(x=>x.a))],ein=A
    „Abgedeckt bis“ (rateCov): das späteste von RB.bis, S.rcov.load, S.rcov.file (nur für Anzeige und Texte). Am Wochenende und an
    EZB-Feiertagen (ecbClosed) gilt der letzte Kurs davor; ein anderer Werktag ohne Kurs fehlt, außer dieser Werktag ist heute (Schonfrist):
    dann vorläufig der letzte vorhandene Kurs (prov). */
-let RD=null,RM=null; // alle Kurse (Datum → Kurs) und ihre Daten sortiert; RD=null nach jeder Änderung
+// alle Kurse (Datum → Kurs) und ihre Daten sortiert; RD=null nach jeder Änderung
+let RD=null,RM=null;
 function rateIdx(){if(!RD){RM=Object.assign({},S.rown,RBM,S.rates);RD=Object.keys(RM).sort()}}
 function rateDates(){rateIdx();return RD}
 function rateVal(d){rateIdx();return RM[d]}
@@ -4663,7 +4669,8 @@ function distPF(vals,pf){
   const ab=(v,a)=>{const x=v-a,c=Math.round(x*100);return Math.abs(x*100-c)<1e-6?c/100:x};
   const teil=(W,warn)=>{if(!(W.reduce((s,w)=>s+w,0)>0))return null;const A=centVerteilen(pf,W);return {out:vals.map((v,i)=>ab(v,A[i])),warn}};
   if(net>0){const o=teil(vals.map(v=>Math.round(v*100)),false);if(o)return o;return {out:vals.map(v=>v*(1-pf/net)),warn:false}}
-  if(pf>0){ // PF trotz Netto ≤ 0: anteilig nur auf die Gewinn-Trades
+  // PF trotz Netto ≤ 0: anteilig nur auf die Gewinn-Trades
+  if(pf>0){
     const o=teil(vals.map(v=>v>0?Math.round(v*100):0),true);
     if(o)return o;
     return {out:vals,warn:true};
@@ -4753,7 +4760,8 @@ function addAnalysis(rows){
   // share: Gebührenanteil (Fee ÷ Ergebnis, in Kontowährung) der letzten abgeschlossenen Periode mit Gewinn je Konto
   const share={},open={};
   const put=(per,U,E,opn)=>per.forEach((r,i)=>{r.exU=U[i];r.exE=E[i];r.pfE=r.eur-r.exE;r.opn=opn});
-  const ckAll=[]; // Kontrollrechnung (pfCheck): je Fee ihr Betrag, das Ergebnis ihrer Periode und der Verlust der Wochen davor ohne Fee
+  // Kontrollrechnung (pfCheck): je Fee ihr Betrag, das Ergebnis ihrer Periode und der Verlust der Wochen davor ohne Fee
+  const ckAll=[];
   for(const a of Object.keys(byAcc)){
     let per=[],carry=0,cwk='';const ck=[];
     const apply=(pf,fee)=>{
@@ -5948,7 +5956,8 @@ function msbHome(){if(FP_OPEN==='msb')closeFpanel();const p=$('fp-msb'),h=$('ms-
 // Datum, Kategorie, Titel und Wert, nach Jahren; laufende Serien ganz oben mit „läuft noch“. Bei einem Jahr zeigt alles nur dieses Jahr; eine
 // Serie über den Jahreswechsel zählt für beide Jahre, im Verlauf steht sie am Tag ihres Endes. Ein Tipp auf einen Wert, eine Marke oder eine
 // Zeile öffnet das Feier-Fenster bei diesem Blatt, die Pfeile gehen durch den Abschnitt (data-msg r, s, e, v).
-let MS_ALL=false,MS_Y='';   // Verlauf offen, gewähltes Jahr ('' = Gesamt); beides bis zum Neuladen, nicht gespeichert
+// Verlauf offen, gewähltes Jahr ('' = Gesamt); beides bis zum Neuladen, nicht gespeichert
+let MS_ALL=false,MS_Y='';
 // Link-Zeile „Jahresrückblicke“ offen (bis zum Neuladen)
 let MS_JR=false;
 // Jahresrückblick in der Karte. Bei einem vergangenen Jahr ganz oben der Abschnitt „Rückblick“ (ein Wert im Stil der Rekorde: Titel,
@@ -8797,7 +8806,8 @@ function dxPlan(S,P,wOf){const items=[],used=new Set(),fmt=v=>String(+(+v).toFix
     const done=S.cx.find(c=>c.dx===r.id);if(done){x.done=1;x.c=done;if(done.wk)delete x.ign;
       // Verkauf aus einem älteren Stand (Tag des Abgangs): bekommt beim Übernehmen den Zeitpunkt aus der DFX-Datei (x.zeit)
       {const mz=done.wk&&S.wtx[done.wk];if(t==='verkauf'&&done.kind==='verkauf'&&mz&&mz.date&&r.date>mz.date&&done.date!==r.date)x.zeit=1;
-        if(t==='kauf'&&done.kind==='kauf'&&mz&&mz.date&&r.date<mz.date&&done.date!==r.date)x.zeit=1}   // auch der Kauf (früherer Tag als der Zugang)
+        // auch der Kauf (früherer Tag als der Zugang)
+        if(t==='kauf'&&done.kind==='kauf'&&mz&&mz.date&&r.date<mz.date&&done.date!==r.date)x.zeit=1}
       items.push(x);return}
     const m=k&&S.wtx[k];
     if(m&&m.st==='cx'){const c=S.cx.find(c=>c.id===m.ref);if(c){x.dup=c;x.mv=1;used.add(c.id)}}
@@ -11415,7 +11425,8 @@ function kxEvents(tag,cx,rf,bo){
 // Monatssummen, sales = alle Verkäufe, fees = Gebühren in Coins.
 // Mengenänderungen eines Vorgangs je Topf ('Wallet|Coin') für kxPlace
 function kxDelta(e){const k=(w,c)=>w+'|'+c;
-  if(e.from)return e.t==='rb'?[[k(e.w,e.coin),e.q]]:[];   // aus dem Zwischentopf bei DFX.swiss: nur die Rückkehr ändert eine Wallet
+  // aus dem Zwischentopf bei DFX.swiss: nur die Rückkehr ändert eine Wallet
+  if(e.from)return e.t==='rb'?[[k(e.w,e.coin),e.q]]:[];
   if(e.t==='k'||e.t==='g'||e.t==='r')return [[k(e.w,e.coin),e.q]];
   if(e.t==='u')return [[k(e.w,e.coin),-e.q],[k(e.to,e.coin),e.q]];
   if(e.t==='t0'||e.t==='tv')return [[k(e.w,e.coin),-e.q],[k(e.to2||e.w,e.coin2),e.q2]];
@@ -11615,7 +11626,8 @@ function cryptoCalc(L,until){RD=null;payFeeSync(S);const KT=new Set(),KF=new Map
   R.kursFrag=[...KF.values()];
   // ein fehlender Einkauf bei einem ausstehenden Abgang an DFX.swiss ist kein Punkt (kein steuerlicher Vorgang); er zeigt sich beim Verkauf
   R.short=R.short.filter(s=>!(s.e&&s.e.dx));
-  for(const s of R.short)Object.defineProperty(s,'_all',{value:R.short});return R}   // für cxKept (keepPick)
+  // für cxKept (keepPick)
+  for(const s of R.short)Object.defineProperty(s,'_all',{value:R.short});return R}
 // Zahlungen außer Kartenzahlungen nach Weg 1 (payWeg1). Nur mit ihnen kommen die Sätze zum Kaufpreis laut Beleg
 // (Annahme PAY_ANN, Frage q-pay); Kartenzahlungen nach Weg 1 haben ihren eigenen Satz (a-card).
 const payBN=(C,y)=>C.sales.filter(s=>s.k==='bezahlung'&&(!y||s.d.slice(0,4)===y)&&!payWeg1(S,S.cx[s.cx])).length;
@@ -11749,7 +11761,8 @@ function renderWallet(){
   // die Karte (und damit „Kontostände prüfen“) auch, sobald es eine selbst angelegte Wallet oder einen eingetragenen Stand gibt
   const showOv=C.n>0||Object.keys(S.wtx).length>0,showKb=showOv||wHasOwnW();
   $('cxres-card').style.display=showKb?'':'none';$('vg-card').style.display=C.n||showOv||datenDa('krypto')||datenDa('tag')?'':'none';
-  {const g=GL.dxpend;if(g){if(g.hDx==null)g.hDx=g.h;g.h=g.hDx.split('DFX.swiss').join(dxNameAll(S))}}   // Begriff „Ausstehend“ mit dem Namen des Diensts
+  // Begriff „Ausstehend“ mit dem Namen des Diensts
+  {const g=GL.dxpend;if(g){if(g.hDx==null)g.hDx=g.h;g.h=g.hDx.split('DFX.swiss').join(dxNameAll(S))}}
   wiCxFill();const TD=renderTodo(C);renderVg(C,DEw,rg);renderOc(C,DEw,rg);
   if(!showKb)return;
   // Bestand am Ende des Zeitraums (BMF Rn. 104: zum 31.12.). Endet der Zeitraum heute oder später: Bestand jetzt.
@@ -14992,7 +15005,8 @@ function sheetXML(sh,reg){
   x+='<sheetData>';
   sh.rows.forEach((row,ri)=>{x+=`<row r="${ri+1}"${sh.heights&&sh.heights[ri]?` ht="${sh.heights[ri]}" customHeight="1"`:''}>`;(row||[]).forEach((c,ci)=>{if(c===null||c===undefined||c==='')return;const ref=colL(ci)+(ri+1);
     let o=(typeof c==='object')?c:{v:c};const sv=o.s!=null&&typeof o.s==='object'?reg.id(o.s):o.s;const s=sv?` s="${sv}"`:'';
-    if(o.f!=null&&sh.nanBlank&&typeof o.v==='number'&&!isFinite(o.v))return; // fehlender Kurs: Formel mit Euro-Wert ganz leer
+    // fehlender Kurs: Formel mit Euro-Wert ganz leer
+    if(o.f!=null&&sh.nanBlank&&typeof o.v==='number'&&!isFinite(o.v))return;
     if(o.f!=null){x+=`<c r="${ref}"${s}><f>${xe(o.f)}</f>${typeof o.v==='number'&&isFinite(o.v)?`<v>${o.v}</v>`:''}</c>`}
     else if(typeof o.v==='number'){if(isFinite(o.v))x+=`<c r="${ref}"${s}><v>${o.v}</v></c>`}
     else x+=`<c r="${ref}" t="inlineStr"${s}><is><t xml:space="preserve">${xe(o.v)}</t></is></c>`});x+='</row>'});
@@ -15848,7 +15862,8 @@ function taxRows(X,tab){const {c,T,R,cy,DE}=X,y=c.y,o=[],g=(id,l)=>o.push({t:'g'
   else{
     if(c.cfd){g('cfd','CFD (nicht verbriefte Derivate, Tarif)');trades();r('fee','Performance Fee',T.fee);sal('salcfd','Saldo CFD',T.tax,'857')}
     if(c.cx){g('cx',taxCxGroup(c,DE));if(cy.nK){r('gk','Überschüsse mit KESt-Abzug',cy.gainK,'173');r('lk','Verluste mit KESt-Abzug',cy.lossK,'175')}
-      r('gn','Überschüsse',cy.gain-cy.gainK,'174');r('ln','Verluste',cy.loss-cy.lossK,'176');sal('salcx','Saldo Krypto',cy.gain+cy.loss);if(cy.nK)r('kest','nachrichtlich: abgezogene KESt',cy.kest,'899');   // KESt unter dem Saldo
+      // KESt unter dem Saldo
+      r('gn','Überschüsse',cy.gain-cy.gainK,'174');r('ln','Verluste',cy.loss-cy.lossK,'176');sal('salcx','Saldo Krypto',cy.gain+cy.loss);if(cy.nK)r('kest','nachrichtlich: abgezogene KESt',cy.kest,'899');
       if(tab&&cy.fee>0)r('feeS','nachrichtlich: darin abgezogene Verkaufsgebühren',cy.fee)}}
   return o}
 // Tabelle im Reiter: wie die Zusammenfassung, die Posten als Begriffe.
@@ -16332,9 +16347,12 @@ function unfold(c){if(c&&c.classList.contains('closed')){c.classList.remove('clo
    der Anfang bzw. Lücke enthält. „Absichtlich so“ (partialOk) blendet den Anfang aus, die Investition bleibt trotzdem unbekannt,
    außer mit der Notlösung (invNow). Lücken: ein Hinweis pro Konto mit allen Stellen. „Ausblenden“ merkt sich die gezeigten Lücken in gapOk
    (Deal-Nummer nach der Lücke), die Investition bleibt unbekannt (INV 'gap'), der Link „Lücke“ in „Deine Konten“ leert gapOk wieder. */
-const CH_OPEN=new Set(); // offene „Notlösung“ je Konto, bleibt beim Neuzeichnen offen
-const CHR_OPEN=new Set(); // offenes „Du bist sicher, dass nichts fehlt?“ je Konto
-let CH_NOTE=''; // Bestätigung nach „Übernehmen“, einmal gezeigt
+// offene „Notlösung“ je Konto, bleibt beim Neuzeichnen offen
+const CH_OPEN=new Set();
+// offenes „Du bist sicher, dass nichts fehlt?“ je Konto
+const CHR_OPEN=new Set();
+// Bestätigung nach „Übernehmen“, einmal gezeigt
+let CH_NOTE='';
 // Summe (Einzahlungen − Kapitalabzüge) eines Kontos in Kontowährung, wie sie MT5 bucht (vervielfacht)
 // f = Trading Benefit; dann die Summe der Anteile je Buchung auf den Cent (centRund), wie die Investition in addAnalysis
 function capSum(a,f){let s=0;for(const x of Object.values(S.deals))if(x.a===a){const c=catOf(x);if(c==='einzahlung'||c==='kapitalabzug')s+=f?centRund(x.prof/f):x.prof}return s}
@@ -16562,7 +16580,8 @@ const auswRows=()=>window.__rowsA||window.__rows||[];
 function todayLocal(){const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
 function addMonths(d,n){const [y,m,dd]=d.split('-').map(Number);const x=new Date(Date.UTC(y,m-1+n,1));const last=new Date(Date.UTC(x.getUTCFullYear(),x.getUTCMonth()+1,0)).getUTCDate();x.setUTCDate(Math.min(dd,last));return x.toISOString().slice(0,10)}
 function monthEnd(ym){return addDays(addMonths(ym+'-01',1),-1)}
-const dm=d=>fD(d).slice(0,6); // „08.07.“
+// „08.07.“
+const dm=d=>fD(d).slice(0,6);
 // Bindestrich zwischen zwei Daten, mit festen Leerzeichen: „07.09. - 13.09.“ bricht nicht um (der unsichtbare Wortverbinder U+2060 verhindert den Umbruch nach dem Bindestrich)
 const DS=' -⁠ ';
 function accName(a){const x=S.accounts[a];return x&&x.name?x.name:a}
@@ -16983,7 +17002,8 @@ function updFpanel(){
   }else if(ACC_PICK[FP_OPEN]){
     accPickUpd(FP_OPEN);
   }
-  fpFit(); // Inhalt kann höher geworden sein (z. B. Felder bei „Individuell“)
+  // Inhalt kann höher geworden sein (z. B. Felder bei „Individuell“)
+  fpFit();
 }
 // Öffnet das Menü 'range', 'acc', 'pf', 'cur' oder 'wk'; ein anderes offenes Menü schließt sich
 function openFpanel(which){
@@ -17481,7 +17501,8 @@ document.addEventListener('pointerover',e=>{
   if(e.target.closest('#glpop')){if(GP)clearTimeout(GT);return}
   const g=e.target.closest('.gl');if(!g)return;
   if(GP&&GP.el===g){clearTimeout(GT);return}
-  if(GP&&GP.pin)return; // ein gehaltenes Popup bleibt, bis daneben geklickt wird
+  // ein gehaltenes Popup bleibt, bis daneben geklickt wird
+  if(GP&&GP.pin)return;
   clearTimeout(GT);GT=setTimeout(()=>glOpen(g,false),500);
 });
 document.addEventListener('pointerout',e=>{
@@ -17489,7 +17510,8 @@ document.addEventListener('pointerout',e=>{
   const from=e.target.closest('.gl,#glpop');if(!from)return;
   const rt=e.relatedTarget,to=rt&&rt.closest?rt.closest('.gl,#glpop'):null;
   if(to===from)return;
-  if(!GP){clearTimeout(GT);return} // Verweilen abgebrochen
+  // Verweilen abgebrochen
+  if(!GP){clearTimeout(GT);return}
   if(GP.pin||(to&&(to===GP.el||to.id==='glpop')))return;
   clearTimeout(GT);GT=setTimeout(glClose,300);
 });
@@ -17680,7 +17702,8 @@ function hbFit(){
   const bfw=$('ms-bf-ov'),bfB=Math.ceil(BF_H.ov*BFLY_WH[0]/BFLY_WH[1]);
   const fits=(id,st)=>{const h=$(id).querySelector('.sthd>h2');hbSet(id,st);if(id==='st-ov')bfw.style.width=bfB+'px';
     for(const [b,L] of hbCands(id,st)){let w=-1,best=L[0];for(const x of L){b.innerHTML=x;const v=b.getBoundingClientRect().width;if(v>w){w=v;best=x}}b.innerHTML=best}
-    h.classList.add('hbm');const lim=h.getBoundingClientRect().right+0.02;let r=0; // der Browser bricht schon bei einem Bruchteil eines px um
+    // der Browser bricht schon bei einem Bruchteil eines px um
+    h.classList.add('hbm');const lim=h.getBoundingClientRect().right+0.02;let r=0;
     for(const nd of h.childNodes){if(nd.nodeType===3){if(!nd.textContent.trim())continue;const g=document.createRange();g.selectNodeContents(nd);r=Math.max(r,g.getBoundingClientRect().right)}
       else if(nd.nodeType===1&&nd.id!=='ms-bf-ov'&&nd.getClientRects().length)r=Math.max(r,nd.getBoundingClientRect().right)}
     h.classList.remove('hbm');if(id==='st-ov')bfw.style.width='';return r<=lim};
@@ -18196,7 +18219,8 @@ function renderCalc(){
   // Regel B: die Einheit hängt am Betrag (geschütztes Leerzeichen), rutscht nie allein in die nächste Zeile
   out.innerHTML=`<div class="tscroll"><table>${h}</table></div>
     <p class="small" style="margin:8px 0 0">Hochrechnung aus ${D.k===1?'deiner 1 '+gl('ganz','ganzen Woche'):`deinen ${D.k} `+gl('ganz','ganzen Wochen')} nach PF, Investition ${fCur(I).replace(/ (USD|€)$/,'&nbsp;$1')}, für ${nTxt} ${n===1?'Woche':'Wochen'}, ${c.reinv?'mit':'ohne'} Wiederanlage.${eurC&&ld?` ${rateLastT(ld)}.`:''} Vor Steuer, keine Vorhersage.</p>`;
-  tpSimple(); // Abstand nach Regel A
+  // Abstand nach Regel A
+  tpSimple();
 }
 
 
@@ -18362,7 +18386,8 @@ function distPoints(rows,unit,ex){
   let k=0;while(k<9&&Math.abs(step*Math.pow(10,k)-Math.round(step*Math.pow(10,k)))>1e-9)k++;
   const dec=k===0?0:Math.max(2,k),EPS=1e-9;
   const lo=Math.floor(mn/step+EPS)*step;
-  const nb=Math.floor((mx-lo)/step+EPS)+1; // obere Grenze liegt immer über dem größten Trade
+  // obere Grenze liegt immer über dem größten Trade
+  const nb=Math.floor((mx-lo)/step+EPS)+1;
   const bins=new Array(nb).fill(0);
   vals.forEach((v,i)=>{let idx=Math.floor((v-lo)/step+EPS);if(idx>=nb)idx=nb-1;if(idx<0)idx=0;bins[idx]++});
   const edge=j=>+(lo+j*step).toFixed(dec);
@@ -18370,7 +18395,8 @@ function distPoints(rows,unit,ex){
     return {label:`von ${fmtDec(x0,dec)}${sfx} bis unter ${fmtDec(x1,dec)}${sfx}`,v:cnt,color:(x0+x1)/2<0?'neg':'pos'}});
   // Achse mit Einheit („20 USD“, „20 €“, „2 %“), ausgedünnt nach gemessener Breite
   pts.edges=Array.from({length:nb+1},(_,j)=>fmtDec(edge(j),dec)+sfx);
-  pts.lo=lo;pts.step=step; // für die senkrechten Linien Ø und Median (Wert → Lage auf der Achse)
+  // für die senkrechten Linien Ø und Median (Wert → Lage auf der Achse)
+  pts.lo=lo;pts.step=step;
   return pts;
 }
 // Investition am Anfang jedes Zeitraums (in der Währung der Auswertung, invStart): alle Zeiträume im gezählten Fenster und alle mit Trades. Wert beim ersten Trade,
@@ -18606,7 +18632,8 @@ function renderGraf(rows,sel,gx){
   $('graf-res-l').style.display=series?'':'none';$('graf-kind-l').style.display=series?'':'none';$('graf-wd-l').style.display=g.what==='weekday'?'':'none';
   $('graf-unit-l').style.display=g.what==='inv'||g.what==='hit'?'none':'';
   const box=$('graf-chart');$('graf-note').innerHTML='';$('graf-title').innerHTML='';grafRedraw=null;grafSet(null);
-  if(!rows.length){box.innerHTML='';return}// ohne Satz, siehe renderGrafChart
+  // ohne Satz, siehe renderGrafChart
+  if(!rows.length){box.innerHTML='';return}
   const ex=S.ui.flt.pf==='ex',mode=ex?'nach PF':'vor PF',pct=g.unit==='pct';
   const size=pct?'Rendite':'Gewinn',u=pct?'%':CUR_EFF==='usd'?'USD':'€',avgWd=g.wd==='avg';
   const resName=g.res==='day'?'Tag':g.res==='month'?'Monat':'Woche';
@@ -18655,7 +18682,8 @@ function renderGraf(rows,sel,gx){
       else main+=g.what==='period'&&g.res==='month'?' Keine Ø-Linie: noch kein ganzer Monat.':g.what==='period'&&g.res==='week'?' Keine Ø-Linie: noch keine ganze Woche.':''}
   }else if(g.what==='inv'){
     pts=invPoints(rows,g.res,sel,gx.win,gx.from);
-    opts={kind:g.kind,res:g.res,yfmt:v=>fI.format(Math.round(v))+CUR(),tipfmt:v=>fCur(v)}; // in der Währung der Auswertung
+    // in der Währung der Auswertung
+    opts={kind:g.kind,res:g.res,yfmt:v=>fI.format(Math.round(v))+CUR(),tipfmt:v=>fCur(v)};
   }else if(g.what==='hit'){
     pts=hitPoints(rows,g.res);
     opts={kind:g.kind,res:g.res,yr:{mn:0,mx:1,step:0.25},yfmt:v=>fmtDec(v*100,0)+' %',tipfmt:v=>fP.format(v)};
@@ -18663,7 +18691,8 @@ function renderGraf(rows,sel,gx){
     if(g.avg){const Z=gvZahl(positions(rows));if(Z.n){const v=Z.win/Z.n;opts.avg={v,t:'Ø '+fP.format(v)}}}
   }else if(g.what==='weekday'){
     pts=weekdayPoints(rows,g.unit,ex,avgWd,wdCnt);
-    opts={kind:'bar',yfmt:yf,tipfmt:tf,ext:true}; // mit höchstem und tiefstem Wert (Summe und Durchschnitt)
+    // mit höchstem und tiefstem Wert (Summe und Durchschnitt)
+    opts={kind:'bar',yfmt:yf,tipfmt:tf,ext:true};
     // Durchschnitt je Wochentag: Ø-Linie = Ø pro Handelstag aus der Karte „Durchschnitt“
     if(g.avg&&avgWd){const z=gx.AK.day;const v=!z.k?null:pct?(gx.AK.miss?null:ex?z.rX:z.rI):(ex?z.aX:z.aI);
       if(v!=null&&isFinite(v)){opts.avg={v,t:'Ø '+tf(v)};main+=' Die Ø-Linie zeigt den Ø pro Handelstag aus der Karte Durchschnitt.'}}
@@ -19046,7 +19075,8 @@ function renderTaxDE(rows,y){
   const cxTab=DECX.on?taxTabH(XT,'cx'):'';$('t-de-cx').innerHTML=cxTab;$('de-cx-tab').style.display=cxTab?'':'none';
   // Hinweis „noch unklar“ für das Steuerjahr, direkt unter der Tabelle
   $('de-unklar').innerHTML=unklarSteuerH(y);
-  const notes=[...nyNotes(rows,y)];const lastD=taxDs(y);notes.push(...taxDsNotes(y,lastD));   // Datenstand je Jahr
+  // Datenstand je Jahr
+  const notes=[...nyNotes(rows,y)];const lastD=taxDs(y);notes.push(...taxDsNotes(y,lastD));
   // wie in Österreich; Fristen und Annahmen im (i) der Karte (k-taxde)
   glSet('tx-salcfd','Anlage KAP, Zeile 19: ausländische Kapitalerträge ohne Steuerabzug, Gewinne und Verluste aus CFDs saldiert. Jede Buchung ist zum EZB-Kurs ihres Tages umgerechnet.'+(T.res<0?'\nDer Saldo ist negativ. In Deutschland wird ein Verlust aus Kapitalvermögen, der nicht verrechnet werden kann, ins nächste Jahr vorgetragen. Dafür muss er in der Steuererklärung stehen.':''));
   $('de-notes').innerHTML=notes.map(taxNoteH).join('')+(hasFiat()?`<p class="sigl">${gl('bankeur','Einzahlungen in Euro per Bank')}: Einen möglichen Kursgewinn auf das USD-Guthaben rechnet das Tool nicht.</p>`:'');
@@ -19254,7 +19284,8 @@ function fltRender(){const a=stelleHier(),warLeer=AW_LEER,oben=!a||(a.el===tocCa
   if(!a||a.tab!=='stats'||!a.el.getClientRects().length||a.top>=navBottom())return;
   const h=a.el.querySelector('.sthd'),b=a.el.getBoundingClientRect().bottom;if(b<=navBottom()+(h?h.getBoundingClientRect().height:0)+0.5)scrollUnder(a.el)}
 function render(){
-  jumpLeave();   // Sprung-Link #resonanz (Begrüßung nachholen, Adresszeile aufräumen)
+  // Sprung-Link #resonanz (Begrüßung nachholen, Adresszeile aufräumen)
+  jumpLeave();
   RV=null;const anc=stelleHier();
   // Die Buchungen entstehen vor den Reitern, weil der Reiter „Auswertung“ einen Schmetterling tragen kann (msCheck merkt, was neu ist)
   const rows=enrich();addAnalysis(rows);
@@ -19622,7 +19653,8 @@ document.querySelectorAll('[data-herz]').forEach(e=>{e.innerHTML=e.innerHTML.rep
 function fbGo(fehler){if(fehler)rsAuf($('fb-fehler-k'),true);goTo('support',fehler?'fb-fehler-k':'fb-card')}
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('[data-fbgo]');if(!a)return;e.preventDefault();fbGo(true)});
 $('btn-fbcopy').onclick=()=>addrCopy($('fb-addr'),$('fbcopymsg'),'Adresse kopiert.');
-$('btn-xlsxyear').onclick=()=>taxXlsx(S.ui.yTax);   // eigene Steuer-Excel
+// eigene Steuer-Excel
+$('btn-xlsxyear').onclick=()=>taxXlsx(S.ui.yTax);
 $('btn-xlsxall').onclick=()=>exportXlsx();
 // neue Wallet mit Art und freiwilliger Adresse (Format geprüft; bei einer Börse eine Adresse der Börse, sonst eine eigene)
 // Der Satz darunter (walletmsg) bleibt, das Feld wird zusätzlich markiert
@@ -19674,7 +19706,8 @@ $('calc-in').addEventListener('change',e=>{const t=e.target,c=S.ui.calc;
 $('calc-in').addEventListener('click',e=>{if(e.target.closest('#c-reset')){S.ui.calc.inv='';save();renderCalc()}});
 $('yr-tax').onchange=e=>{S.ui.yTax=e.target.value;delete S.ui.yTaxA;save();render()};
 $('other').oninput=e=>{S.ui.other=e.target.value;save();render()};
-$('btn-print').onclick=()=>{window.print();maybeDonate('steuer',S.ui.yTax)};   // Steuer-Export (Knopf im Reiter „Steuer“)
+// Steuer-Export (Knopf im Reiter „Steuer“)
+$('btn-print').onclick=()=>{window.print();maybeDonate('steuer',S.ui.yTax)};
 $('btn-csvall').onclick=()=>{csv(window.__rows,'Trading-Buchungen-alle.csv');maybeDonate('export')};
 // Gibt es Daten? Eine Wurzel für jede Stelle, die danach fragt; die Einstellung sagt, welche Art Daten die Stelle braucht:
 // 'mt5' MT5-Reports (Konten), 'tag' Tag-Daten, 'krypto' Krypto-Daten (Einträge, Bewegungen aus Wallet-Dateien, Börsen-Dateien und ihre offenen Zeilen),
@@ -20135,7 +20168,8 @@ $('don-cmp').innerHTML=`Vergleiche die Adresse mit der Online-Version: <a class=
 const FEN_SP=['spende'];
 // 9 Monate Ruhe nach einem Spenden-Fenster und nach „Jetzt nicht“, in Tagen (3 Monate = 91 Tage)
 const FEN_RUHE=274;
-let FEN_NOW=()=>new Date(),FEN_RND=()=>Math.random();   // in den Tests gestellt (Uhr, Zufall)
+// in den Tests gestellt (Uhr, Zufall)
+let FEN_NOW=()=>new Date(),FEN_RND=()=>Math.random();
 let FEN_T=null,FEN_NACH=null,FEN_CUR=null,FEN_FROM=null;
 const fenDay=d=>{d=new Date(d);return Math.round(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)};
 const fenPlus=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
@@ -20161,7 +20195,8 @@ function fenPick(d,now,anlass){
   const day=fenDay(now),t=donTag(d,now),ago=x=>x?day-fenDay(x):Infinity,st=anlass==='steuer',AN=st?['steuer','export']:[anlass];
   // Regel 4: keines in der ersten Woche. Ausnahme: Steuer-Export, nur für das Spenden-Fenster (das Feedback-Fenster braucht ohnehin Tag 21)
   if(t<7&&!st)return null;
-  if(ago(d.last)===0||ago(d.fb)===0||ago(d.fe)===0)return null;       // Regel 4: nie zwei Fenster am selben Tag (es zählt auch ein von selbst geöffnetes Feier-Fenster)
+  // Regel 4: nie zwei Fenster am selben Tag (es zählt auch ein von selbst geöffnetes Feier-Fenster)
+  if(ago(d.last)===0||ago(d.fb)===0||ago(d.fe)===0)return null;
   // über den Baustein wahlNeu (nie zweimal hintereinander derselbe Eintrag, Kennzahl fenHash)
   const pick=arts=>{const L=FENSTER.filter(e=>arts.includes(e.art)&&(e.anlass||[]).some(a=>AN.includes(a)));if(!L.length)return null;
     return wahlNeu(L,d.le,FEN_RND,fenHash)};
@@ -20249,7 +20284,8 @@ function hcFix(c,retry){
   const {st,sc,tb,cp}=hcP(c);const x=sc.scrollLeft;
   c.classList.remove('hc');const g=tb.querySelector('colgroup');if(g)g.remove();cp.innerHTML='';cp.style.transform='';
   tb.style.tableLayout='';tb.style.width='';cp.style.tableLayout='';cp.style.width='';
-  if(c.id==='acc-card')fitKonten(); // Report-Namen erst ein-, bei Platzmangel zweizeilig, dann messen
+  // Report-Namen erst ein-, bei Platzmangel zweizeilig, dann messen
+  if(c.id==='acc-card')fitKonten();
   // Regel A: in der Auswertung erst den Abstand wählen (natürliches Layout, Kopfzeile sichtbar), dann die Spalten messen
   if(c.closest('#s-stats')&&!c.classList.contains('closed')&&sc.offsetWidth)tpFit(c,tpIn(sc,tb));
   // die Tabelle „Andere Coins“ steht im Fenster, ocFit läuft dort
@@ -20266,12 +20302,14 @@ function hcFix(c,retry){
   if(c.id==='st-acc'||c.id==='st-matrix')accTip(c);
   sc.scrollLeft=x;st.key=hcKey(c,sc,tb);
   hcAlign(c,retry);
-  if(GP)glPlace(); // Popup an einem Begriff der alten Kopie schließt
+  // Popup an einem Begriff der alten Kopie schließt
+  if(GP)glPlace();
 }
 function hcAlign(c,retry){
   const {sc,cp,bar}=hcP(c);
   const on=c.classList.contains('hc')&&HC_BAR.matches&&sc.scrollWidth>sc.clientWidth+1;
-  bar.classList.toggle('on',on);c.classList.toggle('hb',on); // hb: unterer Balken aus, solange der obere da ist
+  // hb: unterer Balken aus, solange der obere da ist
+  bar.classList.toggle('on',on);c.classList.toggle('hb',on);
   if(on){bar.firstChild.style.width=sc.scrollWidth+'px';if(Math.abs(bar.scrollLeft-sc.scrollLeft)>1)bar.scrollLeft=sc.scrollLeft}
   if(!c.classList.contains('hc'))return;
   const x=sc.scrollLeft,f=cp.rows[0]&&cp.rows[0].cells[0];
