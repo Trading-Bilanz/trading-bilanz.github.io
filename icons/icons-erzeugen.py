@@ -37,7 +37,7 @@ ORIGINAL = os.path.join(ORDNER, 'quelle', 'icon-trading-bilanz-original.png')
 SCHRIFT_TITEL = os.path.join(ORDNER, 'quelle', 'schrift', 'Inter-SemiBold.otf')
 SCHRIFT_TEXT = os.path.join(ORDNER, 'quelle', 'schrift', 'Inter-Regular.otf')
 TOOL = [os.path.join(ORDNER, '..', n) for n in ('trading-bilanz.html', 'index.html')]
-ANLEITUNG = os.path.join(ORDNER, '..', 'anleitung.html')
+ANLEITUNG = [os.path.join(ORDNER, '..', n) for n in ('anleitung.html', 'anleitung-arbeit.html')]
 
 # Zuschnitt: Pixel mit mindestens dieser Deckkraft (0 bis 255) gehören zum Motiv. 16 = etwa 6 %.
 # Ganz zarte Reste am Rand (Kantenglättung, Staub) zählen so nicht mit.
@@ -359,19 +359,20 @@ def tool_einsetzen():
 
 
 def anleitung_einsetzen():
-    """Anleitung: width und height des Logos im Kopf und den Versatz."""
-    if not os.path.exists(ANLEITUNG):
-        return
-    datei = os.path.basename(ANLEITUNG)
-    with open(ANLEITUNG, encoding='utf-8', newline='') as f:
-        text = f.read()
+    """Anleitung (gültige Fassung und Arbeitsversion, soweit es sie gibt): width und height des Logos im Kopf und den Versatz."""
     name = LOGOS[0][0]
     w, h = logo_attribute()[name]
     anfang = '<img class="hlogo" src="icons/%s" alt=""' % name
-    neu = ersetzen_genau_einmal(text, re.escape(anfang) + r' width="\d+" height="\d+">',
-                                lambda m: anfang + ' width="%d" height="%d">' % (w, h), datei, 'Die Stelle ' + anfang)
-    neu = css_versatz(neu, datei, '.hlogo')
-    datei_schreiben(ANLEITUNG, text, neu, 'Maße des Logos und Versatz')
+    for pfad in ANLEITUNG:
+        if not os.path.exists(pfad):
+            continue
+        datei = os.path.basename(pfad)
+        with open(pfad, encoding='utf-8', newline='') as f:
+            text = f.read()
+        neu = ersetzen_genau_einmal(text, re.escape(anfang) + r' width="\d+" height="\d+">',
+                                    lambda m: anfang + ' width="%d" height="%d">' % (w, h), datei, 'Die Stelle ' + anfang)
+        neu = css_versatz(neu, datei, '.hlogo')
+        datei_schreiben(pfad, text, neu, 'Maße des Logos und Versatz')
 
 
 # ---- Übersichtsbild (nur mit --uebersicht) ----
