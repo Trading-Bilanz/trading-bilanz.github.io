@@ -1045,8 +1045,12 @@ ul.sal .asq{display:block;margin-bottom:2px}
 span.vgna{display:block}
 button.btn.vgnb{padding:2px 10px;font-size:var(--fs-s)}
 .tdkeep{margin-top:10px}.tdkeep>summary{cursor:pointer}.tdkp{margin:6px 0}.tdkp .btn{margin-left:6px}
-/* Zeile unter „Mit „So lassen“ erledigt“ als Knopf (button.tdar wie in „Rundherum“), im Fließtext mit der Schrift der Zeile */
-.tdkp>button.tdar{display:inline;font-size:inherit;padding:1px 4px;margin-left:-4px}
+/* Zeile unter „Mit „So lassen“ erledigt“ als Kasten mit Knopf über der ganzen Fläche (.msvb/.msvbtn wie die Kacheln der Meilensteine):
+   eigener Stapel (z-index 0), Text und Knöpfe darüber, der Text lässt den Klick durch, ein Begriff darin nicht. Beim Darüberfahren
+   Hintergrund und Rahmen wie button.tdar in „Rundherum“, über die ganze Zeile */
+.tdkp.msvb{position:relative;z-index:0;padding:1px 4px;margin-left:-4px;margin-right:-4px}
+.tdkp.msvb>.tdkpt{position:relative;z-index:1;pointer-events:none}.tdkp.msvb>.tdkpt .gl{pointer-events:auto}.tdkp.msvb>.btn{position:relative;z-index:1}
+.tdkp>.msvbtn{border-radius:6px}.tdkp>.msvbtn:hover,.tdkp>.msvbtn:focus-visible{background:var(--sub-bg);outline:2px solid var(--accent);outline-offset:-2px}
 .bxw{overflow-x:auto}table.bxt{width:100%}table.bxt th,table.bxt td{white-space:normal;text-align:center;padding:6px 8px}table.bxt th:first-child,table.bxt td:first-child{text-align:left;white-space:nowrap}
 /* Kachel = oben Titel mit Platz für zwei Zeilen, unten Zeichen und Stand auf einer Linie. Kein Umbruch mitten im Wort. */
 button.dtt.dtk{display:flex;flex-direction:column;justify-content:space-between;align-items:stretch;gap:8px;padding:10px 12px}
@@ -9204,11 +9208,14 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 // Suche, Status und Art zurückgesetzt, der Zeitraum bleibt. Fenster schließen wie bei vgJump.
 function vgWallet(w){while(MODAL&&MODAL_BASE.includes(MODAL.id))closeModal();VG_Q='';S.ui.cf.vg={w:cfGroups('vw')[0].opts.map(([x])=>x).filter(x=>x!==w),art:[],st:[]};S.ui.vgSt='all';S.ui.vgNew=false;S.ui.vgTax=false;WZ_FOCUS=null;save();
   closeFpanel();const c=$('vg-card');if(c.classList.contains('closed'))unfold(c);render();c.scrollIntoView({block:'start'});window.scrollBy(0,-navBottom()-8)}
-function vgJump(ref){const t=ref[0],x=ref.slice(2),v=vgBuild(S).find(v=>t==='m'?v.mv.includes(x):t==='t'?v.tag.includes(x):t==='b'?v.id===ref:t==='v'?v.id===x:v.cx.includes(+x));if(!v)return;
+// mit = Ziel eines zweiten Vorgangs, der ebenfalls aufgeklappt wird (z. B. beide Einträge von „Doppelt eingetragen? … beide behalten“);
+// sichtbar steht der erste (ref)
+function vgJump(ref,mit){const VB=vgBuild(S),such=r=>{const t=r[0],x=r.slice(2);return VB.find(v=>t==='m'?v.mv.includes(x):t==='t'?v.tag.includes(x):t==='b'?v.id===r:t==='v'?v.id===x:v.cx.includes(+x))};
+  const t=ref[0],x=ref.slice(2),v=such(ref);if(!v)return;const v2=mit?such(mit):null,beide=v2?[v,v2]:[v];
   // aus „Noch offen“ (Fenster) oder „＋ Daten“: Fenster schließen, dann springen; die Suche zeigt dann alles
   while(MODAL&&MODAL_BASE.includes(MODAL.id))closeModal();VG_Q='';
-  if(!vgShow(v,wRange())){if(v.d&&!inRange(v.d,wRange()))Object.assign(S.ui.wFlt,{range:'all',from:'',to:''});S.ui.cf.vg={w:[],art:[],st:[]};S.ui.vgSt='all';S.ui.vgNew=false;S.ui.vgTax=false;WZ_FOCUS=null;save()}
-  VG_OPEN.add(v.id);if(vgSeen(v))save();closeFpanel();const c=$('vg-card');if(c.classList.contains('closed'))unfold(c);render();
+  if(beide.some(z=>!vgShow(z,wRange()))){if(beide.some(z=>z.d&&!inRange(z.d,wRange())))Object.assign(S.ui.wFlt,{range:'all',from:'',to:''});S.ui.cf.vg={w:[],art:[],st:[]};S.ui.vgSt='all';S.ui.vgNew=false;S.ui.vgTax=false;WZ_FOCUS=null;save()}
+  let sv=false;for(const z of beide){VG_OPEN.add(z.id);if(vgSeen(z))sv=true}if(sv)save();closeFpanel();const c=$('vg-card');if(c.classList.contains('closed'))unfold(c);render();
   const row=c.querySelector(`[data-vg="${CSS.escape(v.id)}"]`);if(!row)return;
   const el=(t==='m'&&row.querySelector(`[data-wk="${CSS.escape(x)}"]`))||row.querySelector('.vgb')||row;
   // der Vorgang steht mittig im freien Bereich unter Leiste und stehendem Titel (vorher ganz oben, dort wirkte er verdeckt).
@@ -13210,6 +13217,15 @@ function kxPartH(V,s){const L=V.FO.share.get(s.key);if(!L||!L.length)return '';c
     if(r&&V.kept.has(r.key))return `${kxHer(r,q,s.e.w,y.via)||`${q} davon kamen von ${esc(wDispW(r.e.w))}.`} Dort hast du den fehlenden Einkauf mit „So lassen“ erledigt, damit auch diesen Teil. <button type="button" class="zlink" data-keepgo="${esc(keepPick(r._all||[r]).byS.get(r)||r.key)}">ansehen</button>`;
     return kxWhy(y.root,r,q,s.e.w,y.via)});
   return `<p class="small tdwhy tdfp">${[...ln,`Offen hier: ${fN.format(own)} ${c}.`].join('<br>')}</p>`}
+// Satz hinter dem großen Satz eines Punkts, der teils Folge ist (der große Satz nennt dann nur den eigenen Teil, FO.own wie „Offen hier“):
+// woher der übrige Teil fehlt. Alle Ursachen sind fehlende Einkäufe in Wallets: „Für die übrigen {Menge} fehlt er schon bei {Wallets}.“,
+// sind sie alle mit „So lassen“ erledigt, dazu „dort mit „So lassen“ erledigt“. Sonst (z. B. eine offene Auszahlung von Tag als Ursache):
+// „Die übrigen {Menge} hängen an einem anderen offenen Punkt.“ Ohne Folge-Teil leer.
+function kxRestSatz(V,s){const L=V.FO.share.get(s.key),own=V.FO.own.get(s.key)||0;if(!L||!L.length||s.miss-own<0.005)return '';
+  const q=`${fN.format(s.miss-own)} ${esc(s.e.coin)}`,R=L.map(y=>V.SH.find(z=>z.key===y.root));
+  if(R.some(r=>!r))return ` Die übrigen ${q} hängen an einem anderen offenen Punkt.`;
+  const W=undL([...new Set(R.map(r=>wDispW(r.e.w)))].map(esc));
+  return ` Für die übrigen ${q} fehlt er schon bei ${W}${R.every(r=>V.kept.has(r.key))?', dort mit „So lassen“ erledigt':''}.`}
 // Arten von Punkten in „Noch offen“, die nur zur Krypto-Steuer gehören (OFFEN_KX), und die davon auf Weg 2 bleiben, weil sie den Inhalt der
 // Krypto-Liste ändern (OFFEN_KL). offenHat(k) = steht ein Punkt der Art k auf dem gewählten Weg in „Noch offen“; Sätze, die auf „Noch offen“
 // verweisen, fragen hier
@@ -13329,8 +13345,10 @@ function todoItems(C){
         alt:`<button type="button" class="btn sm" data-fill="|${fill}">Eintragen, woher sie kamen</button><button type="button" class="btn sm" data-fill="hatte|${fill}">Hatte ich schon</button><button type="button" class="btn sm" data-keep="${esc(s.key)}">So lassen</button>`,
         li:Object.assign(li,{what:'vertippt?'})});continue}
     // sachlich, was fehlt und was das Tool ohne die Angabe macht; darunter die Erklärung in einer Zeile; Formular gleich offen
+    // ist ein Teil Folge, nennen großer Satz und Liste nur den eigenen Teil (own, wie „Offen hier“), dahinter woher der Rest fehlt (kxRestSatz)
+    const rs=kxRestSatz(V,s),mq=rs?own:s.miss;if(rs)li.q=fN.format(own)+' '+e.coin;
     I.push({id:'g:'+s.key,lv:'r',kind:'gap',t:wSec(e.d,etm(e)),eur:tdEur(own,e.d),ref:refOf(e),kids:fo,fp:fp(s),fc:fcOf(s.key,s),ar:{t:wSec(e.d,etm(e)||'12:00:00'),self:refOf(e),w:e.w},
-      hdS:tdHdL(e.d,etm(e)),big:`Für ${fN.format(s.miss)} ${e.coin} aus ${esc(e.w)} fehlt der Einkauf. ${KL?'Ohne ihn steht er auch nicht in der Krypto-Liste.':'Ohne ihn rechnet das Tool diesen Teil ohne Gewinn oder Verlust.'}`,why:gapTxt(s),
+      hdS:tdHdL(e.d,etm(e)),big:`Für ${fN.format(mq)} ${e.coin} aus ${esc(e.w)} fehlt der Einkauf. ${KL?'Ohne ihn steht er auch nicht in der Krypto-Liste.':'Ohne ihn rechnet das Tool diesen Teil ohne Gewinn oder Verlust.'}${rs}`,why:gapTxt(s),
       // der Begriff als kleine Überschrift über dem Formular „Was war das?“; bei Weg 2 sagt „So lassen“, was in der Krypto-Liste fehlt
       lh:KL?gl('cxmiss2','So löst du das'):gl('cxmiss','So löst du das'),kw:folSatz('gap',fo.length,folW(s.key),s),
       form:{pre:{kind:'',date:e.d,wallet:e.w,coin:e.coin,qty:+s.miss.toFixed(8),dir:'in'}},
@@ -13822,7 +13840,7 @@ function tdClick(e){
   // „Dazu gibt es einen Vorschlag bei Punkt n“
   const sg=e.target.closest('[data-tdsg]');if(sg){const x=TD_ITEMS[+sg.dataset.tdsg],id=x?x.id:'';tdLeave(()=>{const j=TD_ITEMS.findIndex(y=>y.id===id);tdGo(j<0?TD_POS:j)});return}
   const tg=e.target.closest('[data-tdgo]');if(tg){const x=TD_ITEMS[+tg.dataset.tdgo],id=x?x.id:'';tdLeave(()=>{const j=TD_ITEMS.findIndex(y=>y.id===id);TD_ALL=true;tdGo(j<0?TD_POS:j)});return}
-  const ts=e.target.closest('[data-tdshow]');if(ts){tdLeave(()=>{TD_BACK=true;vgJump(ts.dataset.tdshow)});return}
+  const ts=e.target.closest('[data-tdshow]');if(ts){tdLeave(()=>{TD_BACK=true;vgJump(ts.dataset.tdshow,ts.dataset.tdmit)});return}
   const vw=e.target.closest('[data-vgwall]');if(vw){tdLeave(()=>{TD_BACK=true;vgWallet(vw.dataset.vgwall)});return}
   if(e.target.closest('[data-tdsave]')){addCx();return}
   // Vorschlag aus einer früheren Antwort
@@ -14039,7 +14057,7 @@ function keepItems(){const L=[],BK=(S.balKeep||[]).length>0,C0=(S.cxKeep||[]).so
   if(BK){const X=balCtx(C0);for(const k of [...new Set([...Object.keys(S.wbal||{}),...Object.keys(X.WB)])].sort()){const w=k.slice(0,k.lastIndexOf('|')),B=balCmp(k,X);
     for(const x of B.L)if(x.bad&&balKept(k,x))L.push({v:'w:'+balKeepK(k,x),ww:w,t:`${w}: Bestand passt nicht. ${plainH(x.lang)} (${x.s==='a'?'in der App abgelesen'+(x.d?' am '+fD(x.d):''):(B.nf>1?'Wallet-Dateien':'Wallet-Datei')+(x.d?' vom '+fD(x.d):'')}).`})}}
   for(const t of Object.values(S.tag))if(t.wok)L.push({v:'t:'+t.id,r:'t:'+t.id,t:`${t.kind==='ein'?'Einzahlung bei Tag':'Auszahlung von Tag'} vom ${dm(tagAT(t).date)}, ${usd(t.usd)}: Wallet „${tagWN(t)}“ so gelassen.`});
-  for(const a of S.cx)for(const id of a.dupOk||[])if(a.id<id){const b=cxById(id);if(b)L.push({v:'d:'+a.id+'|'+id,r:'c:'+((b.date||'')<(a.date||'')?b.id:a.id),t:`Doppelt eingetragen? ${kindL(a)||a.kind} ${a.wallet}${a.to?' → '+a.to:''} vom ${dm(a.date)}: beide behalten.`})}
+  for(const a of S.cx)for(const id of a.dupOk||[])if(a.id<id){const b=cxById(id),zt=c=>(c.date||'')+' '+(c.time||''),bf=b&&zt(b)<zt(a);if(b)L.push({v:'d:'+a.id+'|'+id,r:'c:'+(bf?b.id:a.id),m:'c:'+(bf?a.id:b.id),t:`Doppelt eingetragen? ${kindL(a)||a.kind} ${a.wallet}${a.to?' → '+a.to:''} vom ${dm(a.date)}: beide behalten.`})}
   for(const c of S.cx)if(c.bvFeeOk&&bvFeeM(c))L.push({v:'b:'+c.id,r:'c:'+c.id,g:1,t:`Bitvavo-Gebühr vom ${fD(c.date)}: als geprüft markiert`});
   // „Ersatzwert bestätigt“, th = Text mit Begriff
   for(const c of S.cx)if(c.eOk&&c.kind==='tauschein'&&c.est)L.push({v:'e:'+c.id,r:'c:'+c.id,g:1,t:`Aus ${c.other} getauscht am ${fD(c.date)}: Ersatzwert bestätigt`,th:`Aus ${esc(c.other)} getauscht am ${fD(c.date)}: ${gl('ersatzwert','Ersatzwert')} bestätigt`});
@@ -14051,11 +14069,14 @@ function keepItems(){const L=[],BK=(S.balKeep||[]).length>0,C0=(S.cxKeep||[]).so
   // nur Punkte, deren Art auf dem gewählten Weg in „Noch offen“ steht; die übrigen bleiben gespeichert und kommen mit einem anderen Weg wieder
   return L.filter(x=>offenHat(keepArt(x.v)))}
 // ohne behaltenen Punkt auf dem gewählten Weg fehlt der Knopf ganz
-// Die Zeile selbst ist ein Knopf wie die Zeilen in „Rundherum“ (button.tdar): Sprung in „Alle Vorgänge“ zum Vorgang (r, data-tdshow wie „In der Liste
-// zeigen“) bzw. ohne eigenen Vorgang „Alle Vorgänge“ nur mit der Wallet (ww, data-vgwall), beides mit der Leiste „← Zurück zu „Noch offen““.
-// Im Knopf steht der Text ohne Begriff (ein Begriff in einem Knopf ginge nicht). „Wieder anzeigen“ und „zurücknehmen“ bleiben eigene Knöpfe.
-const keepTxt=x=>x.r?`<button type="button" class="tdar" data-tdshow="${esc(x.r)}">${esc(x.t)}</button>`:x.ww?`<button type="button" class="tdar" data-vgwall="${esc(x.ww)}">${esc(x.t)}</button>`:x.th||esc(x.t);
-function keepH(){const L=keepItems();if(!L.length)return '';return `<details class="tdkeep"${TD_KEEP?' open':''}><summary>Mit „So lassen“ erledigt (${fI.format(L.length)})</summary>${L.map(x=>x.g?`<p class="tdkp small">${keepTxt(x)} <button type="button" class="btn sm" data-keepon="${esc(x.v)}">zurücknehmen</button></p>`:`<p class="tdkp">${keepTxt(x)} <button type="button" class="btn primary vgnb" data-keepon="${esc(x.v)}">Wieder anzeigen</button></p>`).join('')}</details>`}
+// Die Zeile springt wie die Zeilen in „Rundherum“: nach „Alle Vorgänge“ zum Vorgang (r, data-tdshow wie „In der Liste zeigen“; m = zweiter Vorgang,
+// der mit aufklappt) bzw. ohne eigenen Vorgang „Alle Vorgänge“ nur mit der Wallet (ww, data-vgwall), beides mit der Leiste „← Zurück zu „Noch offen““.
+// Ein Begriff darf nicht in einem Knopf liegen: Die Zeile ist darum wie die Kacheln der Meilensteine ein Kasten (.msvb) mit einem Knopf über der
+// ganzen Fläche (.msvbtn, trägt den Sprung und den Text zum Vorlesen); Text mit Begriff (th), „Wieder anzeigen“ und „zurücknehmen“ liegen darüber.
+// Ohne Ziel bleibt die Zeile Text.
+const keepRow=(x,cl,knopf)=>{const z=x.r?`data-tdshow="${esc(x.r)}"${x.m?` data-tdmit="${esc(x.m)}"`:''}`:x.ww?`data-vgwall="${esc(x.ww)}"`:'';
+  return `<p class="tdkp${cl}${z?' msvb':''}">${z?`<button type="button" class="msvbtn" ${z} aria-label="${esc(x.t)}"></button>`:''}<span class="tdkpt">${x.th||esc(x.t)}</span> ${knopf}</p>`};
+function keepH(){const L=keepItems();if(!L.length)return '';return `<details class="tdkeep"${TD_KEEP?' open':''}><summary>Mit „So lassen“ erledigt (${fI.format(L.length)})</summary>${L.map(x=>x.g?keepRow(x,' small',`<button type="button" class="btn sm" data-keepon="${esc(x.v)}">zurücknehmen</button>`):keepRow(x,'',`<button type="button" class="btn primary vgnb" data-keepon="${esc(x.v)}">Wieder anzeigen</button>`)).join('')}</details>`}
 // Art des Punkts in „Noch offen“ zu einem behaltenen Punkt (Kennung vor dem Doppelpunkt, wie in keepItems), für offenHat
 const KEEP_ART={k:'gap',w:'bal',t:'tagq',b:'bvfee',e:'swapest',l:'swapland',o:'tagoc',d:'dup'};
 const keepArt=v=>{const k=v.slice(0,v.indexOf(':'));return k==='k'&&v.startsWith('k:rest|')?'rest':KEEP_ART[k]||''};
@@ -19264,9 +19285,8 @@ $('tax-off-l').addEventListener('click',e=>{const b=e.target.closest('[data-taxe
 // Krypto-Steuer nach dem Einschalten eines Lands: aus, außer sie war vor „Ohne Steuer“ mit der Grenze bestätigt an (cxIncl===true, nur
 // cxTaxSet setzt das nach „Verstanden, einschalten“). Dann bleibt sie an, ohne neue Rückfrage, auch beim anderen Land. Ein alter Stand ohne das
 // Feld (nie bestätigt) ist danach aus.
-// Toast nach dem Einschalten; ist die Krypto-Steuer wieder an, nennt er, wo man sie ausschaltet (Karte „Krypto {Jahr}“, nur wenn sie steht: cxKarteGrund)
-function taxEinToast(L){if(S.ui.cxIncl!==true)return `Steuer für ${LAND_N[L]} ist an. Ausschalten kannst du sie oben bei „Land“.`;
-  return `Steuer für ${LAND_N[L]} ist an, die Krypto-Steuer auch. Ausschalten kannst du die Steuer oben bei „Land“`+(cxKarteGrund()?'.':`, die Krypto-Steuer in der Karte „Krypto ${S.ui.yTax||new Date().getFullYear()}“.`)}
+// Toast nach dem Einschalten, ohne Ort zum Ausschalten; ist die Krypto-Steuer wieder an, sagt er das
+function taxEinToast(L){return `Steuer für ${LAND_N[L]} ist an`+(S.ui.cxIncl===true?', die Krypto-Steuer wie vorher auch.':'.')}
 $('btn-taxack-ok').onclick=()=>{const L=TAX_EIN;TAX_EIN='';S.ui.taxAck=TAX_DISC_V;
   if(L){landSetzen(L);if(S.ui.cxIncl!==true)S.ui.cxIncl=false;save();modalOn($('taxack-modal'),false);nachBild(render);toast(taxEinToast(L));return}
   save();modalOn($('taxack-modal'),false)};
@@ -19712,7 +19732,7 @@ $('btn-boot-wipe').onclick=()=>$('btn-wipe').onclick();
 // Ein Klick daneben schließt die Rückfrage wie „Abbrechen“, auch aus dem Hinweis beim Start.
 $('btn-wipe').onclick=async()=>{if(!(await askBox({title:'Alles löschen',text:'Wirklich alle Daten aus diesem Browser löschen?',ok:'Alles löschen',danger:true,more:ASK_BK})))return;BOOT_BAD=false;S=blank();steuerAusNeu(S);S.ui.tab='reports';save(true);try{sessionStorage.setItem(KEY+'-wiped','1')}catch(e){}location.reload()};
 // Version und Datum: bei der Weitergabe auf 1.0 und den Tag der Weitergabe setzen
-const VERSION='0.277',VDATE='08.12.2026',DL_URL='https://trading-bilanz.github.io';
+const VERSION='0.278',VDATE='08.12.2026',DL_URL='https://trading-bilanz.github.io';
 /* ================= TEXTE ZUM TAUSCHEN =================
    KOMMT: Punkte der Karte „Was vielleicht noch kommt“ im Reiter „Resonanz“, je Punkt ein Text in Anführungszeichen, getrennt mit Komma,
    z. B. const KOMMT=['Erster Punkt','Zweiter Punkt']. Solange die Liste leer ist, ist die ganze Karte unsichtbar.
