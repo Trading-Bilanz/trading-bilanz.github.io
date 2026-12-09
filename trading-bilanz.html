@@ -6155,13 +6155,15 @@ function msBlatt(e,amt,cur){const B=MS_TXT.blatt,U=MS_TXT.unter,yj=t=>t.replace(
   o.satz=msSatz(e);
   return o}
 /* Feier-Satz auf dem Blatt (und im Bild, das wie das Blatt aussieht). Nur diese Blätter haben einen:
-   Stufe (Netto-Gewinn, Rendite, Gewinn-Trades: einer von drei, zufällig, nie zweimal hintereinander), erste Auszahlung, 100 % (einsatz), 200 % und mehr,
+   Stufe (Netto-Gewinn, Rendite, Gewinn-Trades: einer von drei, zufällig, nie zweimal hintereinander), erste Auszahlung (ea bzw. „Schon seit {Monat} …“,
+   wenn sie beim ersten Öffnen mehr als 3 Tage zurückliegt, {Monat} mit Jahr, wenn sie in einem früheren Jahr liegt), 100 % (einsatz), 200 % und mehr,
    Plus-Wochen in Jahren, Jahrestag (ungerade: Satz a bzw. „Nachträglich …“, wenn er beim ersten Öffnen mehr als 3 Tage zurückliegt; gerade: Satz c).
    Rekorde, Bestserien und Jahres-Rekorde haben keinen. Fest je Blatt: Was gewählt werden muss (Stufe, Satz a), wählt msSatzWahl beim ersten Öffnen
    des Blatts (msPage) und merkt es sich (merkWahl, S.ui.ms.w, reist mit der Sicherung); msSatz liest es nur (Blatt und Bild, ändert nichts). */
 function msSatz(e){const F=MS_TXT.feier;
   if(MS_STU.includes(e.k)){const k=merkGet('feier',e.id);return k&&F.stufe[k]||null}
-  if(e.k==='ea')return F.ea;
+  // erste Auszahlung: gemerkt ist ea, eaM („September“) oder eaJ („September 2025“); der Monat kommt aus dem Datum der Auszahlung (MON, fM)
+  if(e.k==='ea'){const k=merkGet('feier',e.id);return k==='eaM'||k==='eaJ'?F.eaN.replace('{Monat}',k==='eaJ'?fM(e.d.slice(0,7)):MON[+e.d.slice(5,7)-1]):F.ea}
   if(e.k==='ee')return MS_TXT.einsatz;
   if(e.k==='ex')return F.ex.replace('{mal}',msMal(e.n/100));
   if(e.k==='ja'){const J=MS_TXT.jahrestag;if(e.n%2){const k=merkGet('jahrestag',e.id);return k&&J[k]||null}
@@ -6169,6 +6171,8 @@ function msSatz(e){const F=MS_TXT.feier;
   const P=msPlusJahre(e);if(P)return msJahreSatz(P.j);
   return null}
 function msSatzWahl(e){if(!e)return;if(MS_STU.includes(e.k))merkWahl('feier',e.id,Object.keys(MS_TXT.feier.stufe));
+  else if(e.k==='ea'&&!merkGet('feier',e.id)){const now=FEN_NOW(),alt=fenDay(now)-fenDay(e.d+'T12:00:00')>3;
+    merkWahl('feier',e.id,[!alt?'ea':now.getFullYear()>+e.d.slice(0,4)?'eaJ':'eaM'],{nie:false})}
   else if(e.k==='ja'&&e.n%2&&!merkGet('jahrestag',e.id))merkWahl('jahrestag',e.id,[fenDay(FEN_NOW())-fenDay(e.from+'T12:00:00')>3?'aN':'a'],{nie:false})}
 // Zahlwort groß („Zwei“ … „Zwölf“; 1 = „Ein“)
 const msWortG=n=>{const w=MS_TXT.zahl.w[n];return w[0].toUpperCase()+w.slice(1)};
@@ -19813,7 +19817,7 @@ $('btn-boot-save').onclick=()=>{saveBackup();msg('boot-msg','ok','Sicherung gesp
 // Ein Klick daneben schließt die Rückfrage wie „Abbrechen“, auch aus dem Hinweis beim Start.
 $('btn-wipe').onclick=async()=>{if(!(await askBox({title:'Alles löschen',text:'Wirklich alle Daten aus diesem Browser löschen?',ok:'Alles löschen',danger:true,more:ASK_BK})))return;BOOT_BAD=false;S=blank();steuerAusNeu(S);S.ui.tab='reports';save(true);try{sessionStorage.setItem(KEY+'-wiped','1')}catch(e){}location.reload()};
 // Version und Datum: bei der Weitergabe auf 1.0 und den Tag der Weitergabe setzen
-const VERSION='1.0',VDATE='09.12.2026',DL_URL='https://trading-bilanz.github.io';
+const VERSION='1.1',VDATE='09.12.2026',DL_URL='https://trading-bilanz.github.io';
 /* ================= TEXTE ZUM TAUSCHEN =================
    KOMMT: Punkte der Karte „Was vielleicht noch kommt“ im Reiter „Resonanz“, je Punkt ein Text in Anführungszeichen, getrennt mit Komma,
    z. B. const KOMMT=['Erster Punkt','Zweiter Punkt']. Solange die Liste leer ist, ist die ganze Karte unsichtbar.
@@ -19918,7 +19922,7 @@ const MS_TXT={
   einsatz:'Was jetzt noch für dich arbeitet, ist reiner Gewinn.',
   // Wortlaut fest: acht leise Zeilen, zufällig, nie zweimal hintereinander dieselbe (wahlNeu, S.ui.don.lzk).
   leise:{mitfeiern:'Wenn du magst, {lass mich mitfeiern}.',echo:'Wenn du magst, {schick mir ein Echo}.',freude:'Wenn du magst, {teile deine Freude mit mir}.',
-    glueck:'Glück wird größer, wenn man es teilt. {Teil es mit mir}.',fliessen:'Was gut ist, darf fließen. {Lass etwas zurückfließen}, wenn du magst.',
+    glueck:'Glück wird größer, wenn man es teilt. {Teile es gerne auch mit mir}.',fliessen:'Was gut ist, darf fließen. {Lass etwas zurückfließen}, wenn du magst.',
     rueckenwind:'Gib der Trading-Bilanz {Rückenwind}, wenn du magst.',mittragen:'Die Trading-Bilanz lebt von Menschen wie dir. {Trag sie mit}, wenn du magst.',
     fliegt:'Die Trading-Bilanz fliegt weiter, wenn viele sie tragen. {Trag sie mit}.'},
   // Wortlaut fest: Jahrestag. Der 1., 3., 5. … bekommt Satz a und Einladung c, der 2., 4. … Satz c und Einladung a. a = Satz a,
@@ -19929,10 +19933,11 @@ const MS_TXT={
     einlC:'Wie geht es dir mit der Trading-Bilanz? Wenn du magst, {gib mir ein Echo}, mit ein paar Worten oder ganz still mit einer Wertschätzung.',
     einlA:'Wie war dein Jahr mit der Trading-Bilanz? Wenn du magst, {teile es mit mir}, mit ein paar Worten oder ganz still mit einer Wertschätzung.'},
   // Wortlaut fest: Feier-Satz auf dem Blatt, an der Stelle des Satzes bei 100 % (einsatz). stufe: Netto-Gewinn, Rendite, Gewinn-Trades,
-  // zufällig, nie zweimal hintereinander, fest je Blatt (merkWahl); ea erste Auszahlung; ex 200 % und mehr ({mal} = „zweimal“ … „zwölfmal“, „13-mal“);
+  // zufällig, nie zweimal hintereinander, fest je Blatt (merkWahl); ea erste Auszahlung, eaN dieselbe, wenn sie beim ersten Öffnen mehr als 3 Tage
+  // zurückliegt ({Monat} = „September“, in einem früheren Jahr „September 2025“, fest je Blatt); ex 200 % und mehr ({mal} = „zweimal“ … „zwölfmal“, „13-mal“);
   // Plus-Wochen in Jahren: j1 ein Jahr, jg ganze Jahre, jh halbe Jahre ({W} = „Zwei“ … „Zwölf“, „Ein“ bei 1½), ab 13 Jahren jgZ und jhZ mit Ziffern.
   feier:{stufe:{bleibt:'Ein Schritt, der bleibt.',waechst:'Stufe um Stufe wächst, was du aufbaust.',weiter:'Wieder ein Stück weiter auf deinem Weg.'},
-    ea:'Das erste Geld ist zurück bei dir.',ex:'Dein Einsatz ist schon {mal} zu dir zurückgeflossen.',
+    ea:'Das erste Geld ist zurück bei dir.',eaN:'Schon seit {Monat} ist das erste Geld zurück bei dir.',ex:'Dein Einsatz ist schon {mal} zu dir zurückgeflossen.',
     j1:'Ein ganzes Jahr, Woche für Woche im Plus.',jg:'{W} ganze Jahre, Woche für Woche im Plus.',jh:'{W}einhalb Jahre, Woche für Woche im Plus.',
     jgZ:'{n} ganze Jahre, Woche für Woche im Plus.',jhZ:'{n}½ Jahre, Woche für Woche im Plus.'},
   // Wortlaut fest: Danke-Auswahl für den Moment des Klicks auf „Schon gespendet“ (Steuer-Fenster, „Wertschätzung teilen“, Reiter
@@ -20400,12 +20405,6 @@ function stepState(){
     ok(datenDa('irgend')&&!!u.lastBackup&&(!u.lastLoad||u.lastBackup>=u.lastLoad))];
 }
 // Inhalt von „Erste Schritte“. Die Schritte sind Knöpfe, die in den passenden Reiter springen. Die Begrüßung verweist nur hierher.
-// Schritte „Jeden Monat“ je Gerät. Am Handy wählt man die Reports über das Feld im Reiter „Reports“, statt sie zu
-// ziehen (Schritt 2). Eine Quelle für das Fenster „Erste Schritte“ und die Anleitung (#weiter, wortgleich je Gerät).
-function monatHTML(os){
-  const s2=os==='mobile'?'Tippe im Reiter <b>„Reports“</b> auf das Feld <b>„Hier tippen, um eine Report-Datei auszuwählen“</b> und wähle alle Reports aus.':'Ziehe alle Reports in den Reiter <b>„Reports“</b>.';
-  return `<ol class="steps"><li>Speichere in MetaTrader 5 für jedes Konto den Report neu.</li><li>${s2} Das Tool erkennt, was schon da ist.</li><li>Füge die neuen Tag-Daten ein und sieh in <b>„Noch offen“</b> nach.</li><li>Speichere eine Sicherung.</li></ol>`;
-}
 function stepsHTML(){
   const st=stepState();
   const li=(t,i)=>{const s=st[i],d=`<span class="dot ${s}"${s==='ok'?' role="img" aria-label="erledigt"':' aria-hidden="true"'}>${s==='ok'?'✓':i+1}</span>`;
@@ -20413,10 +20412,9 @@ function stepsHTML(){
   // „Anleitung mit Bildern“ als Erstes. Blauer Knopf, darunter der Satz zum Wiederfinden (online .onl, in der Datei .offl).
   // Dass man für die Reports einen Computer braucht, sagen Schritt 1 („einmalig, am Computer“) und das Fenster „MT5 verbinden“.
   return `<p class="ganl"><a class="btn" href="${ANL_URL}" target="_blank" rel="noopener">Anleitung mit Bildern&nbsp;↗</a></p>
-  <p><span class="onl">Tipp: Speichere dir das Tool als Lesezeichen, dann findest du es immer schnell.</span><span class="offl">${STEPS_ORT}</span></p>
+  <p><span class="onl">Tipp: Speichere dir das Tool als Lesezeichen oder leg es als Symbol auf deinen Startbildschirm oder Desktop. Dann findest du es immer schnell. Wie das geht, steht in der <a href="${ANL_URL}#symbol" target="_blank" rel="noopener">Anleitung&nbsp;↗</a>.</span><span class="offl">${STEPS_ORT}</span></p>
   <ol class="chk">${STEPS.map(li).join('')}</ol>
-  <div class="chkm"><p><b>Jeden Monat (empfohlen)</b></p>${monatHTML(OS)}
-  <p><b>Gut zu wissen:</b> ${GTK}<span class="onl"> Du kannst das Tool auch herunterladen und ohne Internet nutzen.</span></p>
+  <div class="chkm"><p><b>Gut zu wissen:</b> ${GTK}<span class="onl"> Du kannst das Tool auch herunterladen und ohne Internet nutzen.</span></p>
   <div class="row onl"><button type="button" class="btn" data-offdl>Für offline herunterladen</button></div></div>`;
 }
 // In einen Reiter springen, Ziel (Karte oder Anleitung) aufklappen und unter die Reiter scrollen
