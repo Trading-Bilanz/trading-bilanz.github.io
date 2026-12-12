@@ -2407,7 +2407,7 @@ tr.wk.open .wl{display:block;height:0;overflow:hidden;visibility:hidden}
        Sichtbar mit unbekannten Buchungen oder eigenen Zuordnungen mit Buchungen (renderMap). Vorgabe zugeklappt, gemerkt in S.ui.fold -->
   <div class="card fold closed" data-fold="map-card" id="map-card" style="display:none">
     <h2 class="hx">Buchungsarten <button type="button" class="ib" data-gl="k-buchungsarten" aria-expanded="false" aria-controls="glpop" aria-label="Über diese Karte: Buchungsarten">i</button></h2>
-    <p class="hint" id="map-txt">Das Tool kennt diese Buchungen nicht. Sage einmal, was sie bedeuten. Das Tool merkt es sich. Erst danach zeigt das Tool Auswertung und Steuer. Unsicher, was eine Buchung bedeutet? Schaue beim Beispiel-Datum im MT5-Report nach, frage den Support deines Brokers oder wähle „Noch unklar“.</p>
+    <p class="hint" id="map-txt">Das Tool kennt diese Buchungen nicht. Sage einmal, was sie bedeuten. Das Tool merkt es sich. Erst danach zeigt das Tool Auswertung und Steuer. Unsicher? Öffne den MT5-Report des genannten Kontos und suche die Buchung mit diesem Datum und dieser Uhrzeit. Oft hilft, was kurz davor oder danach passiert ist. Sonst frag den Support deines Brokers oder wähle „Noch unklar“.</p>
     <table id="map-table"></table>
   </div>
   <div id="next-reports" class="noprint"></div>
@@ -3430,7 +3430,8 @@ const RB={stand:'2026-12-11',bis:'2026-12-10',m:`
 /*KURSE-ENDE*/
 // Eingebaute Kurse als Datum → Kurs. Sie bleiben in der Datei und kommen nie in den Browser-Speicher (S.rates).
 const RBM=(()=>{const m={};for(const l of RB.m.trim().split('\n')){const [ym,...a]=l.trim().split(' ');for(const x of a){const i=x.indexOf(':');m[ym+'-'+x.slice(0,i)]=+x.slice(i+1)}}return m})();
-const DEFAULT_MAP={'deposit':'einzahlung','profit withdrawal':'gewinnauszahlung','pf deduction':'fee','capital withdrawal':'kapitalabzug'};
+// „PF“ allein ist ein früher abgebuchter Teil der Performance Fee einer Woche (zusammen mit „PF Deduction“ am Samstag) und zählt wie diese.
+const DEFAULT_MAP={'deposit':'einzahlung','profit withdrawal':'gewinnauszahlung','pf deduction':'fee','pf':'fee','capital withdrawal':'kapitalabzug'};
 // Menütexte neu, „Ignorieren (zählt nirgends)“ wird „Noch unklar“ (unklar): zählt nirgends, sperrt aber nichts, das Tool zeigt einen Hinweis
 const CATS={einzahlung:'Einzahlung von Kapital',kapitalabzug:'Kapitalabzug',gewinnauszahlung:'Gewinnauszahlung (Profit Withdrawal)',fee:'Performance Fee / Gebühr',unklar:'Noch unklar (vorerst nicht eingerechnet)'};
 // Merken und Gruppieren ohne Beträge: Zahlen im Buchungstext werden zu „…“ („Upgrade-25.68“ und „Upgrade-30.00“ → „upgrade-…“).
@@ -19901,7 +19902,7 @@ $('btn-boot-save').onclick=()=>{saveBackup();msg('boot-msg','ok','Sicherung gesp
 // Ein Klick daneben schließt die Rückfrage wie „Abbrechen“, auch aus dem Hinweis beim Start.
 $('btn-wipe').onclick=async()=>{if(!(await askBox({title:'Alles löschen',text:'Wirklich alle Daten aus diesem Browser löschen?',ok:'Alles löschen',danger:true,more:ASK_BK})))return;BOOT_BAD=false;S=blank();steuerAusNeu(S);S.ui.tab='reports';save(true);try{sessionStorage.setItem(KEY+'-wiped','1')}catch(e){}location.reload()};
 // Version und Datum: bei der Weitergabe auf 1.0 und den Tag der Weitergabe setzen
-const VERSION='1.3',VDATE='11.12.2026',DL_URL='https://trading-bilanz.github.io';
+const VERSION='1.3.1',VDATE='12.12.2026',DL_URL='https://trading-bilanz.github.io';
 /* ================= TEXTE ZUM TAUSCHEN =================
    KOMMT: Punkte der Karte „Was vielleicht noch kommt“ im Reiter „Resonanz“, je Punkt ein Text in Anführungszeichen, getrennt mit Komma,
    z. B. const KOMMT=['Erster Punkt','Zweiter Punkt']. Solange die Liste leer ist, ist die ganze Karte unsichtbar.
