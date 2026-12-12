@@ -2406,7 +2406,7 @@ tr.wk.open .wl{display:block;height:0;overflow:hidden;visibility:hidden}
        Sichtbar mit unbekannten Buchungen oder eigenen Zuordnungen mit Buchungen (renderMap). Vorgabe zugeklappt, gemerkt in S.ui.fold -->
   <div class="card fold closed" data-fold="map-card" id="map-card" style="display:none">
     <h2 class="hx">Buchungsarten <button type="button" class="ib" data-gl="k-buchungsarten" aria-expanded="false" aria-controls="glpop" aria-label="Über diese Karte: Buchungsarten">i</button></h2>
-    <p class="hint" id="map-txt">Das Tool kennt diese Buchungen nicht. Sage einmal, was sie bedeuten. Das Tool merkt es sich. Erst danach zeigt das Tool Auswertung und Steuer. Unsicher, was eine Buchung bedeutet? Schaue beim Beispiel-Datum im MT5-Report nach, frage den Support deines Brokers oder wähle „Noch unklar“.</p>
+    <p class="hint" id="map-txt">Das Tool kennt diese Buchungen nicht. Sage einmal, was sie bedeuten. Das Tool merkt es sich. Erst danach zeigt das Tool Auswertung und Steuer. Unsicher? Öffne den MT5-Report des genannten Kontos und suche die Buchung mit diesem Datum und dieser Uhrzeit. Oft hilft, was kurz davor oder danach passiert ist. Sonst frag den Support deines Brokers oder wähle „Noch unklar“.</p>
     <table id="map-table"></table>
   </div>
   <div id="next-reports" class="noprint"></div>
@@ -3376,7 +3376,7 @@ const standNeuer=j=>standV(j)>STAND_V;
 /*KURSE-START*/
 // Eingebaute EZB-Referenzkurse (USD je 1 EUR) ab 01.01.2023, geschrieben von einem Skript, nicht von Hand ändern.
 // stand = Tag des Abrufs, bis = bis hier vollständig (ein Werktag ohne Kurs bis dahin ist ein Feiertag). m: je Monat „JJJJ-MM TT:Kurs …“
-const RB={stand:'2026-12-11',bis:'2026-12-10',m:`
+const RB={stand:'2026-12-12',bis:'2026-12-11',m:`
 2023-01 02:1.0683 03:1.0545 04:1.0599 05:1.0601 06:1.05 09:1.0696 10:1.0723 11:1.0747 12:1.0772 13:1.0814 16:1.0812 17:1.0843 18:1.0839 19:1.0815 20:1.0826 23:1.0871 24:1.0858 25:1.0878 26:1.0895 27:1.0865 30:1.0903 31:1.0833
 2023-02 01:1.0894 02:1.0988 03:1.0937 06:1.0776 07:1.07 08:1.0735 09:1.0771 10:1.069 13:1.0686 14:1.0759 15:1.07 16:1.07 17:1.0625 20:1.0674 21:1.0664 22:1.0644 23:1.0616 24:1.057 27:1.0554 28:1.0619
 2023-03 01:1.0684 02:1.0605 03:1.0615 06:1.0646 07:1.0665 08:1.0545 09:1.0554 10:1.0586 13:1.0706 14:1.0737 15:1.0549 16:1.0595 17:1.0623 20:1.0717 21:1.0776 22:1.0785 23:1.0879 24:1.0745 27:1.0773 28:1.0841 29:1.0847 30:1.0886 31:1.0875
@@ -3424,12 +3424,13 @@ const RB={stand:'2026-12-11',bis:'2026-12-10',m:`
 2026-09 01:1.159 02:1.1578 03:1.1615 04:1.1622 07:1.1622 08:1.1614 09:1.1652 10:1.1616 11:1.1592 14:1.1551 15:1.1539 16:1.1537 17:1.1481 18:1.146 21:1.149 22:1.1463 23:1.1411 24:1.1367 25:1.1403 28:1.1378 29:1.1355 30:1.1355
 2026-10 01:1.1298 02:1.1225 05:1.1204 06:1.1269 07:1.1177 08:1.1186 09:1.1206 12:1.1181 13:1.1188 14:1.1195 15:1.1208 16:1.1253 19:1.1225 20:1.1215 21:1.1234 22:1.1205 23:1.1193 26:1.1188 27:1.115 28:1.1133 29:1.113 30:1.1172
 2026-11 02:1.1216 03:1.1179 04:1.1267 05:1.1224 06:1.1165 09:1.1193 10:1.1214 11:1.1127 12:1.1081 13:1.1052 16:1.1014 17:1.0989 18:1.0968 19:1.0992 20:1.099 23:1.0939 24:1.0963 25:1.0935 26:1.0975 27:1.0957 30:1.0894
-2026-12 01:1.0907 02:1.0856 03:1.0827 04:1.0801 07:1.0865 08:1.0846 09:1.088 10:1.0855
+2026-12 01:1.0907 02:1.0856 03:1.0827 04:1.0801 07:1.0865 08:1.0846 09:1.088 10:1.0855 11:1.082
 `};
 /*KURSE-ENDE*/
 // Eingebaute Kurse als Datum → Kurs. Sie bleiben in der Datei und kommen nie in den Browser-Speicher (S.rates).
 const RBM=(()=>{const m={};for(const l of RB.m.trim().split('\n')){const [ym,...a]=l.trim().split(' ');for(const x of a){const i=x.indexOf(':');m[ym+'-'+x.slice(0,i)]=+x.slice(i+1)}}return m})();
-const DEFAULT_MAP={'deposit':'einzahlung','profit withdrawal':'gewinnauszahlung','pf deduction':'fee','capital withdrawal':'kapitalabzug'};
+// „PF“ allein ist ein früher abgebuchter Teil der Performance Fee einer Woche (zusammen mit „PF Deduction“ am Samstag) und zählt wie diese.
+const DEFAULT_MAP={'deposit':'einzahlung','profit withdrawal':'gewinnauszahlung','pf deduction':'fee','pf':'fee','capital withdrawal':'kapitalabzug'};
 // Menütexte neu, „Ignorieren (zählt nirgends)“ wird „Noch unklar“ (unklar): zählt nirgends, sperrt aber nichts, das Tool zeigt einen Hinweis
 const CATS={einzahlung:'Einzahlung von Kapital',kapitalabzug:'Kapitalabzug',gewinnauszahlung:'Gewinnauszahlung (Profit Withdrawal)',fee:'Performance Fee / Gebühr',unklar:'Noch unklar (vorerst nicht eingerechnet)'};
 // Merken und Gruppieren ohne Beträge: Zahlen im Buchungstext werden zu „…“ („Upgrade-25.68“ und „Upgrade-30.00“ → „upgrade-…“).
@@ -5093,7 +5094,7 @@ function extErst(l,f,dir,w){let b=null,bv=null;for(const x of l){const v=f(x);if
    Reine Rechnungen ohne Oberfläche: Auswertung (gewählte Konten und Zeitraum, Scope 'sel' bzw. 'own') und Excel (alle Konten, Scope 'all').
    Gezähltes Fenster win = {s,e}: ab dem ersten Trade (nicht der ersten Buchung) bzw. dem Anfang des Zeitraums, bis zum Ende des Zeitraums,
    höchstens bis zum Datenstand (bis zum Tag davor, wenn am Datenstand kein Trade liegt, siehe cntWin). Handelstage: Block „Handelstag“
-   unten. Ganze Woche: alle Handelstage der Woche nach dem Kalender im Fenster.
+   unten. Ganze Woche: alle Handelstage der Woche im Fenster (mit win.we auch Samstag und Sonntag).
    Ganzer Monat: alle Handelstage des Kalendermonats im Fenster. Die laufende Woche (cw, aus curWeek, PF noch nicht gebucht) ist nie
    ganz, unabhängig vom PF-Schalter, und ein Monat mit Trades der laufenden Woche auch nicht. Nach der Abrechnung gilt wieder die Regel oben. zero = Tage, Wochen und Monate ohne Trade zählen mit 0 (S.ui.flt.zeroDays). */
 const wdIdx=d=>(new Date(d+'T12:00:00Z').getUTCDay()+6)%7;
@@ -5105,49 +5106,53 @@ const meanOf=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:null;
 /* ---------------- Handelstag: eine Wurzel ----------------
    „Handelstag ist jeder Montag bis Freitag außer dem 25.12. und dem 01.01. Ein Tag mit Trade zählt
    immer, auch an einem Feiertag. Der letzte Tag der Daten zählt nur, wenn an ihm schon ein Trade liegt.“
+   Handeln alle gezählten Konten am Wochenende (handelsWE mit 'alle', über alle ihre Daten), sind auch Samstag und Sonntag Handelstage,
+   der 25.12. und der 01.01. nie (nur mit Trade). Das Fenster trägt das als win.we (zaehlFenster, cntWin); jede Stelle, die Handelstage
+   zählt, liest es von dort.
    Alle Stellen, die Handelstage zählen, holen sie von hier: Kachel „Ø pro Handelstag“, Karte
    „Durchschnitt“, ganze Wochen und Monate (periods), „Tage ohne Trade mitzählen“ in den Grafiken (winKeys), „Nach Wochentag“ (Durchschnitt),
    Leiste „Diese Woche“, Karte „Meilensteine“, Jahresrückblick, Excel mit allen Daten (Blätter „Tage“, „Wochen“, „Monate“, „Durchschnitt“).
-   - htKal(d): Handelstag nach dem Kalender (Montag bis Freitag außer HT_FREI).
-   - htListe(a, b, win, tage): alle Handelstage von a bis b, die im Fenster win liegen (win = null: ohne Grenze): die nach dem Kalender, dazu
-     jeder Tag mit Trade (tage: Set oder Map der Tage mit Trade), auch ein Feiertag, Samstag oder Sonntag.
+   - htKal(d, we): Handelstag nach dem Kalender (Montag bis Freitag außer HT_FREI; mit we jeder Wochentag außer HT_FREI).
+   - htListe(a, b, win, tage): alle Handelstage von a bis b, die im Fenster win liegen (win = null: ohne Grenze): die nach dem Kalender
+     (htKal mit win.we), dazu jeder Tag mit Trade (tage: Set oder Map der Tage mit Trade), auch ein Feiertag, Samstag oder Sonntag.
    - htGanz(a, b, win): Der Zeitraum a bis b (eine Woche, ein Monat) ist ganz, wenn jeder seiner Handelstage im Fenster liegt.
      Eine Woche mit dem 25.12. oder dem 01.01. hat so vier Handelstage und ist trotzdem ganz.
      Handelstage sind hier wie überall die nach dem Kalender und jeder Tag
      mit Trade (win.tg = Tage mit Trade der gezählten Konten, aus cntWin). Liegt am 01.01. ein Trade, hat die Woche um Neujahr Handelstage
      in zwei Jahren und ist mit einem Jahr als Zeitraum in keinem der beiden ganz; bei „Gesamt“ ist sie eine normale Woche. Die Woche
      reicht dafür von Montag bis Sonntag (ein Trade am Wochenende zählt mit).
-   - htWkJahr(k, tg): das Jahr, in dem die Woche ab Montag k nach dem Kalender ganz liegt (alle ihre Handelstage in einem Jahr), sonst
+   - htWkJahr(k, tg, we): das Jahr, in dem die Woche ab Montag k nach dem Kalender ganz liegt (alle ihre Handelstage in einem Jahr), sonst
      null. Für Bestwerte eines Jahres in der Karte „Meilensteine“ (beste Woche, „Rekord des Jahres“).
    - cntWin(…, dataEnd, lastT): Der letzte Tag der Daten ist der Datenstand dataEnd (Datum des neuesten Reports der gezählten Konten, sonst
      die letzte Buchung). Liegt an ihm kein Trade (lastT = letzter Tag mit Trade der gezählten Konten), endet das gezählte Fenster am Tag davor.
-     Grund: Eine Sicherung am frühen Morgen zählte den Tag schon als „Tag ohne Trade“. */
+     Grund: Eine Sicherung am frühen Morgen zählte den Tag schon als „Tag ohne Trade“. we = Samstag und Sonntag sind Handelstage (win.we). */
 const HT_FREI=['12-25','01-01'];
-const htKal=d=>wdIdx(d)<5&&!HT_FREI.includes(d.slice(5));
-function htListe(a,b,win,tage){const out=[],s=win&&win.s>a?win.s:a,e=win&&win.e<b?win.e:b;
-  for(let d=s;d<=e;d=addDays(d,1))if(htKal(d)||(tage&&tage.has(d)))out.push(d);
+const htKal=(d,we)=>wdIdx(d)<(we?7:5)&&!HT_FREI.includes(d.slice(5));
+function htListe(a,b,win,tage){const out=[],s=win&&win.s>a?win.s:a,e=win&&win.e<b?win.e:b,we=!!(win&&win.we);
+  for(let d=s;d<=e;d=addDays(d,1))if(htKal(d,we)||(tage&&tage.has(d)))out.push(d);
   return out}
-function htGanz(a,b,win){for(let d=a;d<=b;d=addDays(d,1))if((htKal(d)||(win.tg&&win.tg.has(d)))&&(d<win.s||d>win.e))return false;return true}
-function htWkJahr(k,tg){const e=addDays(k,6);for(const y of new Set([k.slice(0,4),e.slice(0,4)]))if(htGanz(k,e,{s:y+'-01-01',e:y+'-12-31',tg}))return y;return null}
+function htGanz(a,b,win){for(let d=a;d<=b;d=addDays(d,1))if((htKal(d,win.we)||(win.tg&&win.tg.has(d)))&&(d<win.s||d>win.e))return false;return true}
+function htWkJahr(k,tg,we){const e=addDays(k,6);for(const y of new Set([k.slice(0,4),e.slice(0,4)]))if(htGanz(k,e,{s:y+'-01-01',e:y+'-12-31',tg,we}))return y;return null}
 // Tage mit Trade in den Zeilen rows (für cntWin und htGanz)
 const tgSet=rows=>new Set(rows.filter(isTrade).map(r=>r.d));
 // der letzte gezählte Handelstag im Fenster win (tage = Tage mit Trade). Für die Kopfzeile im
-// Excel mit allen Daten „Handelstage vom … bis …“: nie ein Samstag oder Sonntag ohne Trade.
+// Excel mit allen Daten „Handelstage vom … bis …“: ein Samstag oder Sonntag ohne Trade nur mit win.we.
 // erster und letzter gezählter Handelstag eines Fensters (htSpanne), für die Kopfzeile im Excel mit allen Daten und das Bild des Überblicks.
 // Ohne Handelstag im Fenster Anfang und Ende des Fensters.
 // Das Bild des Überblicks nimmt von hier nur den Anfang; sein Ende ist das Datum der Investition (OV_X.inv.d, in ovBildSpec).
-function htSpanne(win,tage){const l=htListe(win.s,win.e,null,tage);return l.length?{s:l[0],e:l[l.length-1]}:{s:win.s,e:win.e}}
+function htSpanne(win,tage){const l=htListe(win.s,win.e,win,tage);return l.length?{s:l[0],e:l[l.length-1]}:{s:win.s,e:win.e}}
 // Letzter Tag mit Trade in den Zeilen rows ('' ohne Trade), für cntWin
 function lastTradeDay(rows){let l='';for(const r of rows)if(isTrade(r)&&r.d>l)l=r.d;return l}
-function cntWin(first,from,to,dataEnd,lastT,tg){if(!first)return null;const de=lastT&&lastT<dataEnd?addDays(dataEnd,-1):dataEnd;return {s:from&&from>first?from:first,e:to&&to<de?to:de,tg:tg||null}}
+function cntWin(first,from,to,dataEnd,lastT,tg,we){if(!first)return null;const de=lastT&&lastT<dataEnd?addDays(dataEnd,-1):dataEnd;return {s:from&&from>first?from:first,e:to&&to<de?to:de,tg:tg||null,we:!!we}}
 /* Datenstand und gezähltes Fenster als ein Baustein.
    - datenStand(rows, accs, rd): der letzte Tag der Daten der Konten accs: das Datum des neuesten Reports (rd, Vorgabe repDay), sonst der Tag
      der neuesten Buchung in rows (Buchungen dieser Konten, zeitlich sortiert, alle Arten).
-   - zaehlFenster(rows, accs, von, bis, rd): dazu der erste Trade, der letzte Tag mit Trade, die Tage mit Trade und das gezählte Fenster
-     (cntWin) für den Zeitraum von bis bis (null: ohne Grenze). */
+   - zaehlFenster(rows, accs, von, bis, rd): dazu der erste Trade, der letzte Tag mit Trade, die Tage mit Trade, ob alle Konten am Wochenende
+     handeln (we, handelsWE mit 'alle') und das gezählte Fenster (cntWin) für den Zeitraum von bis bis (null: ohne Grenze). rows sind alle
+     Buchungen der gezählten Konten über ihre ganze Zeit, nicht nur die des Zeitraums: Ob ein Konto am Wochenende handelt, gilt für das ganze Konto. */
 function datenStand(rows,accs,rd){let de=rows.length?rows[rows.length-1].d:'';for(const a of accs){const x=(rd||repDay)(a);if(x>de)de=x}return de}
-function zaehlFenster(rows,accs,von,bis,rd){const TR=rows.filter(isTrade),first=TR.length?TR[0].d:null,dataEnd=datenStand(rows,accs,rd),lastT=lastTradeDay(TR),tg=tgSet(TR);
-  return {first,dataEnd,lastT,tg,win:cntWin(first,von,bis,dataEnd,lastT,tg)}}
+function zaehlFenster(rows,accs,von,bis,rd){const TR=rows.filter(isTrade),first=TR.length?TR[0].d:null,dataEnd=datenStand(rows,accs,rd),lastT=lastTradeDay(TR),tg=tgSet(TR),we=handelsWE(TR,'alle');
+  return {first,dataEnd,lastT,tg,we,win:cntWin(first,von,bis,dataEnd,lastT,tg,we)}}
 // Ganze Woche (eine Wurzel): Die Woche ab Montag k ist ganz, wenn jeder ihrer Handelstage im gezählten Fenster win liegt (htGanz) und sie nicht
 // die laufende Woche cw ist. periods (Feld full) und fltWirk („Nur ganze Wochen“) holen es von hier.
 const wkGanz=(k,win,cw)=>htGanz(k,addDays(k,6),win)&&k!==cw;
@@ -5198,7 +5203,7 @@ function mWdays(ym){let f=ym+'-01',l=monthEnd(ym);while(!htKal(f))f=addDays(f,1)
 function periods(R,win,res,scope,cw){
   const g=new Map();for(const r of R){if(!isTrade(r))continue;const k=bucketKey(r,res);if(!g.has(k))g.set(k,[]);g.get(k).push(r)}
   const ks=new Set(g.keys());
-  if(res==='day'){for(const d of htListe(win.s,win.e))ks.add(d)}
+  if(res==='day'){for(const d of htListe(win.s,win.e,win))ks.add(d)}
   else if(res==='week'){for(let w=monday(win.s);w<=win.e;w=addDays(w,7))ks.add(w)}
   else{for(let m=win.s.slice(0,7);m<=win.e.slice(0,7);m=addMonths(m+'-01',1).slice(0,7))ks.add(m)}
   return [...ks].sort().map(k=>{const rr=g.get(k)||[];let full=true;
@@ -5404,7 +5409,7 @@ function msBasis(rows,sel,o){
   // Elemente der Serien (Block „Serien“), daraus auch die Positionen in Zeitfolge
   b.se=serElem(T,'sel',b.cw);
   // Datenstand und Fenster aus dem Baustein zaehlFenster
-  const Z=zaehlFenster(T0,sel,null,null,RD);b.dataEnd=Z.dataEnd;b.first=Z.first;b.lastT=Z.lastT;b.tg=Z.tg;b.win=Z.win;
+  const Z=zaehlFenster(T0,sel,null,null,RD);b.dataEnd=Z.dataEnd;b.first=Z.first;b.lastT=Z.lastT;b.tg=Z.tg;b.we=Z.we;b.win=Z.win;
   b.P=b.se.P;
   return b}
 // Eine Wurzel: das Jahr y der Konten der Karte, gezählt wie die
@@ -5414,7 +5419,7 @@ function msBasis(rows,sel,o){
 // Rückblick: „Tage ohne Trade mitzählen“ gilt immer, „Meiste Gewinn-Trades“ ohne die
 // laufende Woche, Serien mit dem Stand am Ende des Jahres. Je Jahr einmal gerechnet (BS.jc).
 function msJahr(BS,y){const C=BS.jc||(BS.jc={});if(C[y])return C[y];
-  const win=cntWin(BS.first,y+'-01-01',y+'-12-31',BS.dataEnd,BS.lastT,BS.tg),R=BS.T.filter(r=>r.y===y);
+  const win=cntWin(BS.first,y+'-01-01',y+'-12-31',BS.dataEnd,BS.lastT,BS.tg,BS.we),R=BS.T.filter(r=>r.y===y);
   const AK=avgKz(R,win,'sel',true,['day','week','month','trade'],BS.cw),G=glKz(R,'sel',win,AK.week.ps,{ohne:BS.cw,ser:BS.se,von:y+'-01-01',bis:y+'-12-31',mos:AK.month.ps});
   // Serien des Jahres (Stand am 31.12., Block „Serien“): Gewinn-Trades und Tage im Plus (nach PF) wie „Hochs und Tiefs“ mit dem Jahr oben,
   // Plus-Wochen in Folge bis zur letzten Woche des Jahres nach der Donnerstag-Regel, längste Verlustserie (Verlust-Trades am Stück)
@@ -5508,7 +5513,7 @@ function msCalc(rows,sel,o){
   const WK=periods(T,win,'week','sel',cw);
   MK.aw=(p,v,b,y)=>
     add(y?'jw':'aw',(y?y+'|':'')+p.key,p.key,Object.assign({dk:'w',r:v,a:p.aX,y,j:p.n?['w',p.key]:null,o:p.key,sd:sat(p.key)},pv(b,b=>({r:b.v,a:b.x.aX,d:b.x.key,dk:'w'}))));
-  if(!miss)rec(WK.filter(p=>p.full),p=>p.rX,p=>p.key,p=>htWkJahr(p.key,BS.tg),MK.aw);
+  if(!miss)rec(WK.filter(p=>p.full),p=>p.rX,p=>p.key,p=>htWkJahr(p.key,BS.tg,BS.we),MK.aw);
   const JY=[...new Set(P.map(p=>p.d.slice(0,4)))].sort();
   // ---- Bester Monat: nur ganze Monate. Der erste ganze Monat wird ein Eintrag ohne Vorgänger (vor, kein Anlass zum
   // Feiern). Jahres-Rekord des Monats (jm): Der erste ganze Monat des Jahres setzt den Stand des Jahres; ist ein Monat zugleich Allzeit-Rekord,
@@ -17480,7 +17485,7 @@ ${ECB_CITE}`},
   avg:{t:'Durchschnitt',h:'Die Summe aller Werte geteilt durch ihre Anzahl. Eine einzelne sehr gute Woche hebt ihn deutlich. Liegen Durchschnitt und Median nah beieinander, war das Ergebnis gleichmäßig.'},
   median:{t:'Median',h:'Der mittlere Wert, wenn man alle der Größe nach ordnet: Die Hälfte liegt darüber, die Hälfte darunter. Beispiel: fünf Wochen mit 1 %, 1 %, 1 %, 1 % und 6 %. Der Durchschnitt ist 2 %, der Median 1 %. Eine einzelne sehr gute Woche hebt den Durchschnitt, den Median kaum.'},
   betrag:{t:'Ø Betrag',h:'Beträge hängen davon ab, wie viel gerade investiert war. Hast du Gewinne wieder eingezahlt, Geld nachgelegt, Kapital abgezogen oder kam ein Konto später dazu, zeigen Ø und Median in Betrag den Schnitt der Vergangenheit, nicht, was du mit deiner heutigen Investition erwarten kannst. Dafür ist die Rendite in % da.'},
-  tag:{t:'Handelstag',h:'Montag bis Freitag außer dem 25.12. und dem 01.01., gezählt ab deinem ersten Trade. Ein Tag mit Trade zählt immer, auch an einem Feiertag. Der letzte Tag deiner Daten zählt erst, wenn an ihm ein Trade liegt. Ob Tage ohne Trade mitzählen, stellst du im Zeitraum-Menü unter „Zählweise“ ein.'},
+  tag:{t:'Handelstag',h:'Montag bis Freitag außer dem 25.12. und dem 01.01., gezählt ab deinem ersten Trade. Ein Tag mit Trade zählt immer, auch an einem Feiertag. Handeln alle gewählten Konten auch am Wochenende, zählen auch Samstag und Sonntag. Der letzte Tag deiner Daten zählt erst, wenn an ihm ein Trade liegt. Ob Tage ohne Trade mitzählen, stellst du im Zeitraum-Menü unter „Zählweise“ ein.'},
   ganz:{t:'ganze Wochen',h:'Durchschnitte pro Woche und pro Monat sowie die beste und schlechteste Woche rechnen nur mit ganzen Wochen und Monaten. Angefangene am Rand des Zeitraums zählen nicht. Die laufende Woche ist erst eine ganze Woche, wenn sie vorbei ist.'},
   rand:{t:'angeschnittene Periode',h:'Der gewählte Zeitraum beginnt oder endet mitten in dieser Periode. Gezählt werden nur die Tage im Zeitraum.'},
   offen:{t:'offen',h:'Tag hat die Performance Fee für diese Woche noch nicht abgebucht, meist passiert das am Samstag. Das Tool rechnet sie bei „PF verteilt“ bis dahin aus.'},
@@ -17734,9 +17739,13 @@ function curWeek(RA,heute){
   if(!RA.some(r=>r.d>=W&&r.d<=E))return null;
   return isWE(h)&&!handelsWE(RA)?null:W;
 }
-// Gibt es in RA einen Trade (isTrade) an einem Samstag oder Sonntag (Datum in MT5-Zeit, r.d)? PF-Buchungen und Ein- und Auszahlungen
-// zählen nicht. Nur am Wochenende gefragt (curWeek).
-function handelsWE(RA){return RA.some(r=>isTrade(r)&&isWE(r.d))}
+// Handelt am Wochenende (eine Wurzel): Ein Konto handelt am Wochenende, sobald es in RA einen Trade (isTrade) an einem Samstag oder Sonntag
+// hat (Datum in MT5-Zeit, r.d), für das ganze Konto. PF-Buchungen und Ein- und Auszahlungen zählen nicht. RA = alle Buchungen der gezählten
+// Konten über ihre ganze Zeit. wer = 'eines' (Vorgabe): eines der Konten in RA handelt am Wochenende (laufende Woche, curWeek);
+// 'alle': jedes Konto mit Trades in RA handelt am Wochenende, Konten ohne Trade zählen nicht mit (Handelstag, zaehlFenster und cntWin).
+function handelsWE(RA,wer){if(wer!=='alle')return RA.some(r=>isTrade(r)&&isWE(r.d));
+  const A=new Map();for(const r of RA)if(isTrade(r))A.set(r.a,A.get(r.a)||isWE(r.d));
+  return A.size>0&&[...A.values()].every(Boolean)}
 /* ---------------- Titelleisten der Auswertung ---------------- */
 // Stufe der Titelleiste je Karte (hbFit): t = Stufe der Knopftexte, e = enger, f = kleinere Knopfschrift, k = Symbol bzw. Kurzform
 const HB={},hbOf=id=>HB[id]||{e:0,t:0,f:0,k:0};
@@ -17991,7 +18000,7 @@ function renderStats(rows){
    // Merkmal nk daneben (ovxH setzt den Text in der Kachel in eine eigene Zeile, in der Leiste mit „ · “ dahinter).
    if(on){const nk=MW.has(W),rw=(nk?XR:R).filter(r=>r.wk===W);
      if(rw.some(isTrade)){const z=pfz(rw),rr=retSum(rw,'sel',ex),a=ex?z.nN:z.res;
-       const wT=new Set(RA.filter(r=>isTrade(r)&&r.wk===W).map(r=>r.d)),n=htListe(W,addDays(W,6),cntWin(W,null,null,dataEnd,lastT),wT).length;
+       const wT=new Set(RA.filter(r=>isTrade(r)&&r.wk===W).map(r=>r.d)),n=htListe(W,addDays(W,6),cntWin(W,null,null,dataEnd,lastT,null,ZF.we),wT).length;
        dw={W,t:true,st:`${fI.format(n)} ${n===1?'Handelstag':'Handelstage'}`,nk,aH:monT(a),aT:fCur(a),rH:retHtml(rr,'–',true),rT:rr.miss||rr.n===0?'–':fR.format(rr.v)}}
      else dw={W,t:false,st:dataEnd&&dataEnd>=W?'noch kein Trade':'noch kein Report'}}
    const jetzt=!rg.to||!dataEnd||rg.to>=dataEnd;
@@ -18029,9 +18038,9 @@ function renderStats(rows){
   for(const a of sel){
     const ra=R.filter(r=>r.a===a);const z=pfz(ra);
     // Fenster des Kontos ab seinem ersten Trade, Ende wie bei den gewählten Konten; mit seinen Tagen mit Trade („ein Tag mit Trade zählt
-    // immer“). Ohne sie wäre mit einem Trade am 01.01. oder an einem
+    // immer“) und mit Samstag und Sonntag als Handelstage, wenn dieses Konto am Wochenende handelt (handelsWE über alle seine Daten, RAa). Ohne sie wäre mit einem Trade am 01.01. oder an einem
     // Wochenende knapp nach dem Zeitraum eine Woche dort ganz, in der Kachel „Ø pro Woche“ nicht.
-    const RAa=RA.filter(r=>r.a===a),f=RAa.find(isTrade),ok=!!f&&ra.some(isTrade),wa=ok?cntWin(f.d,rg.from,rg.to,dataEnd,lastT,tgSet(RAa)):null;
+    const RAa=RA.filter(r=>r.a===a),f=RAa.find(isTrade),ok=!!f&&ra.some(isTrade),wa=ok?cntWin(f.d,rg.from,rg.to,dataEnd,lastT,tgSet(RAa),handelsWE(RAa,'alle')):null;
     const Ak=avgKz(ra,wa,'own',zero,ok?['week','trade']:['trade'],CW),Gk=glKz(ra,'own',wa,ok?Ak.week.ps:[]),pt=pkTr(Gk,Ak.trade,retSum(ra,'own',false).miss,[a]);
     const cap=invSumme([a],endT);
     h+=`<tr><td class="acc">${accCell(a)}</td><td>${fI.format(Gk.n)}</td>${netTd(z)}<td>${rtSw(ra,'own','–',[a])}</td><td>${cap==null?gl(invKey([a]),INV[a]==='nofac'?'Trading Benefit fehlt':'unbekannt'):invM(cap)}</td><td>${mon(z.res)}</td>${feeTd(z)}${utd(pt.a,pt.r)}<td>${ok?wkAvg(Ak,[a]):'–'}</td><td>${pkHit(Gk)}</td><td>${ddSw(ra,'own','–',[a])}</td></tr>`;
@@ -18444,9 +18453,9 @@ function periodPoints(rows,res,unit,ex,fill){
   for(const k of [...ks].sort()){const g=m.get(k);const o=g?grpVal(g,unit,ex):{v:0};if(o){const p=mkPt(k,bucketLabel(k,res),o,unit);if(!g)p.leer=true;out.push(p)}}
   return out;
 }
-// Tage (Handelstage nach dem Kalender, htListe), Wochen (Montag) oder Monate ('YYYY-MM'), die das gezählte Fenster schneiden
+// Tage (Handelstage nach dem Kalender, htListe mit win.we), Wochen (Montag) oder Monate ('YYYY-MM'), die das gezählte Fenster schneiden
 function winKeys(win,res){const ks=[];
-  if(res==='day'){for(const d of htListe(win.s,win.e))ks.push(d)}
+  if(res==='day'){for(const d of htListe(win.s,win.e,win))ks.push(d)}
   else if(res==='week'){for(let w=monday(win.s);w<=win.e;w=addDays(w,7))ks.push(w)}
   else for(let m=win.s.slice(0,7);m<=win.e.slice(0,7);m=addMonths(m+'-01',1).slice(0,7))ks.push(m);
   return ks}
@@ -18465,7 +18474,7 @@ const WDL=['Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag','Sonn
 // Anzahl jedes Wochentags für „Nach Wochentag (Durchschnitt)“: die Handelstage im Fenster
 // win (htListe), ohne „Tage ohne Trade mitzählen“ (zero) nur die Tage mit Trade (tage, Set). Grafik und Jahresrückblick („Stärkster
 // Wochentag“) holen sie von hier.
-function wdZahl(win,tage,zero){const c=[0,0,0,0,0,0,0];for(const d of zero?htListe(win.s,win.e,null,tage):tage)c[wdIdx(d)]++;return c}
+function wdZahl(win,tage,zero){const c=[0,0,0,0,0,0,0];for(const d of zero?htListe(win.s,win.e,win,tage):tage)c[wdIdx(d)]++;return c}
 // Nach Wochentag: Summe oder Durchschnitt (Summe ÷ Anzahl dieses Wochentags im Zeitraum, gezählt wie die Handelstage)
 function weekdayPoints(rows,unit,ex,avg,cnt){
   const g=[[],[],[],[],[],[],[]];
@@ -19900,7 +19909,7 @@ $('btn-boot-save').onclick=()=>{saveBackup();msg('boot-msg','ok','Sicherung gesp
 // Ein Klick daneben schließt die Rückfrage wie „Abbrechen“, auch aus dem Hinweis beim Start.
 $('btn-wipe').onclick=async()=>{if(!(await askBox({title:'Alles löschen',text:'Wirklich alle Daten aus diesem Browser löschen?',ok:'Alles löschen',danger:true,more:ASK_BK})))return;BOOT_BAD=false;S=blank();steuerAusNeu(S);S.ui.tab='reports';save(true);try{sessionStorage.setItem(KEY+'-wiped','1')}catch(e){}location.reload()};
 // Version und Datum: bei der Weitergabe auf 1.0 und den Tag der Weitergabe setzen
-const VERSION='1.3',VDATE='11.12.2026',DL_URL='https://trading-bilanz.github.io';
+const VERSION='1.4',VDATE='12.12.2026',DL_URL='https://trading-bilanz.github.io';
 /* ================= TEXTE ZUM TAUSCHEN =================
    KOMMT: Punkte der Karte „Was vielleicht noch kommt“ im Reiter „Resonanz“, je Punkt ein Text in Anführungszeichen, getrennt mit Komma,
    z. B. const KOMMT=['Erster Punkt','Zweiter Punkt']. Solange die Liste leer ist, ist die ganze Karte unsichtbar.
@@ -20047,7 +20056,7 @@ const MS_TXT={
       htgW:'Wertvollster Trade',htgL:'Teuerster Trade',dd:'Max. Drawdown',vs:'Längste Verlustserie',
       ein:'Eingezahlt ({c})',aus:'Ausgezahlt ({c})',einsatz:'Netto-Einsatz ({c})'},
     // Zeile unter „Trades“ „an 85 Tagen“ bzw. „an 1 Tag“ (Tage mit Trades; „Handelstag“ meint überall Montag bis Freitag
-    // außer dem 25.12. und dem 01.01., dazu jeden Tag mit Trade, htKal und htListe)
+    // außer dem 25.12. und dem 01.01., bei Konten, die alle am Wochenende handeln, auch Samstag und Sonntag, dazu jeden Tag mit Trade, htKal und htListe)
     s:{hit:'{w} von {n}',tage:'an {n} Tagen',tage1:'an 1 Tag',wPlus:'von {n}',mw:'in der Woche ab {d}',wd:'Ø {v} pro Handelstag',dd:'am {d}',woche:'ab {d}',pf:'{v} zu 1',htg:'in Handelstagen',einsatz:'eingezahlt minus ausgezahlt'},
     ohne:{t:'kein Trade',d:'kein Handelstag',w:'noch keine ganze Woche',m:'noch kein ganzer Monat',rg:'kein Gewinn-Trade',rd:'kein Tag im Plus',rw:'keine Plus-Woche',
       mw:'kein Gewinn-Trade',vs:'kein Verlust-Trade',pf:'kein Verlust',htg:'keiner'},
